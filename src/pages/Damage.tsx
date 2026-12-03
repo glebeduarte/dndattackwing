@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Shell } from '../ui/Shell';
-import { DAMAGE_CARDS, KIND_LABEL, damageById, deckSize, shuffledDeck, type DamageCard } from '../data/damage';
+import { DAMAGE_CARDS, damageById, deckSize, shuffledDeck } from '../data/damage';
+import { DamageCardView } from '../ui/DamageCard';
 
 interface Active { key: number; id: string; tokens: number; who: string }
 interface State { deck: string[]; drawn: string[]; active: Active[]; seq: number }
@@ -14,23 +15,6 @@ const load = (): State => {
   } catch { /* sem armazenamento */ }
   return fresh();
 };
-
-export function DamageCardView({ card, big }: { card: DamageCard; big?: boolean }) {
-  return (
-    <article className={`dmg-card${big ? ' is-big' : ''}`} data-kind={card.kind}>
-      <h3>{card.name}</h3>
-      <p className="dmg-pt">{card.pt}</p>
-      <div className="dmg-rule"><span>✦</span></div>
-      <div className="dmg-text">
-        {card.tokens ? <p>Coloque {card.tokens} ⧗ nesta carta. Quando o último marcador sair, vire a carta para baixo.</p> : null}
-        {card.now ? <p>{card.now}</p> : null}
-        {card.effect ? <p><b>Efeito contínuo:</b> {card.effect}</p> : null}
-        {card.action ? <p><b>Ação:</b> {card.action}</p> : null}
-      </div>
-      <footer>{KIND_LABEL[card.kind]}</footer>
-    </article>
-  );
-}
 
 export function DamagePage() {
   const [s, setS] = useState<State>(load);

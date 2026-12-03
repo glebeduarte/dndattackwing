@@ -2,11 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore } from '../store';
 import { SettingsDialog } from './Settings';
-
-export function Mark({ size = 28, light = false }: { size?: number; light?: boolean }) {
-  // O ícone dos upgrades de dragão do jogo, recortado do fundo de pergaminho.
-  return <img className="mark" src={light ? '/brand-dragon-light.png' : '/brand-dragon-dark.png'} width={size} height={size} alt="" aria-hidden />;
-}
+import { Mark } from './Mark';
+export { Mark };
 
 export function Shell({ children, topbar }: { children: ReactNode; topbar?: ReactNode }) {
   const { saved, flash } = useStore();

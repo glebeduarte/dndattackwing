@@ -1,40 +1,13 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { catalog, useStore } from '../store';
-import { Mark } from '../ui/Shell';
+import { Mark } from '../ui/Mark';
+import stats from '../data/homeStats.json';
 import '../home.css';
-import { ADVENTURES, CAMPAIGNS } from '../data/adventures';
-import { DAMAGE_CARDS, damageById, deckSize } from '../data/damage';
-import { DamageCardView } from './Damage';
-
-/* Ondas na ordem do jogo, com o que cada uma trouxe, contado dos dados. */
-function useWaves() {
-  return useMemo(() => {
-    const order = (w: string) => {
-      if (w === 'Starter') return 0;
-      if (w === 'Wave 0') return 0.5;
-      const m = /^Wave (\d+)/.exec(w);
-      if (m) return Number(m[1]);
-      return 999;
-    };
-    const map = new Map<string, { creatures: string[]; upgrades: number }>();
-    for (const c of catalog.creatures) {
-      const e = map.get(c.wave) ?? { creatures: [], upgrades: 0 };
-      e.creatures.push(c.name);
-      map.set(c.wave, e);
-    }
-    for (const u of catalog.upgrades) {
-      const e = map.get(u.wave) ?? { creatures: [], upgrades: 0 };
-      e.upgrades++;
-      map.set(u.wave, e);
-    }
-    const waves = [...map.entries()]
-      .filter(([w]) => order(w) < 999 && w !== 'Wave 0')
-      .sort((a, b) => order(a[0]) - order(b[0]));
-    const op = [...map.keys()].filter((w) => w.startsWith('OP')).length;
-    return { waves, op };
-  }, []);
-}
+import { DAMAGE_CARDS, damageById, deckSize, shuffledDeck } from '../data/damage';
+import { DamageCardView } from '../ui/DamageCard';
+import { TiltCard } from '../ui/TiltCard';
+import { DiceRoll } from '../ui/DiceRoll';
+import { useScrollFx } from '../home/useScrollFx';
 
 const TOOLS: [string, string, string, string][] = [
   ['/construtor', 'Construtor de legião', 'Passos guiados, filtros por chips, o motivo de cada carta que não cabe e um analisador que mede pontos, sinergia, resistência e poder de fogo e sugere como jogar.', 'M4 6h16M4 12h16M4 18h10'],
@@ -45,6 +18,18 @@ const TOOLS: [string, string, string, string][] = [
   ['/colecoes', 'Coleções', 'Cada caixa e expansão com capa, miniaturas e cartas. Marque o que você já tem e imprima a lista para organizar a coleção física.', 'M4 7h16v13H4Zm2-3h12M8 11h8M8 15h5'],
   ['/leitor', 'Leitor de cartas', 'Fotografe uma carta e o portal encontra a criatura ou o upgrade no catálogo, com o texto em português.', 'M4 8h3l2-3h6l2 3h3v11H4Zm8 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
   ['/legioes', 'Legiões salvas', 'Suas listas ficam no navegador. Exporte para um arquivo de texto, importe de volta, compartilhe por link ou imprima a folha do torneio.', 'M5 4h14v16l-7-4-7 4Z'],
+];
+
+/* Regiões da carta de Vuthala, em porcentagem da imagem, na ordem da legenda. */
+const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = [
+  { step: 0, l: 2, t: 0, w: 20, h: 15 },
+  { step: 1, l: 4, t: 14, w: 14, h: 27 },
+  { step: 2, l: 0, t: 50, w: 24, h: 34 },
+  { step: 3, l: 79, t: 58, w: 21, h: 34 },
+  { step: 4, l: 33, t: 83, w: 28, h: 10 },
+  { step: 5, l: 82, t: 4, w: 15, h: 13 },
+  { step: 5, l: 81, t: 36, w: 16, h: 15 },
+  { step: 5, l: 8, t: 87, w: 13, h: 11 },
 ];
 
 const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
@@ -59,55 +44,67 @@ const SLOTS: [string, string, string][] = [
 ];
 
 export function Home() {
-  const { legion } = useStore();
-  const { waves, op } = useWaves();
-  const hasLegion = legion.creatures.length > 0;
+  // A capa não carrega o catálogo: só confere se há uma legião em andamento.
+  const hasLegion = useMemo(() => {
+    try { return Boolean(JSON.parse(localStorage.getItem('aw:current') || '{}').code); } catch { return false; }
+  }, []);
 
   useEffect(() => {
     document.title = 'D&D Attack Wing · Construtor de legião';
   }, []);
 
-  useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>('.h-reveal');
-    if (!('IntersectionObserver' in window)) return;
-    document.documentElement.classList.add('h-anim');
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add('is-in');
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px' },
-    );
-    els.forEach((el) => io.observe(el));
+  const root = useRef<HTMLDivElement>(null);
+  useScrollFx(root);
 
-    // A arte da capa desce mais devagar que a página.
-    const art = document.querySelector<HTMLElement>('.h-hero-art');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (art && !still && window.scrollY < window.innerHeight * 1.2) art.style.setProperty('--h-sy', `${window.scrollY * 0.3}px`);
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(frame);
-      io.disconnect();
-      document.documentElement.classList.remove('h-anim');
-    };
-  }, []);
+  // Cartas de dano da seção de jogo: três na mesa e um monte para comprar mais.
+  const deck = useRef<string[]>([]);
+  const [slots, setSlots] = useState(['stunned', 'crushed', 'panicked']);
+  const drawn = useRef(0);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const pileRef = useRef<HTMLDivElement>(null);
+  const [lastDraw, setLastDraw] = useState<number | null>(null);
+  const drawDamage = () => {
+    if (!deck.current.length) deck.current = shuffledDeck();
+    const id = deck.current.shift()!;
+    const slot = drawn.current++ % 3;
+    setSlots((s) => s.map((v, i) => (i === slot ? id : v)));
+    setLastDraw(slot);
+  };
+  useEffect(() => {
+    if (lastDraw === null) return;
+    const c = cardRefs.current[lastDraw];
+    const flip = c?.querySelector('.h-flip');
+    if (!c || !flip || !pileRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const p = pileRef.current.getBoundingClientRect();
+    const r = c.getBoundingClientRect();
+    const angle = [-8, 0, 8][lastDraw];
+    gsapFlip(c, flip, `${p.left + p.width / 2 - (r.left + r.width / 2)}px`, angle);
+  }, [slots, lastDraw]);
+
+  // Indicador vermelho do menu e brilho que segue o mouse nos blocos do portal.
+  const navRef = useRef<HTMLElement>(null);
+  const moveIndicator = (a: HTMLElement | null) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    if (!a) { nav.style.setProperty('--io', '0'); return; }
+    nav.style.setProperty('--ix', `${a.offsetLeft}px`);
+    nav.style.setProperty('--iw', `${a.offsetWidth / 100}`);
+    nav.style.setProperty('--io', '1');
+  };
+  const spot = (e: React.PointerEvent<HTMLElement>) => {
+    const a = (e.target as HTMLElement).closest('a');
+    if (!a) return;
+    const r = a.getBoundingClientRect();
+    a.style.setProperty('--x', `${e.clientX - r.left}px`);
+    a.style.setProperty('--y', `${e.clientY - r.top}px`);
+  };
 
   return (
-    <div className="home">
+    <div className="home" ref={root}>
       <header className="h-nav">
         <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
-        <nav aria-label="Seções">
+        <nav aria-label="Seções" ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
+          <span className="h-nav-ind" aria-hidden />
           <a href="#jogo">O jogo</a>
           <a href="#portal">O portal</a>
           <Link to="/aventuras">Aventuras</Link>
@@ -119,14 +116,20 @@ export function Home() {
 
       <section className="h-hero" aria-labelledby="h-title">
         <img className="h-hero-art" src="/home/keyart.webp" alt="Dragão de escamas prateadas solta um sopro de gelo contra uma criatura de cristal" />
+        <div className="h-hero-mist" aria-hidden />
         <div className="h-hero-copy">
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
-          <h1 id="h-title">Monte sua legião de dragões</h1>
+          <h1 id="h-title"><span className="h-title-line"><span>Monte sua legião</span></span> <span className="h-title-line"><span>de dragões</span></span></h1>
           <p className="h-lead">
-            O construtor de legiões de D&D Attack Wing está de volta, com {catalog.creatures.length} criaturas e {catalog.upgrades.length} upgrades. Em volta dele há um portal para jogar: {ADVENTURES.length} aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.
+            O construtor de legiões de D&D Attack Wing está de volta, com {stats.creatures} criaturas e {stats.upgrades} upgrades. Em volta dele há um portal para jogar: {stats.adventures} aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.
+          </p>
+          <p className="h-stats">
+            <span><b data-count={stats.creatures}>{stats.creatures}</b> criaturas</span>
+            <span><b data-count={stats.upgrades}>{stats.upgrades}</b> upgrades</span>
+            <span><b data-count={stats.adventures}>{stats.adventures}</b> aventuras</span>
           </p>
           <div className="h-cta">
-            <Link className="h-btn" to="/construtor">{hasLegion ? `Continuar ${legion.creatures.length === 1 ? 'a legião' : `a legião de ${legion.creatures.length} criaturas`}` : 'Construir minha legião'}</Link>
+            <Link className="h-btn" to="/construtor">{hasLegion ? 'Continuar a legião' : 'Construir minha legião'}</Link>
             <Link className="h-link" to="/gerador">Gerar uma legião pronta</Link>
           </div>
         </div>
@@ -137,9 +140,9 @@ export function Home() {
           <h2 id="portal-title">O que você encontra no portal</h2>
           <p>Tudo roda no navegador, de graça e sem cadastro. As legiões e as partidas ficam salvas no seu aparelho.</p>
         </div>
-        <ul className="h-tools">
-          {TOOLS.map(([to, title, desc, d], i) => (
-            <li key={to} className="h-reveal" style={{ '--i': i } as React.CSSProperties}>
+        <ul className="h-tools h-reveal" onPointerMove={spot}>
+          {TOOLS.map(([to, title, desc, d]) => (
+            <li key={to}>
               <Link to={to}>
                 <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
                 <strong>{title}</strong>
@@ -150,30 +153,31 @@ export function Home() {
         </ul>
       </section>
 
-      <section className="h-adv" aria-labelledby="adv-title">
+      <section className="h-adv h-rise" aria-labelledby="adv-title">
         <div className="h-adv-head h-reveal">
           <h2 id="adv-title">Campanhas para jogar em sequência</h2>
           <p>
-            {CAMPAIGNS.map((c) => c.title).join(' e ')} estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.
+            {stats.campaignTitles.join(' e ')} estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.
           </p>
           <p className="h-adv-stats">
-            <span><strong>{ADVENTURES.filter((a) => a.campaign).length}</strong> capítulos de campanha</span>
-            <span><strong>{ADVENTURES.filter((a) => a.origin === 'portal').length}</strong> aventuras do portal</span>
-            <span><strong>{ADVENTURES.filter((a) => a.tokenSheet).length}</strong> PDFs de terreno</span>
+            <span><strong>{stats.campaignChapters}</strong> capítulos de campanha</span>
+            <span><strong>{stats.portalAdventures}</strong> aventuras do portal</span>
+            <span><strong>{stats.terrainSheets}</strong> PDFs de terreno</span>
           </p>
           <Link className="h-btn h-btn-light" to="/aventuras">Ver as aventuras</Link>
         </div>
-        <div className="h-adv-wall">
-          {ADVENTURES.filter((a) => a.hero).slice(0, 4).map((a) => (
-            <Link key={a.slug} to={`/aventuras/${a.slug}`} className="h-adv-tile h-reveal">
-              <img src={a.hero} alt="" loading="lazy" style={{ objectPosition: a.heroPosition }} />
-              <span>{a.title}</span>
+        <div className="h-adv-wall h-reveal">
+          {stats.heroTiles.map((a) => (
+            <Link key={a.slug} to={`/aventuras/${a.slug}`} className="h-adv-tile">
+              <img src={a.hero.replace('.webp', '-tile.webp')} width={720} height={540} alt="" loading="lazy" decoding="async" />
+              <span className="h-adv-title">{a.title}</span>
+              <span className="h-adv-meta">{a.players} jogadores · {a.points.join(' x ')} pts · {a.playArea}</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="h-play" aria-labelledby="play-title">
+      <section className="h-play h-rise" aria-labelledby="play-title">
         <div className="h-play-copy h-reveal">
           <h2 id="play-title">Sem adversário? Jogue contra a IA</h2>
           <p>
@@ -183,13 +187,30 @@ export function Home() {
             Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as {deckSize()} cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.
           </p>
           <div className="h-cta">
-            <Link className="h-btn" to="/jogar">Jogar contra a IA</Link>
-            <Link className="h-link h-link-dark" to="/dano">Abrir as cartas de dano</Link>
+            <Link className="h-btn h-btn-light" to="/jogar">Jogar contra a IA</Link>
+            <Link className="h-link h-link-light" to="/dano">Abrir as cartas de dano</Link>
           </div>
         </div>
-        <div className="h-play-cards h-reveal" aria-hidden>
-          {['stunned', 'crushed', 'panicked'].map((id) => damageById(id) && <DamageCardView key={id} card={damageById(id)} />)}
-          <span className="h-play-note">{DAMAGE_CARDS.length} tipos de dano</span>
+        <div className="h-play-table">
+          <div className="h-play-cards">
+            <div className="h-pile" ref={pileRef} aria-hidden><span /><span /><span /></div>
+            {slots.map((id, i) => {
+              const c = damageById(id);
+              return (
+                <TiltCard key={i} ref={(n) => { cardRefs.current[i] = n; }} className="h-dcard" label={`Carta de dano: ${c.pt}`} style={{ '--fr': `${[-8, 0, 8][i]}deg` } as CSSProperties}>
+                  <div className="h-flip">
+                    <div className="h-face"><DamageCardView card={c} /></div>
+                    <div className="h-face h-back" />
+                  </div>
+                </TiltCard>
+              );
+            })}
+          </div>
+          <div className="h-play-actions">
+            <button type="button" className="h-btn" onClick={drawDamage}>Comprar carta de dano</button>
+            <span className="h-play-note">{DAMAGE_CARDS.length} tipos, {deckSize()} cartas</span>
+          </div>
+          <DiceRoll />
         </div>
       </section>
 
@@ -205,7 +226,15 @@ export function Home() {
         </div>
 
         <figure className="h-anatomy h-reveal">
-          <img src="/home/vuthala.webp" width={468} height={654} alt="Carta de Vuthala, Young Black Dragon, custo 28, nível 6" loading="lazy" />
+          <TiltCard className="h-anatomy-card" label="Carta de Vuthala, Young Black Dragon, custo 28, nível 6">
+            <img src="/home/vuthala.webp" width={468} height={654} alt="" loading="lazy" />
+            {REGIONS.map((r, i) => (
+              <span key={i} className="h-halo" data-step={r.step} aria-hidden style={{ left: `${r.l}%`, top: `${r.t}%`, width: `${r.w}%`, height: `${r.h}%` }} />
+            ))}
+          </TiltCard>
+          <svg className="h-lines" aria-hidden preserveAspectRatio="none">
+            {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} />)}
+          </svg>
           <figcaption>
             <h3>O que a carta conta</h3>
             <dl>
@@ -231,32 +260,47 @@ export function Home() {
           </p>
         </div>
 
-        <div className="h-fan h-reveal" aria-label="Cartas de criatura">
-          <img src="/home/drizzt.webp" alt="Carta de Drizzt Do'Urden, Drow Elf Ranger, custo 40" loading="lazy" />
-          <img src="/home/janic.webp" alt="Carta de Janic, Adult Brass Dragon, custo 39" loading="lazy" />
-          <img src="/home/vakka.webp" alt="Carta de Vakka, Ancient Silver Dragon, custo 57" loading="lazy" />
-          <img src="/home/sarpiel.webp" alt="Carta de Sarpiel, Movanic Deva Angel, custo 40" loading="lazy" />
+        <div className="h-fan" role="group" aria-label="Cartas de criatura">
+          {[
+            ['drizzt', "Carta de Drizzt Do'Urden, Drow Elf Ranger, custo 40"],
+            ['janic', 'Carta de Janic, Adult Brass Dragon, custo 39'],
+            ['vakka', 'Carta de Vakka, Ancient Silver Dragon, custo 57'],
+            ['sarpiel', 'Carta de Sarpiel, Movanic Deva Angel, custo 40'],
+          ].map(([f, alt]) => (
+            <TiltCard key={f} label={alt}><img src={`/home/${f}.webp`} alt="" loading="lazy" /></TiltCard>
+          ))}
         </div>
 
-        <div className="h-waves h-reveal">
-          <h3>Do kit inicial à décima onda</h3>
+      </section>
+
+      <section className="h-timeline" aria-labelledby="waves-title">
+        <div className="h-timeline-head">
+          <h3 id="waves-title">Do kit inicial à décima onda</h3>
+          <div className="h-wave-bar" aria-hidden><i /></div>
+        </div>
+        <div className="h-wave-view">
           <ol className="h-wave-list">
-            {waves.map(([w, e], i) => (
-              <li key={w} style={{ '--i': i } as React.CSSProperties}>
-                <span className="h-wave-name">{w === 'Starter' ? 'Kit inicial' : w.replace('Wave', 'Onda')}</span>
-                <span className="h-wave-count"><strong>{e.creatures.length}</strong> criaturas</span>
-                <span className="h-wave-names">{[...new Set(e.creatures)].slice(0, 4).join(', ')}{new Set(e.creatures).size > 4 ? '…' : ''}</span>
+            {stats.waves.map((e) => (
+              <li key={e.wave} tabIndex={0}>
+                <div className="h-minis" aria-hidden>
+                  {e.minis.map((m) => (
+                    <span key={m.name} className="h-mini" data-align={m.alignment}><b>{m.cost}</b><em>{m.name}</em></span>
+                  ))}
+                </div>
+                <span className="h-wave-name">{e.wave === 'Starter' ? 'Kit inicial' : e.wave.replace('Wave', 'Onda')}</span>
+                <span className="h-wave-count"><strong>{e.creatures}</strong> criaturas{e.upgrades ? ` · ${e.upgrades} upgrades` : ''}</span>
+                <span className="h-wave-names">{e.names.join(', ')}{e.more ? '…' : ''}</span>
               </li>
             ))}
           </ol>
-          <p className="h-waves-note">Além das ondas, {op} kits de jogo organizado trouxeram cartas promocionais para os torneios. Todas estão no catálogo.</p>
         </div>
+        <p className="h-waves-note">Além das ondas, {stats.op} kits de jogo organizado trouxeram cartas promocionais para os torneios. Todas estão no catálogo.</p>
       </section>
 
       <section id="upgrades" className="h-upgrades" aria-labelledby="upgrades-title">
-        <div className="h-up-cards h-reveal">
-          <img src="/home/frightful-presence.webp" width={375} height={525} alt="Carta de upgrade Frightful Presence, custo 4" loading="lazy" />
-          <img src="/home/witch-bolt.webp" width={240} height={336} alt="Carta de upgrade Witch Bolt, magia arcana, custo 3" loading="lazy" />
+        <div className="h-up-cards">
+          <TiltCard label="Carta de upgrade Frightful Presence, custo 4"><img src="/home/frightful-presence.webp" width={375} height={525} alt="" loading="lazy" /></TiltCard>
+          <TiltCard label="Carta de upgrade Witch Bolt, magia arcana, custo 3"><img src="/home/witch-bolt.webp" width={240} height={336} alt="" loading="lazy" /></TiltCard>
         </div>
         <div className="h-up-copy h-reveal">
           <h2 id="upgrades-title">Upgrades decidem a batalha</h2>
@@ -312,4 +356,11 @@ export function Home() {
       </footer>
     </div>
   );
+}
+
+/* Uma carta sai do monte e vira. */
+async function gsapFlip(card: HTMLElement, flip: Element, fx: string, angle: number) {
+  const { gsap } = await import('gsap');
+  gsap.fromTo(card, { '--fx': fx, '--fr': '0deg' }, { '--fx': '0px', '--fr': `${angle}deg`, duration: 0.7, ease: 'power3.out' });
+  gsap.fromTo(flip, { rotationY: 180 }, { rotationY: 0, duration: 0.7, ease: 'power2.out', delay: 0.1 });
 }

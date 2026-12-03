@@ -1,0 +1,384 @@
+{
+ "creatures": 155,
+ "upgrades": 418,
+ "adventures": 31,
+ "campaignChapters": 25,
+ "portalAdventures": 5,
+ "terrainSheets": 3,
+ "campaignTitles": [
+  "O Cemitério Primordial",
+  "O Mal Elemental"
+ ],
+ "heroTiles": [
+  {
+   "slug": "emboscada-na-ponte-de-boareskyr",
+   "title": "Emboscada na Ponte de Boareskyr",
+   "hero": "/aventuras/hero-ponte-de-boareskyr.webp",
+   "heroPosition": "55% 45%",
+   "players": 2,
+   "points": [
+    120,
+    120
+   ],
+   "playArea": "90 x 90 cm, a Estrada do Comércio onde ela cruza o rio Winding Water pela Ponte de Boareskyr"
+  },
+  {
+   "slug": "o-poco-dos-dragoes",
+   "title": "O Poço dos Dragões",
+   "hero": "/aventuras/hero-poco-dos-dragoes.webp",
+   "heroPosition": "62% 30%",
+   "players": 2,
+   "points": [
+    160,
+    160
+   ],
+   "playArea": "90 x 90 cm, a cratera do Poço dos Dragões, um vulcão extinto ao sul do Bosque Mere dos Pântanos Mortos"
+  },
+  {
+   "slug": "ninho-na-tempestade",
+   "title": "O ninho na tempestade",
+   "hero": "/aventuras/hero-ninho-na-tempestade.webp",
+   "heroPosition": "55% 40%",
+   "players": 2,
+   "points": [
+    60,
+    55
+   ],
+   "playArea": "90 x 90 cm, um campo de dunas no deserto onde Eshaedra esconde o ninho"
+  },
+  {
+   "slug": "cerco-a-forja",
+   "title": "O cerco à forja de Ulfgar",
+   "hero": "/aventuras/hero-cerco-a-forja.webp",
+   "heroPosition": "60% 50%",
+   "players": 2,
+   "points": [
+    160,
+    160
+   ],
+   "playArea": "90 x 90 cm, o pátio diante do portão de uma fortaleza anã, cavado na encosta da montanha"
+  }
+ ],
+ "waves": [
+  {
+   "wave": "Starter",
+   "creatures": 6,
+   "upgrades": 0,
+   "names": [
+    "Balagos",
+    "Red Dragon",
+    "Eshaedra",
+    "Copper Dragon"
+   ],
+   "minis": [
+    {
+     "name": "Balagos",
+     "cost": 42,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Red Dragon",
+     "cost": 36,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Eshaedra",
+     "cost": 39,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 1",
+   "creatures": 34,
+   "upgrades": 53,
+   "names": [
+    "Dwarven Ballista",
+    "Jarl Horn",
+    "Calamity",
+    "Zhentarim Warband"
+   ],
+   "minis": [
+    {
+     "name": "Dwarven Ballista",
+     "cost": 21,
+     "alignment": "Neutral"
+    },
+    {
+     "name": "Jarl Horn",
+     "cost": 35,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Calamity",
+     "cost": 35,
+     "alignment": "Neutral"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 2",
+   "creatures": 16,
+   "upgrades": 20,
+   "names": [
+    "Shadow Dragon",
+    "Sarpiel",
+    "Aaqa Elite Squadron 2",
+    "Umberlis"
+   ],
+   "minis": [
+    {
+     "name": "Shadow Dragon",
+     "cost": 35,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Sarpiel",
+     "cost": 40,
+     "alignment": "Good"
+    },
+    {
+     "name": "Aaqa Elite Squadron 2",
+     "cost": 29,
+     "alignment": "Good"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 3",
+   "creatures": 6,
+   "upgrades": 19,
+   "names": [
+    "Cave Wyvern",
+    "Harpy Archer",
+    "Sycorax",
+    "Silver Dragon"
+   ],
+   "minis": [
+    {
+     "name": "Cave Wyvern",
+     "cost": 26,
+     "alignment": "Neutral"
+    },
+    {
+     "name": "Harpy Archer",
+     "cost": 18,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Sycorax",
+     "cost": 36,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 4",
+   "creatures": 6,
+   "upgrades": 20,
+   "names": [
+    "Gold Dragon",
+    "Malebolge",
+    "Ancoram",
+    "Pacatus"
+   ],
+   "minis": [
+    {
+     "name": "Gold Dragon",
+     "cost": 41,
+     "alignment": "Good"
+    },
+    {
+     "name": "Malebolge",
+     "cost": 29,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Ancoram",
+     "cost": 36,
+     "alignment": "Neutral"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 5",
+   "creatures": 6,
+   "upgrades": 20,
+   "names": [
+    "Drizzt Do'Urden",
+    "Eyruaad",
+    "Maurghoros",
+    "Underdark Ranger"
+   ],
+   "minis": [
+    {
+     "name": "Drizzt Do'Urden",
+     "cost": 40,
+     "alignment": "Good"
+    },
+    {
+     "name": "Eyruaad",
+     "cost": 30,
+     "alignment": "Good"
+    },
+    {
+     "name": "Maurghoros",
+     "cost": 60,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 6",
+   "creatures": 6,
+   "upgrades": 20,
+   "names": [
+    "Dwarf Warrior",
+    "Aeryn Crestin",
+    "Water Cult Warrior",
+    "White Dragon"
+   ],
+   "minis": [
+    {
+     "name": "Dwarf Warrior",
+     "cost": 22,
+     "alignment": "Good"
+    },
+    {
+     "name": "Aeryn Crestin",
+     "cost": 26,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Water Cult Warrior",
+     "cost": 15,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 7",
+   "creatures": 6,
+   "upgrades": 19,
+   "names": [
+    "Bellatoris",
+    "Valen Shatterhelm",
+    "Noble Pegasus",
+    "Earth Cult Warrior"
+   ],
+   "minis": [
+    {
+     "name": "Bellatoris",
+     "cost": 36,
+     "alignment": "Good"
+    },
+    {
+     "name": "Valen Shatterhelm",
+     "cost": 27,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Noble Pegasus",
+     "cost": 28,
+     "alignment": "Good"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 8",
+   "creatures": 6,
+   "upgrades": 21,
+   "names": [
+    "Brass Dragon",
+    "Janic",
+    "Zeno",
+    "Mortimer Flax"
+   ],
+   "minis": [
+    {
+     "name": "Brass Dragon",
+     "cost": 33,
+     "alignment": "Good"
+    },
+    {
+     "name": "Janic",
+     "cost": 39,
+     "alignment": "Good"
+    },
+    {
+     "name": "Zeno",
+     "cost": 40,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 9",
+   "creatures": 6,
+   "upgrades": 19,
+   "names": [
+    "Griffon Predator",
+    "Vuthala",
+    "Bastian Embers",
+    "Fire Cult Warrior"
+   ],
+   "minis": [
+    {
+     "name": "Griffon Predator",
+     "cost": 33,
+     "alignment": "Neutral"
+    },
+    {
+     "name": "Vuthala",
+     "cost": 28,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Bastian Embers",
+     "cost": 30,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  },
+  {
+   "wave": "Wave 10",
+   "creatures": 16,
+   "upgrades": 21,
+   "names": [
+    "Grixom's Raiders 2",
+    "Grixom's Raiders 3",
+    "Grixom's Raiders 4",
+    "Goblin Raiders"
+   ],
+   "minis": [
+    {
+     "name": "Grixom's Raiders 2",
+     "cost": 20,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Grixom's Raiders 3",
+     "cost": 24,
+     "alignment": "Evil"
+    },
+    {
+     "name": "Grixom's Raiders 4",
+     "cost": 28,
+     "alignment": "Evil"
+    }
+   ],
+   "more": true
+  }
+ ],
+ "op": 14
+}

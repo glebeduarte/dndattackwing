@@ -18,10 +18,16 @@
     <link rel="icon" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
+      <link rel="preload" as="image" href="/home/keyart.webp" fetchpriority="high" />
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Capa estática enquanto o app carrega: a arte aparece com o HTML, antes do JavaScript.
+      if (location.pathname === '/') document.getElementById('root').innerHTML = '<div class="home"><section class="h-hero"><img class="h-hero-art" src="/home/keyart.webp" alt="" fetchpriority="high"></section></div>';
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
