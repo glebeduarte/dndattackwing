@@ -12,6 +12,7 @@ import { CardPage, LinkRoute, SavedPage } from './pages/Other';
 import './styles.css';
 import { CompanionPage } from './pages/Companion';
 import { CollectionsPage } from './pages/Collections';
+import { DamagePage } from './pages/Damage';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/leitor" element={<CardReaderPage />} />
           <Route path="/colecoes" element={<CollectionsPage />} />
           <Route path="/jogar" element={<CompanionPage />} />
+          <Route path="/dano" element={<DamagePage />} />
           <Route path="/regras" element={<RulesPage />} />
           <Route path="/aventuras" element={<AdventuresPage />} />
           <Route path="/aventuras/:slug" element={<AdventurePage />} />

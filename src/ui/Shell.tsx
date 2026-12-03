@@ -45,6 +45,9 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
         <NavLink to="/jogar" className={({ isActive }) => (isActive ? 'nav-item is-active' : 'nav-item')}>
           <span className="nav-ic" title="Jogar contra a IA"><NavIcon d="M7 4h10l3 6-8 10-8-10Zm-3 6h16M9 4l3 16 3-16" /></span> <span className="nav-label">Jogar contra a IA</span>
         </NavLink>
+        <NavLink to="/dano" className={({ isActive }) => (isActive ? 'nav-item is-active' : 'nav-item')}>
+          <span className="nav-ic" title="Cartas de dano"><NavIcon d="M6 3h9l3 3v15H6Zm3 7 6 6m0-6-6 6" /></span> <span className="nav-label">Cartas de dano</span>
+        </NavLink>
         <NavLink to="/regras" className={({ isActive }) => (isActive ? 'nav-item is-active' : 'nav-item')}>
           <span className="nav-ic" title="Regras do jogo"><NavIcon d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4Zm4 4h6M9 12h6" /></span> <span className="nav-label">Regras do jogo</span>
         </NavLink>
