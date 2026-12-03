@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { catalog, useStore } from '../store';
 import { Mark } from '../ui/Shell';
 import '../home.css';
+import { ADVENTURES, CAMPAIGNS } from '../data/adventures';
+import { DAMAGE_CARDS, damageById, deckSize } from '../data/damage';
+import { DamageCardView } from './Damage';
 
 /* Ondas na ordem do jogo, com o que cada uma trouxe, contado dos dados. */
 function useWaves() {
@@ -32,6 +35,17 @@ function useWaves() {
     return { waves, op };
   }, []);
 }
+
+const TOOLS: [string, string, string, string][] = [
+  ['/construtor', 'Construtor de legião', 'Passos guiados, filtros por chips, o motivo de cada carta que não cabe e um analisador que mede pontos, sinergia, resistência e poder de fogo e sugere como jogar.', 'M4 6h16M4 12h16M4 18h10'],
+  ['/gerador', 'Gerador de legião', 'Responda estilo de jogo, foco, sinergia, cenário e a história da legião. O gerador monta uma lista válida dentro do limite de pontos.', 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2'],
+  ['/jogar', 'Jogar contra a IA', 'Partida numa mesa virtual em escala: a IA planeja manobras, usa ataques especiais e mostra as cartas em jogo. Você escolhe a arma de cada ataque.', 'M7 4h10l3 6-8 10-8-10Zm-3 6h16M9 4l3 16 3-16'],
+  ['/aventuras', 'Aventuras e campanhas', 'As campanhas do livro contadas em português, aventuras novas do portal, legiões sugeridas para cada lado e terrenos em PDF para imprimir.', 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16'],
+  ['/dano', 'Cartas de dano', 'O baralho de dano com as 33 cartas da caixa. Compre ao acaso no dano crítico e acompanhe as ampulhetas e os efeitos contínuos de cada criatura.', 'M6 3h9l3 3v15H6Zm3 7 6 6m0-6-6 6'],
+  ['/colecoes', 'Coleções', 'Cada caixa e expansão com capa, miniaturas e cartas. Marque o que você já tem e imprima a lista para organizar a coleção física.', 'M4 7h16v13H4Zm2-3h12M8 11h8M8 15h5'],
+  ['/leitor', 'Leitor de cartas', 'Fotografe uma carta e o portal encontra a criatura ou o upgrade no catálogo, com o texto em português.', 'M4 8h3l2-3h6l2 3h3v11H4Zm8 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
+  ['/legioes', 'Legiões salvas', 'Suas listas ficam no navegador. Exporte para um arquivo de texto, importe de volta, compartilhe por link ou imprima a folha do torneio.', 'M5 4h14v16l-7-4-7 4Z'],
+];
 
 const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
 
@@ -95,12 +109,10 @@ export function Home() {
         <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
         <nav aria-label="Seções">
           <a href="#jogo">O jogo</a>
-          <a href="#memoria">Memória</a>
-          <a href="#upgrades">Upgrades</a>
-          <Link to="/gerador">Gerador</Link>
+          <a href="#portal">O portal</a>
           <Link to="/aventuras">Aventuras</Link>
+          <Link to="/jogar">Jogar contra a IA</Link>
           <Link to="/regras">Regras</Link>
-          <Link to="/legioes">Legiões salvas</Link>
         </nav>
         <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? 'Voltar à legião' : 'Construir'}</Link>
       </header>
@@ -111,12 +123,73 @@ export function Home() {
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
           <h1 id="h-title">Monte sua legião de dragões</h1>
           <p className="h-lead">
-            O construtor de legiões de D&D Attack Wing está de volta: {catalog.creatures.length} criaturas, {catalog.upgrades.length} upgrades e todas as regras de montagem do construtor original, direto no navegador.
+            O construtor de legiões de D&D Attack Wing está de volta, com {catalog.creatures.length} criaturas e {catalog.upgrades.length} upgrades. Em volta dele há um portal para jogar: {ADVENTURES.length} aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.
           </p>
           <div className="h-cta">
             <Link className="h-btn" to="/construtor">{hasLegion ? `Continuar ${legion.creatures.length === 1 ? 'a legião' : `a legião de ${legion.creatures.length} criaturas`}` : 'Construir minha legião'}</Link>
             <Link className="h-link" to="/gerador">Gerar uma legião pronta</Link>
           </div>
+        </div>
+      </section>
+
+      <section id="portal" className="h-portal" aria-labelledby="portal-title">
+        <div className="h-portal-head h-reveal">
+          <h2 id="portal-title">O que você encontra no portal</h2>
+          <p>Tudo roda no navegador, de graça e sem cadastro. As legiões e as partidas ficam salvas no seu aparelho.</p>
+        </div>
+        <ul className="h-tools">
+          {TOOLS.map(([to, title, desc, d], i) => (
+            <li key={to} className="h-reveal" style={{ '--i': i } as React.CSSProperties}>
+              <Link to={to}>
+                <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+                <strong>{title}</strong>
+                <span>{desc}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="h-adv" aria-labelledby="adv-title">
+        <div className="h-adv-head h-reveal">
+          <h2 id="adv-title">Campanhas para jogar em sequência</h2>
+          <p>
+            {CAMPAIGNS.map((c) => c.title).join(' e ')} estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.
+          </p>
+          <p className="h-adv-stats">
+            <span><strong>{ADVENTURES.filter((a) => a.campaign).length}</strong> capítulos de campanha</span>
+            <span><strong>{ADVENTURES.filter((a) => a.origin === 'portal').length}</strong> aventuras do portal</span>
+            <span><strong>{ADVENTURES.filter((a) => a.tokenSheet).length}</strong> PDFs de terreno</span>
+          </p>
+          <Link className="h-btn h-btn-light" to="/aventuras">Ver as aventuras</Link>
+        </div>
+        <div className="h-adv-wall">
+          {ADVENTURES.filter((a) => a.hero).slice(0, 4).map((a) => (
+            <Link key={a.slug} to={`/aventuras/${a.slug}`} className="h-adv-tile h-reveal">
+              <img src={a.hero} alt="" loading="lazy" style={{ objectPosition: a.heroPosition }} />
+              <span>{a.title}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="h-play" aria-labelledby="play-title">
+        <div className="h-play-copy h-reveal">
+          <h2 id="play-title">Sem adversário? Jogue contra a IA</h2>
+          <p>
+            Leve sua legião para uma mesa virtual em escala. A IA escolhe as manobras em segredo, ataca com sopros e magias e reage ao que você faz. Você move suas criaturas, escolhe a arma de cada ataque e vê as cartas das duas legiões durante a partida.
+          </p>
+          <p>
+            Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as {deckSize()} cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.
+          </p>
+          <div className="h-cta">
+            <Link className="h-btn" to="/jogar">Jogar contra a IA</Link>
+            <Link className="h-link h-link-dark" to="/dano">Abrir as cartas de dano</Link>
+          </div>
+        </div>
+        <div className="h-play-cards h-reveal" aria-hidden>
+          {['stunned', 'crushed', 'panicked'].map((id) => damageById(id) && <DamageCardView key={id} card={damageById(id)} />)}
+          <span className="h-play-note">{DAMAGE_CARDS.length} tipos de dano</span>
         </div>
       </section>
 
@@ -223,7 +296,7 @@ export function Home() {
         <img className="h-invite-mark" src="/brand-dragon-light.png" width={329} height={362} alt="" aria-hidden />
         <div className="h-invite-copy h-reveal">
           <h2 id="invite-title">Sua legião começa com uma criatura</h2>
-          <p>Escolha um dragão, preencha os slots, acompanhe os pontos e leve a lista para a mesa: salve no navegador, compartilhe por link ou imprima a folha para o torneio.</p>
+          <p>Escolha um dragão, preencha os slots, peça a análise da legião e leve a lista para a mesa: salve no navegador, exporte para um arquivo, compartilhe por link ou imprima a folha para o torneio.</p>
           <div className="h-cta">
             <Link className="h-btn h-btn-light" to="/construtor">Construir minha legião</Link>
             <Link className="h-link h-link-light" to="/gerador">Gerar uma legião pelas regras</Link>
