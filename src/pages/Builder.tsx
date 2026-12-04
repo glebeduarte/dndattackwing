@@ -103,24 +103,25 @@ export function Builder() {
             <p className="title-sub">{totalLine}</p>
           </div>
           <div className="title-actions">
-            <button className="btn btn-text" onClick={() => {
-              if (!legion.creatures.length || window.confirm('Começar uma legião nova? A atual continua nas salvas se você a salvou.')) reset();
-            }}>Nova</button>
-            
-            <button className="btn btn-secondary" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
+            <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
             <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>Analisar</button>
             <details className="file-menu">
-              <summary className="btn btn-secondary">Arquivo</summary>
+              <summary className="btn btn-secondary" aria-label="Mais ações">Mais</summary>
               <div className="file-menu-pop">
+                <button className="menu-item only-narrow" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
                 <button className="menu-item" onClick={copyLink}>Copiar link</button>
-            <button className="menu-item" title="Abrir uma legião de um arquivo .txt" onClick={async () => {
-              const t = await pickFile(); if (t == null) return;
-              const [first] = parseLegionText(t);
-              if (!first) return notify('error', 'Nenhuma legião encontrada no arquivo.');
-              replace(loadLegionFromCode(first.code, catalog).legion, first.name);
-              notify('ok', `${first.name} aberta do arquivo.`);
-            }}>Abrir arquivo</button>
-            <button className="menu-item" title="Baixar a legião num arquivo .txt" onClick={() => (legion.creatures.length ? download(`${name.replace(/[^\w\- ]+/g, '').trim() || 'legiao'}.txt`, legionText(name, legion) + '\n') : notify('info', 'Adicione criaturas antes de salvar o arquivo.'))}>Salvar arquivo</button>
+                <button className="menu-item" title="Abrir uma legião de um arquivo .txt" onClick={async () => {
+                  const t = await pickFile(); if (t == null) return;
+                  const [first] = parseLegionText(t);
+                  if (!first) return notify('error', 'Nenhuma legião encontrada no arquivo.');
+                  replace(loadLegionFromCode(first.code, catalog).legion, first.name);
+                  notify('ok', `${first.name} aberta do arquivo.`);
+                }}>Abrir arquivo</button>
+                <button className="menu-item" title="Baixar a legião num arquivo .txt" onClick={() => (legion.creatures.length ? download(`${name.replace(/[^\w\- ]+/g, '').trim() || 'legiao'}.txt`, legionText(name, legion) + '\n') : notify('info', 'Adicione criaturas antes de salvar o arquivo.'))}>Salvar arquivo</button>
+                <hr />
+                <button className="menu-item is-danger" onClick={() => {
+                  if (!legion.creatures.length || window.confirm('Começar uma legião nova? A atual continua nas salvas se você a salvou.')) reset();
+                }}>Nova legião</button>
               </div>
             </details>
             <button className="btn btn-primary" onClick={saveCurrent}>Salvar legião</button>
@@ -179,7 +180,7 @@ function Steps({ onGo }: { onGo(t: Tab): void }) {
         <li key={s.title} className={`${s.done ? 'is-done' : ''}${i === cur ? ' is-current' : ''}${s.warn ? ' is-warn' : ''}`}>
           <button type="button" onClick={s.go} disabled={!s.go}>
             <span className="steps-n num">{s.done ? '✓' : i + 1}</span>
-            <span className="steps-t"><b>{s.title}</b><small>{s.text}</small></span>
+            <span className="steps-t"><b data-n={i + 1}>{s.title}</b><small>{s.text}</small></span>
           </button>
         </li>
       ))}

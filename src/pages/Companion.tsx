@@ -134,7 +134,7 @@ function MoveIcon({ m }: { m: { speed: number; col: number } }) {
 /* ---------- preparação ---------- */
 
 function Setup({ onStart }: { onStart(m: Match): void }) {
-  const { legion, saved, code } = useStore();
+  const { legion, saved, code, replace, notify } = useStore();
   const [mine, setMine] = useState<string>(legion.creatures.length ? 'atual' : saved[0]?.id ?? '');
   const [aiMode, setAiMode] = useState<'gerar' | string>('gerar');
   const [style, setStyle] = useState<'equilibrada' | 'elite' | 'enxame'>('equilibrada');
@@ -146,6 +146,15 @@ function Setup({ onStart }: { onStart(m: Match): void }) {
     return s ? loadLegionFromCode(s.code, catalog).legion : null;
   }, [mine, code, saved]);
   const points = myLegion?.totalCost() || 100;
+
+  // Atalho para quem chega sem legião: gera uma de 100 pontos e a deixa aberta no construtor.
+  const quickLegion = () => {
+    const g = generateLegions(catalog, { points: 120, style: 'equilibrada', alignment: 'qualquer', element: '', dragonsOnly: false, sets: null, initiative: false, seed: Date.now() % 100000 }, 40, 1)[0];
+    if (!g) return notify('error', 'Não foi possível gerar uma legião agora.');
+    replace(g.legion, 'Legião gerada');
+    setMine('atual');
+    notify('ok', `Legião gerada com ${g.legion.creatures.length} criatura(s) e ${g.total} pontos.`);
+  };
 
   const start = () => {
     if (!myLegion?.creatures.length) return;
@@ -169,7 +178,21 @@ function Setup({ onStart }: { onStart(m: Match): void }) {
           {legion.creatures.length > 0 && <Tile on={mine === 'atual'} onClick={() => setMine('atual')} sub={`${legion.totalCost()} pontos`}>Legião aberta no construtor</Tile>}
           {saved.map((s) => <Tile key={s.id} on={mine === s.id} onClick={() => setMine(s.id)} sub={`${s.cost} pontos`}>{s.name}</Tile>)}
         </div>
-        {!legion.creatures.length && !saved.length && <p className="muted">Monte uma legião no <Link to="/construtor">construtor</Link> antes de jogar.</p>}
+        {!legion.creatures.length && !saved.length && (
+          <div className="ai-empty">
+            <p>Você ainda não tem uma legião. Escolha como começar:</p>
+            <div className="ai-empty-opts">
+              <button type="button" className="ai-empty-opt is-main" onClick={quickLegion}>
+                <b>Gerar uma legião para mim</b><span>120 pontos, equilibrada, pronta para jogar agora</span>
+              </button>
+              <Link className="ai-empty-opt" to="/construtor"><b>Montar no construtor</b><span>Escolha cada criatura e upgrade</span></Link>
+              <Link className="ai-empty-opt" to="/gerador"><b>Usar o gerador</b><span>Responda estilo, foco e história</span></Link>
+            </div>
+          </div>
+        )}
+        {(legion.creatures.length > 0 || saved.length > 0) && (
+          <p className="ai-more"><button type="button" className="text-link" onClick={quickLegion}>Gerar outra legião de 120 pontos</button> · <Link className="text-link" to="/construtor">Abrir o construtor</Link></p>
+        )}
         {myLegion && <p className="muted">{myLegion.creatures.map((c) => c.name).join(', ')}</p>}
       </section>
       <section className="ai-card">

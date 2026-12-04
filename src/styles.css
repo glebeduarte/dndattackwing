@@ -1603,3 +1603,62 @@ a.trail-card:hover { transform: translateY(-3px); border-color: var(--seal); }
 .dmg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; justify-items: center; margin-top: 12px; }
 .dmg-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; }
 @media (max-width: 720px) { .dmg-stage { grid-template-columns: 1fr; } .dmg-slot { width: 100%; } }
+
+/* ---------- menu em grupos ---------- */
+.nav { gap: 2px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; }
+.nav-group-title { padding: 0 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--frame-muted); opacity: .75; }
+.nav-foot { display: flex; flex-direction: column; gap: 2px; margin-top: -10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.sidebar .nav-toggle { margin-top: -18px; }
+.frame.is-collapsed .nav-group-title { height: 0; padding: 0; overflow: hidden; }
+.frame.is-collapsed .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.frame.is-collapsed .nav-foot { align-items: center; }
+.frame.is-collapsed .sidebar .nav-toggle { margin-top: -18px; }
+.menu-sheet .nav-group { margin-top: 18px; }
+
+/* ---------- legião em andamento no menu ---------- */
+.nav-legion { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); color: var(--frame-ink); text-decoration: none; }
+.nav-legion:hover { background: var(--frame-active); }
+.nav-legion-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #8c2b22; color: #fff; font-size: 13px; font-weight: 600; }
+.nav-legion.is-empty .nav-legion-ic { background: rgba(255, 255, 255, .12); }
+.nav-legion-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.nav-legion-txt b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-legion-txt small { font-size: 12px; color: var(--frame-muted); }
+.nav-legion-txt i { display: block; height: 3px; margin-top: 4px; border-radius: 3px; background: rgba(255, 255, 255, .12); position: relative; overflow: hidden; }
+.nav-legion-txt i::after { content: ""; position: absolute; inset: 0; background: #e0574a; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); }
+.nav-legion.is-over .nav-legion-txt small { color: #f08a7e; }
+.nav-legion.is-over .nav-legion-txt i::after { background: #f08a7e; }
+.frame.is-collapsed .nav-legion { padding: 8px; background: none; }
+.frame.is-collapsed .nav-legion-txt { display: none; }
+
+/* ---------- construtor: ações e passos mais enxutos ---------- */
+.only-narrow { display: none; }
+.file-menu-pop hr { border: 0; border-top: 1px solid var(--line, #e5ded4); margin: 4px 0; }
+.menu-item.is-danger { color: #8c2b22; }
+@media (max-width: 900px) {
+  .only-wide { display: none !important; }
+  .only-narrow { display: block; }
+  .builder .title-sub { display: none; }
+  .builder .title-row { gap: 12px; }
+  .builder .title-actions { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
+  .builder .title-actions > .btn-primary { flex: 1; }
+  .builder .title-actions .file-menu-pop { right: 0; left: auto; }
+  /* os passos viram uma linha: só o passo atual, com a contagem */
+  .steps { display: block; }
+  .steps li { display: none; }
+  .steps li.is-current, .steps:not(:has(.is-current)) li:last-child { display: block; }
+  .steps li button { padding: 8px 12px; min-height: 0; }
+  .steps-n { width: 24px; height: 24px; font-size: 12px; }
+  .steps-t small { display: none; }
+  .steps-t b::after { content: " · passo " attr(data-n) " de 3"; font-weight: 400; color: var(--muted, #6b6259); }
+}
+
+/* ---------- jogar contra a IA: sem legião ---------- */
+.ai-empty { display: flex; flex-direction: column; gap: 12px; }
+.ai-empty-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.ai-empty-opt { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line, #e5ded4); background: #fbf8f4; color: inherit; text-decoration: none; text-align: left; font: inherit; cursor: pointer; }
+.ai-empty-opt span { font-size: 13px; color: var(--muted, #6b6259); }
+.ai-empty-opt.is-main { border: 2px solid #8c2b22; background: #f8e9e6; }
+.ai-empty-opt:hover { border-color: #8c2b22; }
+.ai-more { font-size: 14px; margin-top: 8px; }
+button.text-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--accent); cursor: pointer; }

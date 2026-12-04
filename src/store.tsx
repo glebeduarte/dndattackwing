@@ -48,7 +48,7 @@ const defaultSettings: Settings = {
   upgradeSort: 'uid',
   equippableOnly: false,
   sets: Object.fromEntries(ALL_SETS.map((s) => [s, true])),
-  target: 200,
+  target: 120,
   lang: 'en',
 };
 
