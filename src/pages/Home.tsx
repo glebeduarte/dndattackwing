@@ -148,7 +148,7 @@ export function Home() {
         <div className="h-play-copy h-reveal">
           <h2 id="play-title">Sem adversário? Jogue contra a IA</h2>
           <p>
-            Leve sua legião para uma mesa virtual em escala. A IA escolhe as manobras em segredo, ataca com sopros e magias e reage ao que você faz. Você move suas criaturas, escolhe a arma de cada ataque e vê as cartas das duas legiões durante a partida.
+            Jogue uma partida completa na mesa virtual, em escala. Você gira os discos das suas criaturas na tela e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.
           </p>
           <p>
             Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as {deckSize()} cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.

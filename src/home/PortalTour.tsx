@@ -23,7 +23,7 @@ const STEPS: Step[] = [
   },
   {
     to: '/jogar', kicker: 'Jogar contra a IA', title: 'Uma partida inteira sem precisar de adversário',
-    text: 'A mesa virtual respeita a escala do jogo. A IA planeja manobras em segredo, usa sopros e magias e reage ao que você faz. Você move, escolhe a arma de cada ataque e acompanha as cartas das duas legiões.',
+    text: 'Um jogo completo na mesa virtual, em escala. Você gira os discos na tela, escolhe ações e ataques, e o app move as bases e rola os dados. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.',
     cta: 'Começar uma partida', scene: <SceneTable />,
   },
   {

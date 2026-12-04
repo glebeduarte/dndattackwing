@@ -11,7 +11,7 @@ const AdventuresPage = lazy(() => import('./pages/Adventures').then((m) => ({ de
 const CardPage = lazy(() => import('./pages/Other').then((m) => ({ default: m.CardPage })));
 const LinkRoute = lazy(() => import('./pages/Other').then((m) => ({ default: m.LinkRoute })));
 const SavedPage = lazy(() => import('./pages/Other').then((m) => ({ default: m.SavedPage })));
-const CompanionPage = lazy(() => import('./pages/Companion').then((m) => ({ default: m.CompanionPage })));
+const GamePage = lazy(() => import('./pages/Game').then((m) => ({ default: m.GamePage })));
 const CollectionsPage = lazy(() => import('./pages/Collections').then((m) => ({ default: m.CollectionsPage })));
 const DamagePage = lazy(() => import('./pages/Damage').then((m) => ({ default: m.DamagePage })));
 
@@ -27,7 +27,7 @@ export default function AppRoutes() {
           <Route path="/gerador" element={<Generator />} />
           <Route path="/leitor" element={<CardReaderPage />} />
           <Route path="/colecoes" element={<CollectionsPage />} />
-          <Route path="/jogar" element={<CompanionPage />} />
+          <Route path="/jogar" element={<GamePage />} />
           <Route path="/dano" element={<DamagePage />} />
           <Route path="/regras" element={<RulesPage />} />
           <Route path="/aventuras" element={<AdventuresPage />} />

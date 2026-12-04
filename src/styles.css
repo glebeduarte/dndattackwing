@@ -1774,3 +1774,17 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .ai-cardacts { padding: 12px; border-radius: 12px; background: #fbf8f4; border: 1px dashed #d9cfc2; }
 .ai-mods { margin: 6px 0; padding: 8px 12px 8px 28px; border-radius: 10px; background: #eef3ea; border: 1px solid #cfe0c6; font-size: 13px; color: #2f4a26; }
 .ai-mods li + li { margin-top: 2px; }
+
+/* ---------- jogo digital ---------- */
+.gm-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 20px; align-items: start; }
+.gm-board { position: sticky; top: 12px; }
+.gm-board .tb { display: block; }
+.gm-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.gm-units { display: flex; flex-direction: column; gap: 8px; }
+.gm-units .ai-chip { text-align: left; font: inherit; width: 100%; cursor: pointer; }
+.gm-dial { display: flex; flex-direction: column; gap: 6px; }
+.gm-pick { font-weight: 600; margin: 0; }
+.gm-report h3 { margin: 0 0 6px; }
+.gm-report h4 { margin: 8px 0 4px; font-size: 15px; }
+.ai-phases .gm-round { margin-left: auto; background: none; color: var(--muted, #6b6259); font-size: 13px; }
+@media (max-width: 1100px) { .gm-layout { grid-template-columns: 1fr; } .gm-board { position: static; } }

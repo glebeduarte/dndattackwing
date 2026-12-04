@@ -59,14 +59,25 @@ function Arcs({ p, s, rear }: { p: Pose; s: number; rear: boolean }) {
   );
 }
 
-export function TableBoard({ units, poses, setPoses, onAltitude }: {
+export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight }: {
   units: Unit[];
   poses: Record<string, Pose>;
-  setPoses(next: Record<string, Pose>): void;
+  setPoses?(next: Record<string, Pose>): void;
   onAltitude?(id: string, air: boolean): void;
+  /** free: arrasta tudo; place: arrasta só o que movable deixar; view: só olha. */
+  mode?: 'free' | 'place' | 'view';
+  movable?(id: string): boolean;
+  selected?: string | null;
+  onSelect?(id: string | null): void;
+  /** Manobras já escolhidas, desenhadas como gabarito e base fantasma. */
+  ghosts?: { id: string; m: Maneuver }[];
+  hideSide?: boolean;
+  highlight?: string[];
 }) {
   const svg = useRef<SVGSVGElement>(null);
-  const [sel, setSel] = useState<string | null>(null);
+  const [selInner, setSelInner] = useState<string | null>(null);
+  const sel = selected !== undefined ? selected : selInner;
+  const setSel = (id: string | null) => { setSelInner(id); onSelect?.(id); };
   const [preview, setPreview] = useState<Maneuver | null>(null);
   const [measure, setMeasure] = useState<string | null>(null);
   const [showRings, setShowRings] = useState(true);
@@ -84,11 +95,13 @@ export function TableBoard({ units, poses, setPoses, onAltitude }: {
     const r = pt.matrixTransform(el.getScreenCTM()!.inverse());
     return { x: r.x, y: r.y };
   };
-  const down = (e: RPE<SVGElement>, id: string, mode: 'move' | 'rotate') => {
+  const down = (e: RPE<SVGElement>, id: string, dmode: 'move' | 'rotate') => {
     e.stopPropagation();
-    if (measure && mode === 'move' && id !== measure) { setSel(id); return; }
+    if (mode === 'view' || (mode === 'place' && !movable?.(id))) { setSel(id); return; }
+    const mode2 = dmode;
+    if (measure && mode2 === 'move' && id !== measure) { setSel(id); return; }
     const p = view[id], b = toBoard(e);
-    drag.current = { id, mode, dx: b.x - p.x, dy: b.y - p.y };
+    drag.current = { id, mode: mode2, dx: b.x - p.x, dy: b.y - p.y };
     (e.target as Element).setPointerCapture?.(e.pointerId);
     setSel(id);
     setPreview(null);
@@ -104,13 +117,13 @@ export function TableBoard({ units, poses, setPoses, onAltitude }: {
     setLive(next);
   };
   const up = () => {
-    if (drag.current && live) setPoses(live);
+    if (drag.current && live) setPoses?.(live);
     drag.current = null;
     setLive(null);
   };
-  const rotate = (deg: number) => { if (su && sp) setPoses({ ...poses, [su.id]: { ...sp, a: ((sp.a + deg + 540) % 360) - 180 } }); };
+  const rotate = (deg: number) => { if (su && sp) setPoses?.({ ...poses, [su.id]: { ...sp, a: ((sp.a + deg + 540) % 360) - 180 } }); };
   const ghost = su && sp && preview ? applyManeuver(sp, preview, sizeOf(su)) : null;
-  const execute = () => { if (su && ghost) { setPoses({ ...poses, [su.id]: ghost.pose }); setPreview(null); } };
+  const execute = () => { if (su && ghost) { setPoses?.({ ...poses, [su.id]: ghost.pose }); setPreview(null); } };
 
   const meas = useMemo(() => {
     if (!measure || !sel || measure === sel) return null;
@@ -138,13 +151,26 @@ export function TableBoard({ units, poses, setPoses, onAltitude }: {
           {ghost && ghost.path.length > 1 && (
             <polyline points={ptsAttr(ghost.path)} fill="none" stroke={preview?.color === 'r' ? '#c0392b' : preview?.color === 'g' ? '#3f8a4a' : '#5d554c'} strokeOpacity={0.45} strokeWidth={TEMPLATE_W} strokeLinecap="butt" strokeLinejoin="round" pointerEvents="none" />
           )}
+          {(ghosts ?? []).map((g) => {
+            const gu = units.find((u) => u.id === g.id);
+            const gp = gu && view[g.id];
+            if (!gu || !gp) return null;
+            const res = applyManeuver(gp, g.m, sizeOf(gu));
+            return (
+              <g key={`gh${g.id}`} pointerEvents="none">
+                {res.path.length > 1 && <polyline points={ptsAttr(res.path)} fill="none" stroke={g.m.color === 'r' ? '#c0392b' : g.m.color === 'g' ? '#3f8a4a' : '#5d554c'} strokeOpacity={0.35} strokeWidth={TEMPLATE_W} strokeLinejoin="round" />}
+                <Base u={gu} p={res.pose} ghost />
+              </g>
+            );
+          })}
+          {(highlight ?? []).map((id) => { const hu = units.find((u) => u.id === id); const hp = hu && view[id]; if (!hu || !hp) return null; const s2 = sizeOf(hu) + 18; return <rect key={`hl${id}`} x={hp.x - s2 / 2} y={hp.y - s2 / 2} width={s2} height={s2} rx={8} fill="none" stroke="#e0a400" strokeWidth={4} transform={`rotate(${hp.a} ${hp.x} ${hp.y})`} pointerEvents="none" />; })}
           {placed.map((u) => (
-            <g key={u.id} onPointerDown={(e) => down(e, u.id, 'move')} style={{ cursor: 'grab', touchAction: 'none' }}>
+            <g key={u.id} onPointerDown={(e) => down(e, u.id, 'move')} style={{ cursor: mode === 'view' || (mode === 'place' && !movable?.(u.id)) ? 'pointer' : 'grab', touchAction: 'none' }}>
               <Base u={u} p={view[u.id]} selected={u.id === sel} />
             </g>
           ))}
           {ghost && su && <Base u={su} p={ghost.pose} ghost />}
-          {su && sp && (() => { const h = { x: sp.x + fwd(sp.a).x * (sizeOf(su) / 2 + 22), y: sp.y + fwd(sp.a).y * (sizeOf(su) / 2 + 22) }; return (
+          {su && sp && (mode === 'free' || (mode === 'place' && movable?.(su.id))) && (() => { const h = { x: sp.x + fwd(sp.a).x * (sizeOf(su) / 2 + 22), y: sp.y + fwd(sp.a).y * (sizeOf(su) / 2 + 22) }; return (
             <circle cx={h.x} cy={h.y} r={10} fill="#fff" stroke="#1d1815" strokeWidth={2} style={{ cursor: 'grab', touchAction: 'none' }} onPointerDown={(e) => down(e, su.id, 'rotate')}><title>Arraste para girar</title></circle>
           ); })()}
           {meas && (() => {
@@ -162,7 +188,7 @@ export function TableBoard({ units, poses, setPoses, onAltitude }: {
         </svg>
       </div>
 
-      <div className="tb-side">
+      {!hideSide && <div className="tb-side">
         {!su && <p className="muted">Toque numa base para selecionar. Arraste para mover; arraste o círculo branco à frente dela para girar. A régua mostra os quatro alcances a partir da borda da base.</p>}
         {su && sp && (
           <>
@@ -221,7 +247,7 @@ export function TableBoard({ units, poses, setPoses, onAltitude }: {
             <p>{meas.front ? 'Dentro do arco frontal.' : meas.rear ? 'No arco traseiro.' : 'Fora dos arcos.'}</p>
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

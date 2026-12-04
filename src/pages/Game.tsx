@@ -1,0 +1,422 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Shell } from '../ui/Shell';
+import { PageHead } from '../ui/PageHead';
+import { TableBoard } from '../ui/TableBoard';
+import { DamageCardView } from '../ui/DamageCard';
+import { catalog, useStore } from '../store';
+import { loadLegionFromCode, type Legion } from '../engine/engine';
+import { generateLegions } from '../engine/generator';
+import { damageById } from '../data/damage';
+import { ACTION_NAME, COLOR_NAME, availableManeuvers, maneuverLabel, type AtkFace, type DefFace, type Maneuver, type Unit } from '../engine/opponent';
+import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
+import { creatureActions } from '../engine/abilities';
+import {
+  activationOrder, allPlanned, aiChooseAttack, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  resolveAttack, runActivation, startPlanning, winner, type AttackReport, type Game, type PlayerAction,
+} from '../engine/match';
+
+/* Jogo digital contra a IA: a mesa é virtual, o app move as bases e rola os dados.
+   A IA gira os discos dela no começo de cada rodada, antes de você escolher os seus, e só olha a mesa. */
+
+const KEY = 'aw:game';
+const load = (): Game | null => { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
+const save = (g: Game | null) => { try { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch { /* sem armazenamento */ } };
+const COSTS_KEY = 'aw:game-costs';
+
+const GLYPH = ['↰', '↖', '↑', '↗', '↱', '⤺'];
+const FACE_ICON: Record<string, string | null> = { hit: 'hit', crit: 'critical', eye: 'concentrate', blank: null, dodge: 'dodge' };
+
+function Dice({ faces, kind }: { faces: (AtkFace | DefFace)[]; kind: 'atk' | 'def' }) {
+  return (
+    <div className="ai-dice">
+      {faces.length === 0 && <span className="muted">nenhum dado</span>}
+      {faces.map((f, i) => (
+        <span key={i} className={`ai-die ai-die-${kind}`} title={f}>{FACE_ICON[f] ? <img src={`/icons/${FACE_ICON[f]}.png`} alt={f} width={22} height={22} /> : null}</span>
+      ))}
+    </div>
+  );
+}
+
+function Tile({ on, onClick, children, sub, disabled }: { on?: boolean; onClick(): void; children: ReactNode; sub?: string; disabled?: boolean }) {
+  return (
+    <button type="button" disabled={disabled} className={`ai-tile${on ? ' is-on' : ''}`} aria-pressed={on} onClick={onClick}>
+      <span className="ai-tile-main">{children}</span>
+      {sub && <span className="ai-tile-sub">{sub}</span>}
+    </button>
+  );
+}
+
+function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?(): void }) {
+  const pct = (left(u) / u.health) * 100;
+  return (
+    <button type="button" className={`ai-chip side-${u.side}${u.alive ? '' : ' is-dead'}${active ? ' is-viewed' : ''}`} onClick={onClick}>
+      <div className="ai-chip-top"><strong>{u.name}</strong><span className="num muted">Nv {u.level}</span></div>
+      <div className="ai-bar"><span style={{ width: `${pct}%` }} /></div>
+      <div className="ai-chip-meta">
+        <span className="num">{left(u)}/{u.health} vida</span>
+        {u.flyer && <span>{u.air ? 'no ar' : 'no solo'}</span>}
+        {u.tokens.dodge && <img src="/icons/dodge.png" alt="Esquiva" title="Esquiva" width={16} height={16} />}
+        {u.tokens.target && <img src="/icons/target.png" alt="Alvo" title="Alvo" width={16} height={16} />}
+        {u.tokens.concentrate && <img src="/icons/concentrate.png" alt="Concentração" title="Concentração" width={16} height={16} />}
+        {u.tokens.exhausted && <span className="ai-tag">exausta</span>}
+        {!u.alive && <span className="ai-tag">derrotada</span>}
+      </div>
+      {u.alive && !!u.cards?.length && (
+        <ul className="ai-cards">{u.cards.map((c) => <li key={c.key}>{damageById(c.id).pt}{c.tokens ? ` ${'⧗'.repeat(c.tokens)}` : ''}</li>)}</ul>
+      )}
+      {u.alive && !!u.specials?.length && (
+        <ul className="ai-specials">{u.specials.map((s) => <li key={s.uid} className={s.spent ? 'is-spent' : s.ready > 0 ? 'is-wait' : ''}>{s.name}{s.spent ? ' · usada' : s.ready > 0 ? ` · ${s.ready} rodada(s)` : ''}</li>)}</ul>
+      )}
+    </button>
+  );
+}
+
+/* ---------- preparação ---------- */
+
+function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): void }) {
+  const { legion, saved, code, replace, notify } = useStore();
+  const [mine, setMine] = useState<string>(legion.creatures.length ? 'atual' : saved[0]?.id ?? '');
+  const [style, setStyle] = useState<'equilibrada' | 'elite' | 'enxame'>('equilibrada');
+  const myLegion = useMemo(() => {
+    if (mine === 'atual') return loadLegionFromCode(code, catalog).legion;
+    const s = saved.find((x) => x.id === mine);
+    return s ? loadLegionFromCode(s.code, catalog).legion : null;
+  }, [mine, code, saved]);
+  const quick = () => {
+    const g = generateLegions(catalog, { points: 120, style: 'equilibrada', alignment: 'qualquer', element: '', dragonsOnly: false, sets: null, initiative: false, seed: Date.now() % 100000 }, 40, 1)[0];
+    if (!g) return notify('error', 'Não foi possível gerar uma legião agora.');
+    replace(g.legion, 'Legião gerada'); setMine('atual');
+  };
+  const start = () => {
+    if (!myLegion?.creatures.length) return;
+    const points = myLegion.totalCost();
+    const ai: Legion | undefined = generateLegions(catalog, { points, style, alignment: 'qualquer', element: '', dragonsOnly: false, sets: null, initiative: false, seed: Date.now() % 100000 }, 40, 1)[0]?.legion;
+    if (!ai) return notify('error', 'Não foi possível montar a legião da IA.');
+    const g = newGame(myLegion, ai);
+    const costs: Record<string, number> = {};
+    myLegion.creatures.forEach((c, i) => { costs[`me${i}`] = c.totalCost(myLegion); });
+    ai.creatures.forEach((c, i) => { costs[`ai${i}`] = c.totalCost(ai); });
+    onStart(g, costs);
+  };
+  return (
+    <div className="ai-setup">
+      <section className="ai-card">
+        <h2>1. A sua legião</h2>
+        {!legion.creatures.length && !saved.length ? (
+          <div className="ai-empty">
+            <p>Você ainda não tem uma legião. Escolha como começar:</p>
+            <div className="ai-empty-opts">
+              <button type="button" className="ai-empty-opt is-main" onClick={quick}><b>Gerar uma legião para mim</b><span>120 pontos, equilibrada, pronta para jogar agora</span></button>
+              <Link className="ai-empty-opt" to="/construtor"><b>Montar no construtor</b><span>Escolha cada criatura e upgrade</span></Link>
+              <Link className="ai-empty-opt" to="/gerador"><b>Usar o gerador</b><span>Responda estilo, foco e história</span></Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="ai-tiles">
+              {legion.creatures.length > 0 && <Tile on={mine === 'atual'} onClick={() => setMine('atual')} sub={`${legion.totalCost()} pontos`}>Legião aberta no construtor</Tile>}
+              {saved.map((s) => <Tile key={s.id} on={mine === s.id} onClick={() => setMine(s.id)} sub={`${s.cost} pontos`}>{s.name}</Tile>)}
+            </div>
+            {myLegion && <p className="muted">{myLegion.creatures.map((c) => c.name).join(', ')}</p>}
+            <p className="ai-more"><button type="button" className="text-link" onClick={quick}>Gerar outra legião de 120 pontos</button> · <Link className="text-link" to="/construtor">Abrir o construtor</Link></p>
+          </>
+        )}
+      </section>
+      <section className="ai-card">
+        <h2>2. A legião da IA</h2>
+        <p className="muted">A IA monta uma legião com os mesmos pontos da sua.</p>
+        <div className="ai-tiles">
+          {([['elite', 'Elite', 'poucas criaturas fortes'], ['equilibrada', 'Equilibrada', 'meio-termo'], ['enxame', 'Enxame', 'muitas criaturas']] as const).map(([v, l, d]) => (
+            <Tile key={v} on={style === v} onClick={() => setStyle(v)} sub={d}>{l}</Tile>
+          ))}
+        </div>
+      </section>
+      <p className="muted">A iniciativa fica com a legião de menos pontos. No empate, sorteio.</p>
+      <button className="btn btn-primary ai-go" onClick={start} disabled={!myLegion?.creatures.length}>Começar a partida</button>
+    </div>
+  );
+}
+
+/* ---------- relatório de ataque ---------- */
+
+function Report({ r }: { r: AttackReport }) {
+  return (
+    <div className="gm-report">
+      <h3><span className={`ai-name${r.side === 'me' ? ' is-me' : ''}`}>{r.attacker}</span> usa {r.weapon}</h3>
+      {r.text && <p>{r.text}</p>}
+      {r.hits.map((h, i) => (
+        <div key={i} className="ai-hit">
+          <h4>Contra {h.target}</h4>
+          {h.effect ? <p>{h.effect}</p> : (
+            <>
+              {h.first.length > 0 && <><p className="muted">Primeira rolagem</p><Dice faces={h.first} kind="atk" /></>}
+              <p className="muted">Ataque</p><Dice faces={h.atk} kind="atk" />
+              <p className="muted">Defesa · {h.dodges} esquiva(s)</p><Dice faces={h.def} kind="def" />
+              {h.notes.length > 0 && <ul className="ai-mods">{h.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>}
+              <p className="ai-result">{h.normal + h.crit === 0 ? `${h.target} não sofre dano.` : `${h.target} sofre ${h.normal} dano normal${h.crit ? ` e ${h.crit} crítico(s)` : ''}.`}{h.blocked ? ` A Armadura parou ${h.blocked}.` : ''}</p>
+            </>
+          )}
+        </div>
+      ))}
+      {r.drawn.length > 0 && (
+        <div className="ai-drawn">
+          <p className="ai-kicker">Cartas de dano compradas</p>
+          <div className="ai-drawn-list">
+            {r.drawn.map((d, i) => (
+              <div key={i} className="ai-drawn-item"><DamageCardView card={damageById(d.card)} /><p><strong>{d.unit}</strong> · {d.note}</p></div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- disco ---------- */
+
+function Dial({ u, value, onPick }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void }) {
+  const all = availableManeuvers(u);
+  const speeds = [...new Set(all.map((m) => m.speed))].sort((a, b) => b - a);
+  const blocked = (m: Maneuver) => u.tokens.exhausted && m.color === 'r' && u.uid !== 5701;
+  return (
+    <div className="gm-dial">
+      <table className="tb-dial">
+        <tbody>
+          {speeds.map((sp) => (
+            <tr key={sp}>
+              <th className="num">{Math.abs(sp)}</th>
+              {[0, 1, 2, 3, 4, 5].map((col) => {
+                const mv = all.find((m) => m.speed === sp && m.col === col);
+                const on = !!value && value.speed === mv?.speed && value.col === mv?.col;
+                return (
+                  <td key={col}>
+                    {mv && <button type="button" disabled={blocked(mv)} className={`tb-mv mv-${mv.color}${on ? ' is-on' : ''}`} title={`${maneuverLabel(mv)}, ${COLOR_NAME[mv.color]}${blocked(mv) ? ' (exausta)' : ''}`} onClick={() => onPick(mv)}>{sp === 0 ? '●' : sp === -1 ? '↓' : GLYPH[col]}</button>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {value && <p className="gm-pick">{maneuverLabel(value)} · {COLOR_NAME[value.color]}</p>}
+      {u.tokens.exhausted && <p className="muted">Exausta: manobras vermelhas bloqueadas.</p>}
+    </div>
+  );
+}
+
+/* ---------- partida ---------- */
+
+export function GamePage() {
+  const [g, setG] = useState<Game | null>(load);
+  const [history, setHistory] = useState<Game[]>([]);
+  const [costs, setCosts] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem(COSTS_KEY) || '{}'); } catch { return {}; } });
+  const [sel, setSel] = useState<string | null>(null);
+  useEffect(() => save(g), [g]);
+
+  const update = (fn: (x: Game) => void) => setG((cur) => {
+    if (!cur) return cur;
+    setHistory((h) => [...h.slice(-19), cur]);
+    const next: Game = JSON.parse(JSON.stringify(cur));
+    fn(next);
+    return next;
+  });
+  const undo = () => setHistory((h) => { if (!h.length) return h; setG(h[h.length - 1]); return h.slice(0, -1); });
+
+  // No combate, a IA ataca sozinha quando chega a vez dela.
+  const order = g ? (g.phase === 'combate' ? combatOrder(g) : g.phase === 'ativar' ? activationOrder(g) : []) : [];
+  const cur = g && g.phase === 'combate' ? order[g.step] : undefined;
+  useEffect(() => {
+    if (!g || g.phase !== 'combate' || g.report || !cur) return;
+    if (cur.side === 'ai' || !attackOptions(g, cur).length) {
+      update((x) => {
+        const u = x.units.find((y) => y.id === cur.id)!;
+        if (u.side === 'ai') {
+          const o = aiChooseAttack(x, u);
+          x.report = o ? resolveAttack(x, u.id, o) : { attacker: u.name, side: 'ai', weapon: 'nenhum ataque', hits: [], drawn: [], text: whyNoAttack(u) || 'Nenhuma criatura sua está no arco e no alcance dela.' };
+        } else {
+          x.report = { attacker: u.name, side: 'me', weapon: 'nenhum ataque', hits: [], drawn: [], text: whyNoAttack(u) || 'Nenhuma criatura da IA está no arco e no alcance dela.' };
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.phase, g?.step, g?.report, cur?.id]);
+
+  const nextAttack = () => update((x) => {
+    x.report = null;
+    if (x.step + 1 < combatOrder(x).length) x.step += 1;
+    else endRound(x);
+  });
+
+  const head = (
+    <PageHead group="Jogar" title="Jogar contra a IA" actions={g ? (
+      <>
+        <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>Desfazer</button>
+        <button className="btn btn-ghost" onClick={() => { if (confirm('Encerrar esta partida?')) { setG(null); setHistory([]); } }}>Nova partida</button>
+      </>
+    ) : undefined}>
+      Uma partida completa na mesa virtual. Você gira os discos das suas criaturas, escolhe as ações e os ataques. A IA decide as manobras dela antes de você, olhando só a mesa, e o app rola todos os dados.
+    </PageHead>
+  );
+
+  if (!g) {
+    return <Shell><div className="ai-page">{head}<Setup onStart={(ng, c) => { setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} /></div></Shell>;
+  }
+
+  const mine = g.units.filter((u) => u.side === 'me');
+  const theirs = g.units.filter((u) => u.side === 'ai');
+  const selU = g.units.find((u) => u.id === sel);
+  const awaiting = g.units.find((u) => u.id === g.awaitingAction);
+  const ghosts = g.phase === 'planejar' ? Object.entries(g.myPlans).filter(([, m]) => m).map(([id, m]) => ({ id, m: m! })) : [];
+  const phases: [Game['phase'], string][] = [['posicionar', 'Posicionar'], ['planejar', 'Planejamento'], ['ativar', 'Ativação'], ['combate', 'Combate']];
+
+  let panel: ReactNode = null;
+  if (g.phase === 'posicionar') {
+    panel = (
+      <section className="ai-card ai-ask">
+        <p className="ai-kicker">Antes da primeira rodada</p>
+        <h2>Posicione as suas criaturas</h2>
+        <p>Arraste as suas bases dentro da sua área (a faixa verde, no sul da mesa) e gire pelo círculo branco à frente delas. A IA já está posicionada ao norte.</p>
+        <p className="muted">Iniciativa: {g.initiative === 'me' ? 'sua' : 'da IA'}.</p>
+        <div className="ai-actions"><button className="btn btn-primary" onClick={() => update((x) => startPlanning(x))}>Começar a rodada 1</button></div>
+      </section>
+    );
+  } else if (g.phase === 'planejar') {
+    const live = mine.filter((u) => u.alive);
+    const pick = selU && selU.side === 'me' && selU.alive ? selU : live.find((u) => g.myPlans[u.id] === undefined) ?? live[0];
+    panel = (
+      <section className="ai-card ai-ask">
+        <p className="ai-kicker">Planejamento · rodada {g.round}</p>
+        <h2>Gire os seus discos</h2>
+        <div className="ai-sealed">
+          {theirs.filter((u) => u.alive).map((u) => <div key={u.id} className="ai-disc" title="Disco da IA, fechado"><span>?</span><small>{u.name}</small></div>)}
+        </div>
+        <p className="muted">A IA já escolheu as manobras dela olhando a mesa. Ela não vê os seus discos: eles só são revelados na ativação de cada criatura.</p>
+        <div className="ai-tiles">
+          {live.map((u) => <Tile key={u.id} on={pick?.id === u.id} onClick={() => setSel(u.id)} sub={g.myPlans[u.id] ? maneuverLabel(g.myPlans[u.id]!) : 'falta escolher'}>{u.name}</Tile>)}
+        </div>
+        {pick && (
+          <>
+            <h3>Disco de {pick.name} ({pick.flyer && pick.air ? 'voo' : 'solo'})</h3>
+            {restrictions(pick).length > 0 && <p className="ai-restrict"><strong>Cartas de dano:</strong> {restrictions(pick).join(' · ')}.</p>}
+            <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => update((x) => { x.myPlans[pick.id] = m; })} />
+            {pick.flyer && (
+              <div className="ai-tiles ai-tiles-sm">
+                <Tile on={pick.air} onClick={() => update((x) => { const y = x.units.find((z) => z.id === pick.id)!; y.air = true; delete x.myPlans[pick.id]; })}>No ar</Tile>
+                <Tile on={!pick.air} onClick={() => update((x) => { const y = x.units.find((z) => z.id === pick.id)!; y.air = false; delete x.myPlans[pick.id]; })}>No solo</Tile>
+              </div>
+            )}
+          </>
+        )}
+        <div className="ai-actions">
+          <button className="btn btn-primary" disabled={!allPlanned(g)} onClick={() => update((x) => { x.phase = 'ativar'; x.step = 0; x.feed = []; x.awaitingAction = null; runActivation(x); })}>Revelar os discos</button>
+        </div>
+      </section>
+    );
+  } else if (g.phase === 'ativar' && awaiting) {
+    const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)) : [];
+    const act = (a: PlayerAction) => update((x) => playerAction(x, a));
+    panel = (
+      <section className="ai-card ai-ask">
+        <p className="ai-kicker">Ativação · rodada {g.round}</p>
+        <Feed lines={g.feed} />
+        <h2>Ação de <span className="ai-name is-me">{awaiting.name}</span></h2>
+        {restrictions(awaiting).length > 0 && <p className="ai-restrict"><strong>Cartas de dano:</strong> {restrictions(awaiting).join(' · ')}.</p>}
+        {!canAct(awaiting) ? <p className="ai-callout">Atordoada: ela não faz ação.</p> : awaiting.tokens.exhausted ? <p className="ai-callout">Exausta: ela não faz ação nesta rodada.</p> : (
+          <div className="ai-tiles ai-tiles-sm">
+            {bar.map((a) => <Tile key={a} onClick={() => act({ kind: 'bar', action: a })}><img src={`/icons/${a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={26} height={26} /> {ACTION_NAME[a]}</Tile>)}
+            {creatureActions(awaiting).map((c) => <Tile key={c.id} onClick={() => act({ kind: 'creature', id: c.id })} sub="ela não ataca nesta rodada">{c.label}</Tile>)}
+            {cardActions(awaiting).map((c) => <Tile key={c.key} onClick={() => act({ kind: 'card', key: c.key })}>{c.label}</Tile>)}
+          </div>
+        )}
+        <p className="muted">Alvo deixa rolar de novo os brancos e os olhos no ataque. Concentração transforma olhos em acertos no ataque ou em esquivas na defesa. Esquiva soma 1 esquiva na defesa.</p>
+        <div className="ai-actions"><button className="btn btn-ghost" onClick={() => act({ kind: 'none' })}>Sem ação</button></div>
+      </section>
+    );
+  } else if (g.phase === 'combate' && cur) {
+    const opts = cur.side === 'me' && !g.report ? attackOptions(g, cur) : [];
+    panel = (
+      <section className="ai-card ai-ask">
+        <p className="ai-kicker">Combate · {g.step + 1} de {order.length} · nível {cur.level}</p>
+        {g.step === 0 && !g.report && <Feed lines={g.feed} />}
+        {g.report ? (
+          <>
+            <Report r={g.report} />
+            <div className="ai-actions"><button className="btn btn-primary" onClick={nextAttack}>{g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada'}</button></div>
+          </>
+        ) : opts.length ? (
+          <>
+            <h2>Ataque de <span className="ai-name is-me">{cur.name}</span></h2>
+            <p className="muted">Só aparecem os ataques com alvo no arco e no alcance. O app rola os dados e gasta as suas fichas de Alvo e Concentração.</p>
+            <div className="ai-tiles ai-weapons">
+              {opts.map((o) => (
+                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}`} onClick={() => update((x) => { x.report = resolveAttack(x, cur.id, o); })}>
+                  <span className="ai-tile-main">{o.label}</span><span className="ai-tile-sub">{o.sub}</span>
+                </button>
+              ))}
+            </div>
+            <div className="ai-actions"><button className="btn btn-ghost" onClick={() => update((x) => { x.report = { attacker: cur.name, side: 'me', weapon: 'nenhum ataque', hits: [], drawn: [], text: 'Você decidiu não atacar.' }; })}>Não atacar</button></div>
+          </>
+        ) : <p className="muted">Resolvendo…</p>}
+      </section>
+    );
+  } else if (g.phase === 'acabou') {
+    const pts = destroyedPoints(g, costs);
+    panel = (
+      <section className="ai-card ai-ask">
+        <p className="ai-kicker">Fim da partida · {g.round} rodada(s)</p>
+        <h2>{winner(g)}</h2>
+        <p>Pontos destruídos: você <strong>{pts.byMe}</strong>, a IA <strong>{pts.byAi}</strong>.</p>
+        <div className="ai-actions"><button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>Nova partida</button></div>
+      </section>
+    );
+  }
+
+  return (
+    <Shell>
+      <div className="ai-page">
+        {head}
+        <ol className="ai-phases">
+          {phases.map(([p, l], i) => <li key={p} className={g.phase === p ? 'is-on' : ''}><span className="num">{i + 1}</span>{l}</li>)}
+          <li className="gm-round">Rodada {g.round} · iniciativa {g.initiative === 'me' ? 'sua' : 'da IA'}</li>
+        </ol>
+        <div className="gm-layout">
+          <div className="gm-board">
+            <TableBoard
+              units={g.units}
+              poses={g.poses}
+              setPoses={(p) => update((x) => { x.poses = p; })}
+              mode={g.phase === 'posicionar' ? 'place' : 'view'}
+              movable={(id) => id.startsWith('me')}
+              selected={sel}
+              onSelect={setSel}
+              ghosts={ghosts}
+              hideSide
+              highlight={[awaiting?.id, cur?.id].filter(Boolean) as string[]}
+            />
+          </div>
+          <div className="gm-side">
+            {panel}
+            <div className="gm-units">
+              <p className="ai-kicker">Sua legião</p>
+              {mine.map((u) => <UnitRow key={u.id} u={u} active={sel === u.id} onClick={() => setSel(u.id)} />)}
+              <p className="ai-kicker">Legião da IA</p>
+              {theirs.map((u) => <UnitRow key={u.id} u={u} active={sel === u.id} onClick={() => setSel(u.id)} />)}
+            </div>
+          </div>
+        </div>
+        <details className="ai-log"><summary>Histórico da partida</summary><ol>{g.log.map((l, i) => <li key={i}>{l}</li>)}</ol></details>
+      </div>
+    </Shell>
+  );
+}
+
+function Feed({ lines }: { lines: string[] }) {
+  if (!lines.length) return null;
+  return (
+    <div className="ai-feed">
+      <p className="ai-kicker">O que aconteceu na mesa</p>
+      <ul>{lines.map((f, i) => <li key={i}>{f}</li>)}</ul>
+    </div>
+  );
+}
