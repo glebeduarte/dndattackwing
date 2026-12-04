@@ -1762,3 +1762,13 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
   .builder .ph-actions > .btn-primary { flex: 1; }
   .builder .ph-actions .file-menu-pop { right: 0; left: auto; }
 }
+
+/* ---------- simulador: cartas de dano ---------- */
+.ai-cards { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.ai-cards li { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #efe3bf; color: #4a3a1c; border: 1px solid #d8c38c; }
+.ai-restrict { font-size: 14px; padding: 8px 12px; border-radius: 10px; background: #fbf3e2; border: 1px solid #ecd9ab; }
+.ai-drawn { margin-top: 8px; }
+.ai-drawn-list { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+.ai-drawn-item { display: flex; flex-direction: column; gap: 6px; width: 180px; font-size: 13px; }
+.ai-drawn-item p { margin: 0; }
+.ai-cardacts { padding: 12px; border-radius: 12px; background: #fbf8f4; border: 1px dashed #d9cfc2; }

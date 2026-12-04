@@ -2,6 +2,7 @@
 // Não vê o tabuleiro: cada decisão usa a direção e a distância do inimigo mais próximo.
 
 import type { CreatureData, MoveGrid } from './types';
+import { adjustManeuvers, canAct, canBarAct, canCastSpell } from './damage';
 
 export type Dir = 'F' | 'FL' | 'FR' | 'L' | 'R' | 'B';
 export type Dist = 1 | 2 | 3 | 4;
@@ -43,6 +44,9 @@ export interface Unit {
   element?: string | null;
   specials?: Special[];
   base?: string;
+  cards?: import('./damage').DmgCard[];
+  armorLost?: number;
+  noAttack?: boolean;
 }
 
 const COL_NAME = ['Curva à esquerda', 'Inclinação à esquerda', 'Reta', 'Inclinação à direita', 'Curva à direita', 'Manobra especial'];
@@ -64,7 +68,11 @@ export function gridFor(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): { grid: Mo
   return { grid: m?.flight, kind: 'flight' };
 }
 
-export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): Maneuver[] {
+export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards'] }): Maneuver[] {
+  return adjustManeuvers(u as Unit, baseManeuvers(u));
+}
+
+function baseManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): Maneuver[] {
   const { grid, kind } = gridFor(u);
   if (!grid) return [];
   const out: Maneuver[] = [];
@@ -116,7 +124,7 @@ export const ACTION_NAME: Record<string, string> = { Dodge: 'Esquiva', Target: '
 
 /** Ação depois de mover. Com inimigo à frente, prepara o ataque; sem inimigo, se protege. */
 export function chooseAction(u: Unit, enemyAhead: boolean): string | null {
-  if (u.tokens.exhausted) return null;
+  if (u.tokens.exhausted || !canBarAct(u)) return null;
   const has = (a: string) => u.actions.includes(a);
   if (enemyAhead) {
     const wants = (u.specials ?? []).filter((x) => x.kind === 'attack' && !x.spent && x.ready <= 0).map((x) => x.needs);
@@ -232,6 +240,7 @@ export interface Special {
   element: string | null;
   heal: number;
   text: string;
+  slot?: string; // tipo da melhoria: Arcane, Divine, Equipment...
   ready: number; // rodadas até poder usar de novo
   spent: boolean;
 }
@@ -269,13 +278,15 @@ export function parseSpecial(u: UpgradeLike): Special | null {
     element: el && el !== 'None' && el !== 'null' ? el : null,
     heal: heal ? Number(heal[1]) : 0,
     text: u.text ?? '',
+    slot: u.upgrade,
     ready: 0,
     spent: false,
   };
 }
 
+export const isSpell = (s: Special) => s.slot === 'Arcane' || s.slot === 'Divine';
 export const specialReady = (u: Unit, s: Special) =>
-  !s.spent && s.ready <= 0 && (s.needs !== 'target' || !!u.tokens.target) && (s.needs !== 'concentrate' || !!u.tokens.concentrate);
+  !(isSpell(s) && !canCastSpell(u)) && !s.spent && s.ready <= 0 && (s.needs !== 'target' || !!u.tokens.target) && (s.needs !== 'concentrate' || !!u.tokens.concentrate);
 
 /** Paga o custo do ataque: fichas de duração, desativar ou descartar, e a ficha exigida. */
 export function paySpecial(u: Unit, s: Special) {
@@ -364,6 +375,7 @@ export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, Arc
 
 /** Melhoria de cura que a IA pode usar como ação, se valer a pena. */
 export function healOption(u: Unit) {
+  if (!canAct(u)) return null;
   const s = (u.specials ?? []).find((x) => x.kind === 'heal' && specialReady(u, x));
   if (!s || u.dmg < Math.min(2, s.heal)) return null;
   return s;

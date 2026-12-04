@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { aiCardAction, applyCrit, canAct, canAttack, canBarAct, cardActions, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, restrictions, whyNoAttack, type DrawLog } from '../engine/damage';
+import { damageById } from '../data/damage';
+import { DamageCardView } from '../ui/DamageCard';
 import { PageHead } from '../ui/PageHead';
 import { Link } from 'react-router-dom';
 import { loadLegionFromCode, type Legion } from '../engine/engine';
@@ -25,6 +28,9 @@ interface Match {
   units: Unit[];
   initiative: 'me' | 'ai';
   log: string[];
+  deck?: string[];
+  cardSeq?: number;
+  lastCards?: DrawLog[];
   feed?: string[];
 }
 
@@ -45,6 +51,66 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
 }
 
 const left = (u: Unit) => Math.max(0, u.health - u.dmg - u.crit);
+
+/** Aplica dano a uma criatura: os normais viram cartas para baixo; cada crítico compra uma carta de dano. */
+function applyDamage(mm: Match, x: Unit, normal: number, crit: number) {
+  x.dmg += normal;
+  mm.lastCards = mm.lastCards ?? [];
+  for (let i = 0; i < crit; i++) {
+    const drawn = applyCrit(x, mm, Math.random);
+    for (const d of drawn) {
+      mm.lastCards.push(d);
+      mm.log.push(`${x.name} comprou ${damageById(d.card).pt}. ${d.note}`);
+    }
+  }
+}
+
+/** Passa para o combate: antes do primeiro ataque, Ferida profunda rola 1 dado. */
+function startCombat(mm: Match) {
+  mm.phase = 'combate'; mm.step = 0;
+  for (const u of mm.units) {
+    const n = deepWoundCheck(u, Math.random);
+    if (n) { mm.log.push(n); (mm.feed = mm.feed ?? []).push(n); }
+  }
+}
+
+/** As cartas compradas no último ataque, para mostrar no resultado. */
+function DrawnCards({ m }: { m: Match }) {
+  if (!m.lastCards?.length) return null;
+  return (
+    <div className="ai-drawn">
+      <p className="ai-kicker">Cartas de dano compradas</p>
+      <div className="ai-drawn-list">
+        {m.lastCards.map((d, i) => (
+          <div key={i} className="ai-drawn-item">
+            <DamageCardView card={damageById(d.card)} />
+            <p><strong>{d.unit}</strong> · {d.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Cartas viradas para cima de uma criatura, com o que impedem. */
+function CardTags({ u }: { u: Unit }) {
+  if (!u.cards?.length) return null;
+  return (
+    <ul className="ai-cards">
+      {u.cards.map((c) => {
+        const d = damageById(c.id);
+        return <li key={c.key} title={d.effect ?? d.now ?? ''}>{d.pt}{c.tokens ? <span className="num"> {'⧗'.repeat(c.tokens)}</span> : null}</li>;
+      })}
+    </ul>
+  );
+}
+
+function Restrictions({ u }: { u: Unit }) {
+  const r = restrictions(u);
+  if (!r.length) return null;
+  return <p className="ai-restrict"><strong>Cartas de dano:</strong> {r.join(' · ')}.</p>;
+}
+
 
 /* ---------- peças de interface ---------- */
 
@@ -104,6 +170,7 @@ function UnitChip({ u, on, onClick }: { u: Unit; on?: boolean; onClick?(): void 
         {u.tokens.exhausted && <span className="ai-tag">exausta</span>}
         {!u.alive && <span className="ai-tag">derrotada</span>}
       </div>
+      {u.alive && <CardTags u={u} />}
       {u.side === 'ai' && u.alive && (u.specials ?? []).length > 0 && (
         <ul className="ai-specials">
           {u.specials!.map((s) => <li key={s.uid} className={s.spent ? 'is-spent' : s.ready > 0 ? 'is-wait' : ''}>{s.name}{s.spent ? ' · usada' : s.ready > 0 ? ` · ${s.ready} rodada(s)` : ''}</li>)}
@@ -310,14 +377,18 @@ function runAiActivations(mm: Match) {
       const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
       const hx = healOption(x);
       if (hx) { const n = Math.min(hx.heal, x.dmg); x.dmg -= n; paySpecial(x, x.specials!.find((q) => q.uid === hx.uid)!); line += `; ação ${hx.name}, curou ${n}`; }
-      else { const act = chooseAction(x, ahead); applyAction(x, act); line += act ? `; ação ${ACTION_NAME[act]}` : '; sem ação'; }
+      else {
+        const ca = aiCardAction(x, ahead);
+        if (ca) line += `; ação da carta: ${doCardAction(x, ca.key, Math.random)}`;
+        else { const act = chooseAction(x, ahead); applyAction(x, act); line += act ? `; ação ${ACTION_NAME[act]}` : canAct(x) ? '; sem ação' : '; sem ação (Atordoado)'; }
+      }
       if (x.plan?.color === 'r') x.tokens.exhausted = true;
       else if (x.plan?.color === 'g') x.tokens.exhausted = false;
     }
     mm.feed.push(line + '.');
     mm.log.push(line + '.');
     mm.step += 1;
-    if (mm.step >= order.length) { mm.phase = 'combate'; mm.step = 0; }
+    if (mm.step >= order.length) { startCombat(mm); }
   }
   saveTable(t);
   setTimeout(() => window.dispatchEvent(new Event('aw-table')), 0);
@@ -339,11 +410,11 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
   const [ahead, setAhead] = useState<boolean | null>(null);
   useEffect(() => setAhead(null), [u?.id]);
   if (!u) return null;
-  const next = (fn?: (x: Unit) => void) => update((mm) => {
+  const next = (fn?: (x: Unit, mm: Match) => void) => update((mm) => {
     const x = mm.units.find((y) => y.id === u.id)!;
-    fn?.(x);
+    fn?.(x, mm);
     if (mm.step + 1 < order.length) mm.step += 1;
-    else { mm.phase = 'combate'; mm.step = 0; }
+    else { startCombat(mm); }
     runAiActivations(mm);
   });
   const pos = `Ativação · ${m.step + 1} de ${order.length} · nível ${u.level}`;
@@ -364,6 +435,19 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
             </div>
           </>
         )}
+        <Restrictions u={u} />
+        {cardActions(u).length > 0 && (
+          <div className="ai-cardacts">
+            <h3>Ações das cartas de dano</h3>
+            <p className="muted">Usar uma delas gasta a ação desta ativação.</p>
+            <div className="ai-tiles ai-tiles-sm">
+              {cardActions(u).map((ca) => (
+                <Tile key={ca.key} onClick={() => update((mm) => { const x = mm.units.find((y) => y.id === u.id)!; const r = doCardAction(x, ca.key, Math.random); mm.log.push(`${x.name}: ${r}`); (mm.feed = mm.feed ?? []).push(r); })}>{ca.label}</Tile>
+              ))}
+            </div>
+          </div>
+        )}
+        {!canAct(u) ? <p className="ai-callout">Atordoada: ela não faz ação nesta ativação.</p> : !canBarAct(u) ? <p className="ai-callout">Subjugada: ela não pode usar as ações da barra.</p> : (<>
         <h3>Qual ação ela fez?</h3>
         <div className="ai-tiles ai-tiles-sm">
           {[...u.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)), 'none'].map((a) => {
@@ -377,6 +461,7 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
           })}
         </div>
         <p className="muted">As fichas marcadas liberam as melhorias que exigem Alvo ou Concentração no combate.</p>
+        </>)}
         <div className="ai-actions"><button className="btn btn-primary" onClick={() => next()}>Pronto, próxima</button></div>
       </section>
     );
@@ -384,7 +469,8 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
 
   const plan = u.plan;
   const heal = healOption(u);
-  const action = ahead === null || heal ? null : chooseAction(u, ahead);
+  const cardAct = ahead === null || heal ? null : aiCardAction(u, ahead);
+  const action = ahead === null || heal || cardAct ? null : chooseAction(u, ahead);
   return (
     <section className="ai-card ai-ask ai-reveal">
       <p className="ai-kicker">{pos}</p>
@@ -399,6 +485,7 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
         </div>
       ) : <p>Ela fica parada nesta rodada.</p>}
       <p className="muted">Mova a miniatura da IA com o gabarito indicado.</p>
+      <Restrictions u={u} />
       <h3>Depois do movimento, há um inimigo no arco frontal dela, a Alcance 1 a 3?</h3>
       <div className="ai-tiles ai-tiles-sm">
         <Tile on={ahead === true} onClick={() => setAhead(true)}><span className="ai-big">✓</span>Sim</Tile>
@@ -406,16 +493,21 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
       </div>
       {ahead !== null && (
         <div className="ai-decision">
-          {heal ? <p><strong>Ação: {heal.name}.</strong> Ela tira {Math.min(heal.heal, u.dmg)} carta(s) de dano virada(s) para baixo de si mesma.{heal.discards ? ' Descarte a carta.' : ''}</p>
+          {cardAct ? <p><strong>Ação da carta {damageById(cardAct.id).pt}.</strong> {cardAct.roll ? 'A IA rola 1 dado de ataque: com acerto ou crítico, a carta vira para baixo.' : 'A carta vira para baixo.'}</p>
+            : heal ? <p><strong>Ação: {heal.name}.</strong> Ela tira {Math.min(heal.heal, u.dmg)} carta(s) de dano virada(s) para baixo de si mesma.{heal.discards ? ' Descarte a carta.' : ''}</p>
             : action ? (<><img src={`/icons/${action === 'Target' ? 'target' : action === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={32} height={32} /><p><strong>Ação: {ACTION_NAME[action]}.</strong> {action === 'Target' ? 'Coloque uma ficha de Alvo ao lado dela.' : `Coloque uma ficha de ${ACTION_NAME[action]} ao lado dela.`}</p></>)
-            : <p><strong>Sem ação</strong>{u.tokens.exhausted ? ': ela está exausta.' : '.'}</p>}
+            : <p><strong>Sem ação</strong>{u.tokens.exhausted ? ': ela está exausta.' : !canAct(u) ? ': ela está Atordoada.' : !canBarAct(u) ? ': ela está Subjugada.' : '.'}</p>}
         </div>
       )}
       <div className="ai-actions">
-        <button className="btn btn-primary" disabled={ahead === null} onClick={() => next((x) => {
+        <button className="btn btn-primary" disabled={ahead === null} onClick={() => next((x, mm) => {
           const hx = healOption(x);
           if (hx) { const n = Math.min(hx.heal, x.dmg); x.dmg -= n; paySpecial(x, x.specials!.find((q) => q.uid === hx.uid)!); }
-          else applyAction(x, chooseAction(x, ahead!));
+          else {
+            const ca = aiCardAction(x, ahead!);
+            if (ca) { const r = doCardAction(x, ca.key, Math.random); mm.log.push(`${x.name}: ${r}`); }
+            else applyAction(x, chooseAction(x, ahead!));
+          }
           if (x.plan?.color === 'r') x.tokens.exhausted = true;
           else if (x.plan?.color === 'g') x.tokens.exhausted = false;
         })}>Feito, próxima</button>
@@ -445,12 +537,12 @@ interface Weapon {
 
 function weaponsOf(u: Unit): Weapon[] {
   const out: Weapon[] = u.attacks.map((a, i) => ({
-    key: `p${i}`, label: a.description, dice: u.attack, fixed: 0, penetrates: false, area: null, element: null, range: a.range, effectOnly: false,
-    sub: `${a.type === 'Melee' ? 'Corpo a corpo' : 'À distância'} · arco ${a.arc === 'Rear' ? 'traseiro' : 'frontal'} · alcance ${a.range} · ${u.attack} dados`,
+    key: `p${i}`, label: a.description, dice: effAttack(u), fixed: 0, penetrates: false, area: null, element: null, range: a.range, effectOnly: false,
+    sub: `${a.type === 'Melee' ? 'Corpo a corpo' : 'À distância'} · arco ${a.arc === 'Rear' ? 'traseiro' : 'frontal'} · alcance ${a.range} · ${effAttack(u)} dados`,
   }));
   for (const s of u.specials ?? []) {
     if (s.kind !== 'attack') continue;
-    const dice = s.dice === 'pwv' ? u.attack : s.dice ?? 0;
+    const dice = s.dice === 'pwv' ? effAttack(u) : Math.max(0, (s.dice ?? 0) - (u.cards?.some((c) => c.id === 'panicked') ? 1 : 0));
     const effectOnly = !dice && !s.fixed;
     const bits = [
       s.area ? AREA_PT[s.area] : s.arc === '360' ? 'qualquer direção' : s.arc === 'B' ? 'arco traseiro' : 'arco frontal',
@@ -461,7 +553,7 @@ function weaponsOf(u: Unit): Weapon[] {
     out.push({
       key: `s${s.uid}`, label: s.name, sub: bits.join(' · '), dice, fixed: s.fixed, penetrates: s.penetrates, area: s.area, element: s.element,
       range: s.range, special: s, effectOnly,
-      blocked: s.spent ? 'já descartada' : s.ready > 0 ? `volta em ${s.ready} rodada(s)` : undefined,
+      blocked: s.spent ? 'já descartada' : (s.slot === 'Arcane' || s.slot === 'Divine') && u.cards?.some((c) => c.id === 'confused') ? 'Confusa: sem magia' : s.ready > 0 ? `volta em ${s.ready} rodada(s)` : undefined,
       note: s.needs === 'target' ? 'gasta a ficha de Alvo' : s.needs === 'concentrate' ? 'gasta a ficha de Concentração' : s.discards ? 'descarta a carta' : s.dts ? `${s.dts} fichas de duração` : s.disables ? 'desativa a carta' : undefined,
     });
   }
@@ -493,20 +585,21 @@ function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
       const t = enemies.find((e) => e.id === id)!;
       if (w.effectOnly) { lines.push(`Aplique em ${t.name} o efeito da carta.`); return { id, normal: 0, crit: 0, used: false, conc: false }; }
       if (w.fixed && !w.dice) { lines.push(`${t.name} recebe ${w.fixed} de dano normal, sem defesa.`); return { id, normal: w.fixed, crit: 0, used: false, conc: false }; }
-      const d = aiDefenseRoll(t.agility, ranges[id], t.tokens, Math.random);
+      const d = aiDefenseRoll(effAgility(t), ranges[id], t.tokens, Math.random);
       const resist = !!w.element && t.element === w.element;
       defFaces.push(...d.roll);
       notes.push(...d.notes.map((n) => `${t.name}: ${n}`));
       if (resist) notes.push(`${t.name} resiste a ${w.element}: +1 esquiva.`);
       const r = rolls[id] ?? { h: 0, c: 0 };
-      const res = resolveDamage(r.h, r.c, d.dodges + (resist ? 1 : 0), w.penetrates ? 0 : t.armor);
-      lines.push(res.normal + res.crit === 0 ? `${t.name} não sofre dano (${d.dodges + (resist ? 1 : 0)} esquiva(s)).` : `Coloque ${res.normal} carta(s) de dano virada(s) para baixo e ${res.crit} virada(s) para cima em ${t.name}.${res.blocked ? ` A Armadura parou ${res.blocked}.` : ''}`);
+      const res = resolveDamage(r.h, r.c, d.dodges + (resist ? 1 : 0), w.penetrates ? 0 : effArmor(t));
+      lines.push(res.normal + res.crit === 0 ? `${t.name} não sofre dano (${d.dodges + (resist ? 1 : 0)} esquiva(s)).` : `${t.name} sofre ${res.normal} dano normal${res.crit ? ` e ${res.crit} crítico(s): as cartas compradas aparecem abaixo` : ''}.${res.blocked ? ` A Armadura parou ${res.blocked}.` : ''}`);
       return { id, normal: res.normal, crit: res.crit, used: !!t.tokens.dodge, conc: !!t.tokens.concentrate && d.roll.includes('eye') };
     });
     update((mm) => {
+      mm.lastCards = [];
       for (const r of results) {
         const x = mm.units.find((y) => y.id === r.id)!;
-        x.dmg += r.normal; x.crit += r.crit;
+        applyDamage(mm, x, r.normal, r.crit);
         if (r.used) x.tokens.dodge = false;
         if (r.conc) x.tokens.concentrate = false;
         mm.log.push(`${u.name} usou ${w.label} em ${x.name}: ${r.normal} de dano e ${r.crit} crítico(s).`);
@@ -540,7 +633,7 @@ function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
             {enemies.map((e) => {
               const a = auto[e.id];
               const hint = a ? (a.range ? `Alcance ${a.range}, ${a.arc === 'F' ? 'à frente' : a.arc === 'B' ? 'atrás' : 'ao lado'}` : 'fora de alcance') : `${left(e)} de vida`;
-              return <Tile key={e.id} on={targets.includes(e.id)} onClick={() => toggle(e.id)} sub={`${hint} · Agil. ${e.agility} · Arm. ${e.armor}`}>{e.name}</Tile>;
+              return <Tile key={e.id} on={targets.includes(e.id)} onClick={() => toggle(e.id)} sub={`${hint} · Agil. ${effAgility(e)} · Arm. ${effArmor(e)}`}>{e.name}</Tile>;
             })}
           </div>
           {targets.map((id) => {
@@ -600,7 +693,12 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
       const decide = () => {
         const ans = hasTable() ? arcsFromTable(u, enemies, loadTable().poses) : answers;
         if (hasTable()) setAnswers(ans);
-        const plan = planAttack(u, enemies, ans);
+        if (!canAttack(u)) {
+          setOutcome({ title: `${u.name} não ataca`, notes: [], text: whyNoAttack(u) });
+          setStage('done');
+          return;
+        }
+        const plan = planAttack({ ...u, attack: effAttack(u) }, enemies.map((e) => ({ ...e, agility: effAgility(e), armor: effArmor(e) })), ans);
         if (!plan) {
           setOutcome({ title: `${u.name} não ataca`, notes: [], text: 'Nenhum inimigo está no arco e no alcance das armas dela.' });
           setStage('done');
@@ -625,7 +723,7 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
         setPending({ plan, rolls });
         if (plan.effectOnly || (!plan.dice && plan.fixed)) {
           const lines = plan.targets.map((t) => plan.fixed ? `${t.name} recebe ${plan.fixed} de dano normal, sem defesa.` : `Aplique em ${t.name} o efeito da carta.`);
-          if (plan.fixed) update((mm) => { for (const t of plan.targets) { const x = mm.units.find((y) => y.id === t.id)!; x.dmg += plan.fixed; } mm.log.push(`${u.name} usou ${plan.label}.`); });
+          if (plan.fixed) update((mm) => { for (const t of plan.targets) { const x = mm.units.find((y) => y.id === t.id)!; mm.lastCards = []; applyDamage(mm, x, plan.fixed, 0); } mm.log.push(`${u.name} usou ${plan.label}.`); });
           else update((mm) => { mm.log.push(`${u.name} usou ${plan.label} em ${plan.targets.map((t) => t.name).join(', ')}.`); });
           setOutcome({ title: `${u.name} usa ${plan.label}`, notes: [tr(plan.special!.uid, plan.special!.text)], text: lines.join(' ') });
           setStage('done');
@@ -679,14 +777,15 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
         const results = rolls.map((r) => {
           const t = m.units.find((y) => y.id === r.targetId)!;
           const h = r.atk.filter((f) => f === 'hit').length, c = r.atk.filter((f) => f === 'crit').length;
-          const res = resolveDamage(h, c, dodges[r.targetId] ?? 0, plan.penetrates ? 0 : t.armor);
-          lines.push(res.normal + res.crit === 0 ? `${t.name} não sofre dano.` : `${t.name} recebe ${res.normal} carta(s) de dano virada(s) para baixo e ${res.crit} virada(s) para cima.${res.blocked ? ` A Armadura parou ${res.blocked}.` : ''}`);
+          const res = resolveDamage(h, c, dodges[r.targetId] ?? 0, plan.penetrates ? 0 : effArmor(t));
+          lines.push(res.normal + res.crit === 0 ? `${t.name} não sofre dano.` : `${t.name} sofre ${res.normal} dano normal${res.crit ? ` e ${res.crit} crítico(s): as cartas compradas aparecem abaixo` : ''}.${res.blocked ? ` A Armadura parou ${res.blocked}.` : ''}`);
           return { id: t.id, name: t.name, res };
         });
         update((mm) => {
+          mm.lastCards = [];
           for (const x of results) {
             const t = mm.units.find((y) => y.id === x.id)!;
-            t.dmg += x.res.normal; t.crit += x.res.crit;
+            applyDamage(mm, t, x.res.normal, x.res.crit);
             mm.log.push(`${u.name} usou ${plan.label} em ${x.name}: ${x.res.normal} de dano e ${x.res.crit} crítico(s).`);
           }
         });
@@ -711,7 +810,7 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
                 {r.notes.length > 0 && <><p className="muted">Primeira rolagem</p><Dice faces={r.first} kind="atk" /></>}
                 <Dice faces={r.atk} kind="atk" />
                 {r.notes.map((n) => <p key={n} className="muted">{n}</p>)}
-                <p><strong>{h} acerto(s) e {c} crítico(s).</strong> Role {t.agility + (range === 4 ? 1 : 0)} dado(s) de defesa{resist ? ' e some 1 esquiva pela resistência à energia' : ''}, aplique as suas fichas e informe as esquivas.</p>
+                <p><strong>{h} acerto(s) e {c} crítico(s).</strong> Role {effAgility(t) + (range === 4 ? 1 : 0)} dado(s) de defesa{resist ? ' e some 1 esquiva pela resistência à energia' : ''}, aplique as suas fichas e informe as esquivas.</p>
                 <Stepper label="Esquivas" value={dodges[r.targetId] ?? 0} set={(n) => setDodges((d) => ({ ...d, [r.targetId]: n }))} icon="dodge" />
               </div>
             );
@@ -722,6 +821,16 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
     }
   }
 
+  if (u.side === 'me' && stage === 'ask' && !canAttack(u)) {
+    return (
+      <section className="ai-card ai-ask">
+        <p className="ai-kicker">{pos}</p>
+        <h2><span className="ai-name is-me">{u.name}</span> não ataca</h2>
+        <p className="ai-callout">{whyNoAttack(u)}</p>
+        <div className="ai-actions"><button className="btn btn-primary" onClick={advance}>Próximo ataque</button></div>
+      </section>
+    );
+  }
   if (u.side === 'me' && stage === 'ask') {
     return <PlayerAttack m={m} u={u} enemies={enemies} pos={pos} update={update} tr={tr} onDone={(o) => { setOutcome(o); setStage('done'); }} />;
   }
@@ -734,6 +843,7 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
       {outcome?.def && <><p className="muted">Defesa da IA</p><Dice faces={outcome.def} kind="def" /></>}
       {outcome?.notes.map((n) => <p key={n} className="muted">{n.replace(/\*/g, '')}</p>)}
       <p className="ai-result">{outcome?.text}</p>
+      <DrawnCards m={m} />
       <div className="ai-actions"><button className="btn btn-primary" onClick={advance}>Próximo ataque</button></div>
     </section>
   );
@@ -748,6 +858,7 @@ function EndStep({ m, update }: { m: Match; update(fn: (m: Match) => void): void
       if (u.alive && u.dmg + u.crit >= u.health) { u.alive = false; mm.log.push(`${u.name} foi derrotada.`); }
       u.tokens = { exhausted: u.tokens.exhausted };
       tickSpecials(u);
+      if (u.alive) mm.log.push(...endPhaseCards(u));
     }
     const me = mm.units.some((u) => u.side === 'me' && u.alive);
     const ai = mm.units.some((u) => u.side === 'ai' && u.alive);
@@ -759,7 +870,14 @@ function EndStep({ m, update }: { m: Match; update(fn: (m: Match) => void): void
       <p className="ai-kicker">Fase final · rodada {m.round}</p>
       <h2>Fim da rodada</h2>
       {doomed.length ? <p>Saem da mesa: <strong>{doomed.map((u) => u.name).join(', ')}</strong>.</p> : <p>Ninguém foi derrotado nesta rodada.</p>}
-      <p className="muted">Tirem as fichas de Esquiva, Alvo, Concentração e Investida que sobraram.</p>
+      <p className="muted">Tirem as fichas de Esquiva, Alvo, Concentração e Investida que sobraram. Sai 1 ampulheta de cada carta de dano; a que ficar sem ampulheta vira para baixo.</p>
+      {m.units.some((u) => u.alive && left(u) > 0 && u.cards?.some((c) => c.tokens > 0)) && (
+        <ul className="ai-readout">
+          {m.units.filter((u) => u.alive && left(u) > 0 && u.cards?.some((c) => c.tokens > 0)).flatMap((u) => u.cards!.filter((c) => c.tokens > 0).map((c) => (
+            <li key={`${u.id}${c.key}`}><strong>{u.name}</strong>: {damageById(c.id).pt}, {c.tokens === 1 ? 'vira para baixo agora' : `fica com ${c.tokens - 1} ampulheta(s)`}</li>
+          )))}
+        </ul>
+      )}
       <div className="ai-actions"><button className="btn btn-primary" onClick={close}>Começar a próxima rodada</button></div>
     </section>
   );
@@ -877,6 +995,11 @@ export function CompanionPage() {
                     {m.units.filter((u) => u.side === 'ai' && u.alive).map((u) => <div key={u.id} className="ai-disc"><span>?</span><small>{u.name}</small></div>)}
                   </div>
                   <p>As manobras dela ficam escondidas até a ativação. Escolha agora as manobras das suas criaturas nos discos físicos.</p>
+                  {m.units.some((u) => u.side === 'me' && u.alive && restrictions(u).length) && (
+                    <ul className="ai-readout">
+                      {m.units.filter((u) => u.side === 'me' && u.alive && restrictions(u).length).map((u) => <li key={u.id}><strong>{u.name}</strong>: {restrictions(u).join(' · ')}</li>)}
+                    </ul>
+                  )}
                   <div className="ai-actions"><button className="btn btn-primary" onClick={() => update((mm) => { mm.phase = 'ativacao'; mm.step = 0; mm.feed = []; runAiActivations(mm); })}>Meus discos estão prontos</button></div>
                 </section>
               )}
