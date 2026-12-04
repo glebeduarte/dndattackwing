@@ -128,8 +128,10 @@ export function Builder() {
           </div>
         </div>
 
-        <Steps onGo={(t) => { changeTab(t); setPane('catalog'); }} />
-        <CostLine />
+        <div className="b-strip">
+          <Steps onGo={(t) => { changeTab(t); setPane('catalog'); }} />
+          <CostLine />
+        </div>
 
         <div className="workspace">
           <div className="ws-catalog">

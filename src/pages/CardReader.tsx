@@ -309,7 +309,13 @@ function Gallery() {
         </div>
       </div>
       {keys.length === 0 ? (
-        <p className="empty-block">Nenhuma carta lida ainda. Comece pelas criaturas que você usa mais: elas aparecem em destaque no construtor.</p>
+        <div className="empty-state">
+          <p className="empty-title">Nenhuma carta lida ainda</p>
+          <p className="muted">São três passos: escolha a carta pelo nome, tire ou envie a foto e salve. Comece pelas criaturas que você mais usa, porque elas aparecem em destaque no construtor.</p>
+          <div className="empty-actions">
+            <button className="btn btn-primary" onClick={() => { const i = document.querySelector<HTMLInputElement>('.rd-search'); i?.scrollIntoView({ behavior: 'smooth', block: 'center' }); i?.focus(); }}>Escolher a primeira carta</button>
+          </div>
+        </div>
       ) : (
         <ul className="rd-thumbs">{keys.sort().map((k) => <Thumb key={k} k={k} />)}</ul>
       )}

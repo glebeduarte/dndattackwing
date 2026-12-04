@@ -114,6 +114,18 @@ export function CollectionsPage() {
   const toggle = (id: string) => setSorted((s) => ({ ...s, [id]: !s[id] }));
   const boxKey = (b: Box) => b.set;
 
+  // A onda que está no topo da tela fica marcada no índice.
+  const [activeGroup, setActiveGroup] = useState('');
+  useEffect(() => {
+    const els = groups.map(({ group }) => document.getElementById(`g-${group.id}`)).filter(Boolean) as HTMLElement[];
+    if (!els.length || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setActiveGroup(e.target.id.slice(2));
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [groups]);
+
   return (
     <Shell>
       <div className="col-page">
@@ -132,9 +144,19 @@ export function CollectionsPage() {
           <button className="btn btn-ghost btn-sm" onClick={() => window.print()}>Imprimir checklist</button>
         </div>
 
+        <div className="col-layout">
         <nav className="col-jump no-print" aria-label="Ir para a onda">
-          {groups.map(({ group }) => <a key={group.id} href={`#g-${group.id}`}>{group.title}</a>)}
+          {groups.map(({ group, boxes: list }) => {
+            const n = list.length;
+            return (
+              <a key={group.id} href={`#g-${group.id}`} className={activeGroup === group.id ? 'is-active' : undefined} aria-current={activeGroup === group.id ? 'location' : undefined}
+                onClick={(e) => { e.preventDefault(); document.getElementById(`g-${group.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                <span>{group.title}</span><small className="num">{n}</small>
+              </a>
+            );
+          })}
         </nav>
+        <div className="col-groups">
 
         {groups.map(({ group, boxes: list }) => (
           <section key={group.id} id={`g-${group.id}`} className="col-group">
@@ -214,6 +236,8 @@ export function CollectionsPage() {
             </div>
           </section>
         ))}
+        </div>
+        </div>
       </div>
     </Shell>
   );

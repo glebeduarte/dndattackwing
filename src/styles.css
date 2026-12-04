@@ -1711,3 +1711,40 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
   .frame.has-tabbar .sheet { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media print { .tabbar, .search-dlg { display: none !important; } }
+
+/* ---------- estados vazios ---------- */
+.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 28px; border: 1px dashed var(--line, #d9cfc2); border-radius: 16px; background: #fbf8f4; }
+.empty-state .muted { max-width: 44em; margin: 0; }
+.empty-title { margin: 0; font-size: 18px; font-weight: 600; }
+.empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* ---------- construtor: passos e pontos numa faixa ---------- */
+@media (min-width: 901px) {
+  .b-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .b-strip .steps { display: flex; gap: 6px; margin: 0; }
+  .b-strip .steps li { flex: none; }
+  .b-strip .steps li button { height: 100%; padding: 8px 14px 8px 10px; }
+  .b-strip .steps-t small { display: none; }
+  .b-strip .steps-t b { font-size: 14px; white-space: nowrap; }
+  .b-strip .costline { margin: 0; }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  .b-strip { grid-template-columns: 1fr; }
+}
+
+/* ---------- coleções: índice das ondas ---------- */
+.col-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; }
+.col-jump { position: sticky; top: 16px; flex-direction: column; flex-wrap: nowrap; gap: 2px; max-height: calc(100vh - 120px); overflow-y: auto; padding: 4px 0; }
+.col-jump a { display: flex; justify-content: space-between; gap: 8px; padding: 7px 12px; border-radius: 8px; background: none; font-size: 14px; color: var(--muted, #6b6259); }
+.col-jump a small { color: inherit; opacity: .7; }
+.col-jump a:hover { background: #f1ece6; color: var(--ink, #15120f); }
+.col-jump a.is-active { background: var(--seal, #8c2b22); color: #fff; }
+.col-groups { min-width: 0; }
+.col-groups .col-group { scroll-margin-top: 16px; }
+@media (max-width: 900px) {
+  .col-layout { display: block; }
+  .col-jump { top: 0; z-index: 5; flex-direction: row; overflow-x: auto; max-height: none; margin: 0 calc(-1 * var(--pad, 16px)) 12px; padding: 8px var(--pad, 16px); background: var(--panel, #fff); border-bottom: 1px solid var(--line, #e5ded4); scrollbar-width: none; }
+  .col-jump a { flex: none; background: #ece7e0; border-radius: 999px; }
+  .col-jump a small { display: none; }
+  .col-groups .col-group { scroll-margin-top: 64px; }
+}

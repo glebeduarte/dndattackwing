@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { analyzeLegion } from '../engine/analyzer';
+import { Link } from 'react-router-dom';
 import { useStore } from '../store';
 
 export function AnalyzerDialog({ onClose }: { onClose(): void }) {
@@ -14,7 +15,16 @@ export function AnalyzerDialog({ onClose }: { onClose(): void }) {
           <h2 id="an-title">Análise da legião</h2>
           <button className="icon-btn" aria-label="Fechar" value="close">×</button>
         </header>
-        {!a ? <p className="muted">Adicione criaturas para analisar a legião.</p> : (
+        {!a ? (
+          <div className="empty-state">
+            <p className="empty-title">A legião está vazia</p>
+            <p className="muted">A análise mede uso dos pontos, slots, ativações, poder de fogo, resistência, sinergia e mobilidade, e sugere como jogar. Para isso ela precisa de pelo menos uma criatura.</p>
+            <div className="empty-actions">
+              <button className="btn btn-primary" value="close">Escolher criaturas</button>
+              <Link className="btn btn-secondary" to="/gerador" onClick={() => ref.current?.close()}>Gerar uma legião</Link>
+            </div>
+          </div>
+        ) : (
           <>
             <div className="an-top">
               <div className={`an-score${a.score >= 68 ? ' is-good' : a.score >= 55 ? ' is-mid' : ' is-low'}`}><b className="num">{a.score}</b><small>de 100</small></div>

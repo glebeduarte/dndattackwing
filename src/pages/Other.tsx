@@ -52,8 +52,14 @@ export function SavedPage() {
         </PageHead>
 
         {saved.length === 0 ? (
-          <div className="empty-block">
-            <p>Nenhuma legião salva ainda. Monte uma no construtor e use Salvar legião.</p>
+          <div className="empty-state">
+            <p className="empty-title">Nenhuma legião salva ainda</p>
+            <p className="muted">As legiões que você salvar no construtor aparecem aqui, prontas para abrir, imprimir ou levar para a partida contra a IA.</p>
+            <div className="empty-actions">
+              <Link className="btn btn-primary" to="/construtor">Montar no construtor</Link>
+              <Link className="btn btn-secondary" to="/gerador">Gerar uma legião</Link>
+              <button className="btn btn-secondary" onClick={doImport}>Importar de um arquivo</button>
+            </div>
           </div>
         ) : (
           <table className="table">
