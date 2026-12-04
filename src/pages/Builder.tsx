@@ -11,6 +11,7 @@ import { CostLine } from '../ui/CostLine';
 import { PrintDialog, PrintSheet } from '../ui/Print';
 import { Roster } from '../ui/Roster';
 import { Shell } from '../ui/Shell';
+import { WithOfficialCard } from '../ui/OfficialCard';
 import type { Creature } from '../engine/engine';
 
 
@@ -136,8 +137,8 @@ export function Builder() {
             <Roster focus={focusC && filters.slot ? { key: focusC.key, slot: filters.slot } : null} onSlotClick={onSlotClick} onPreview={(s) => { setSelection(s); setPane('card'); }} />
           </div>
           <aside className="ws-preview panel" aria-label="Carta em destaque">
-            {preview?.kind === 'creature' && catalog.creatureByUid.get(preview.uid) && <CreatureCard data={catalog.creatureByUid.get(preview.uid)!} />}
-            {preview?.kind === 'upgrade' && catalog.upgradeByUid.get(preview.uid) && <UpgradeCard data={catalog.upgradeByUid.get(preview.uid)!} />}
+            {preview?.kind === 'creature' && catalog.creatureByUid.get(preview.uid) && <WithOfficialCard kind="creature" uid={preview.uid} name={catalog.creatureByUid.get(preview.uid)!.name}><CreatureCard data={catalog.creatureByUid.get(preview.uid)!} /></WithOfficialCard>}
+            {preview?.kind === 'upgrade' && catalog.upgradeByUid.get(preview.uid) && <WithOfficialCard kind="upgrade" uid={preview.uid} name={catalog.upgradeByUid.get(preview.uid)!.name}><UpgradeCard data={catalog.upgradeByUid.get(preview.uid)!} /></WithOfficialCard>}
           </aside>
         </div>
       </div>

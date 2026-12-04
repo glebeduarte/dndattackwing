@@ -1856,3 +1856,10 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .rl-done{margin:2px 0;font-size:.9rem;opacity:.8}
 .rl-result{animation:st-fade .3s ease both}
 @media (prefers-reduced-motion:reduce){.ai-die.is-rolling,.ai-die.is-landed,.rl-flash{animation:none}}
+
+/* carta oficial no construtor */
+.ocard { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.ocard-toggle { display: inline-flex; border: 1px solid var(--line, rgba(0,0,0,.15)); border-radius: 999px; padding: 3px; gap: 2px; }
+.ocard-toggle button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; color: inherit; opacity: .7; }
+.ocard-toggle button[aria-pressed="true"] { background: var(--accent, #b8322a); color: #fff; opacity: 1; }
+.ocard-img { width: 100%; max-width: 340px; height: auto; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.28); display: block; }
