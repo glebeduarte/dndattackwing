@@ -8,7 +8,7 @@ import {
   ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, chooseAction, healOption, maneuverLabel, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
-import { arcsFromTable, band, baseDistance, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose } from './table';
+import { applyManeuver, arcsFromTable, band, baseDistance, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
 
 export type Phase = 'posicionar' | 'planejar' | 'ativar' | 'combate' | 'acabou';
 
@@ -17,6 +17,11 @@ export interface AttackHit {
   normal: number; crit: number; blocked: number; cancelled: number; notes: string[]; effect?: string;
 }
 export interface AttackReport { attacker: string; side: 'me' | 'ai'; weapon: string; hits: AttackHit[]; drawn: DrawLog[]; text?: string }
+
+/** O que a tela mostra no centro: a virada de fase ou o disco revelado, o movimento e a ação de uma criatura. */
+export type GameEvent =
+  | { kind: 'phase'; seq: number; title: string; sub: string }
+  | { kind: 'move'; seq: number; unitId: string; side: 'me' | 'ai'; name: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; off: boolean; action?: string; actionKey?: string };
 
 export interface Game {
   round: number;
@@ -33,7 +38,14 @@ export interface Game {
   report?: AttackReport | null;
   /** Unidade do jogador esperando a ação depois de mover. */
   awaitingAction?: string | null;
+  event?: GameEvent | null;
+  eventSeq?: number;
 }
+
+const announce = (g: Game, e: Omit<Extract<GameEvent, { kind: 'phase' }>, 'seq'> | Omit<Extract<GameEvent, { kind: 'move' }>, 'seq'>) => {
+  g.eventSeq = (g.eventSeq ?? 0) + 1;
+  g.event = { ...e, seq: g.eventSeq } as GameEvent;
+};
 
 export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
   return legion.creatures.map((c, i) => {
@@ -72,6 +84,7 @@ const enemiesOf = (g: Game, u: Unit) => g.units.filter((x) => x.alive && left(x)
 export function startPlanning(g: Game, rng: Rng = Math.random) {
   g.phase = 'planejar'; g.step = 0; g.myPlans = {}; g.feed = []; g.report = null;
   for (const u of alive(g, 'ai')) u.plan = planOnTable(u, g.units, g.poses, rng) ?? undefined;
+  announce(g, { kind: 'phase', title: `Rodada ${g.round} · Planejamento`, sub: 'A IA já girou os discos dela, olhando só a mesa. Agora gire os seus, um por um.' });
 }
 
 export const allPlanned = (g: Game) => alive(g, 'me').every((u) => g.myPlans[u.id] !== undefined);
@@ -81,24 +94,28 @@ export const allPlanned = (g: Game) => alive(g, 'me').every((u) => g.myPlans[u.i
 export const activationOrder = (g: Game) => turnOrder(g.units, 'ativacao', g.initiative);
 export const combatOrder = (g: Game) => turnOrder(g.units, 'combate', g.initiative);
 
-function moveUnit(g: Game, u: Unit): string {
+function moveUnit(g: Game, u: Unit): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; off: boolean } {
   const plan = u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
   let line = `${u.name}: `;
-  if (plan && g.poses[u.id]) {
+  const from = g.poses[u.id];
+  let path: Pt[] = [], bumped = false;
+  if (plan && from) {
+    path = applyManeuver(from, plan, sizeOf(u)).path;
     const r = moveOnTable(u, plan, g.poses, g.units);
+    bumped = r.bumped;
     g.poses[u.id] = r.pose;
     line += `${maneuverLabel(plan)} (${plan.color === 'g' ? 'verde' : plan.color === 'r' ? 'vermelha' : 'branca'})${r.bumped ? ', bateu em outra base e parou antes' : ''}`;
     if (offBoard(r.pose, sizeOf(u))) { u.alive = false; line += ', saiu da mesa e foi derrotada'; }
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
   } else line += 'ficou parada';
-  return line;
+  return { line, plan, from, path, to: g.poses[u.id], bumped, off: !u.alive };
 }
 
 function aiAction(g: Game, u: Unit, rng: Rng): string {
   const a = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
-  if (u.tokens.exhausted) return 'sem ação (exausta)';
+  if (u.tokens.exhausted) return 'sem ação: está exausta';
   const hx = healOption(u);
   if (hx) { const n = Math.min(hx.heal, u.dmg); u.dmg -= n; paySpecial(u, u.specials!.find((q) => q.uid === hx.uid)!); return `ação ${hx.name}, curou ${n}`; }
   const cra = canAct(u) ? aiCreatureAction(u, ahead) : null;
@@ -107,26 +124,37 @@ function aiAction(g: Game, u: Unit, rng: Rng): string {
   if (ca) return `ação da carta: ${doCardAction(u, ca.key, rng)}`;
   const act = chooseAction(u, ahead);
   applyAction(u, act);
-  return act ? `ação ${ACTION_NAME[act]}` : 'sem ação';
+  lastAiAction = act;
+  return act ? `ação ${ACTION_NAME[act]}` : canAct(u) ? 'sem ação' : 'sem ação: está Atordoada';
 }
+let lastAiAction: string | null = null;
 
-/** Avança a ativação: move e age com cada criatura da IA; para na criatura do jogador para ele escolher a ação. */
-export function runActivation(g: Game, rng: Rng = Math.random) {
-  for (;;) {
-    if (g.phase !== 'ativar' || g.awaitingAction) return;
-    const order = activationOrder(g);
-    if (g.step >= order.length) { startCombat(g, rng); return; }
-    const u = order[g.step];
-    const line = moveUnit(g, u);
-    if (u.side === 'me' && u.alive) {
-      g.feed.push(line + '.'); g.log.push(line + '.');
-      g.awaitingAction = u.id;
-      return;
-    }
-    const full = u.alive ? `${line}; ${aiAction(g, u, rng)}.` : `${line}.`;
+/** Ativa a próxima criatura da ordem: revela o disco, move e, se for da IA, faz a ação.
+    A criatura do jogador para esperando a ação. Cada passo vira um evento para a tela mostrar. */
+export function activateNext(g: Game, rng: Rng = Math.random) {
+  if (g.phase !== 'ativar' || g.awaitingAction) return;
+  const order = activationOrder(g);
+  if (g.step >= order.length) { startCombat(g, rng); return; }
+  const u = order[g.step];
+  const mv = moveUnit(g, u);
+  let action: string | undefined, actionKey: string | undefined;
+  if (u.side === 'me' && u.alive) {
+    g.awaitingAction = u.id;
+    g.feed.push(mv.line + '.'); g.log.push(mv.line + '.');
+  } else {
+    lastAiAction = null;
+    action = u.alive ? aiAction(g, u, rng) : undefined;
+    actionKey = lastAiAction ?? undefined;
+    const full = action ? `${mv.line}; ${action}.` : `${mv.line}.`;
     g.feed.push(full); g.log.push(full);
     g.step += 1;
   }
+  announce(g, { kind: 'move', unitId: u.id, side: u.side, name: u.name, plan: mv.plan, from: mv.from, path: mv.path, to: mv.to, bumped: mv.bumped, off: mv.off, action, actionKey });
+}
+
+/** Roda a ativação inteira de uma vez (usado nos testes e quando não há tela). */
+export function runActivation(g: Game, rng: Rng = Math.random) {
+  while (g.phase === 'ativar' && !g.awaitingAction) activateNext(g, rng);
 }
 
 export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'none' };
@@ -141,13 +169,14 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random) {
   g.feed.push(`${u.name}: ${txt}.`); g.log.push(`${u.name}: ${txt}.`);
   g.awaitingAction = null;
   g.step += 1;
-  runActivation(g, rng);
+  g.event = null;
 }
 
 /* ---------- combate ---------- */
 
 export function startCombat(g: Game, rng: Rng = Math.random) {
   g.phase = 'combate'; g.step = 0; g.report = null;
+  announce(g, { kind: 'phase', title: `Rodada ${g.round} · Combate`, sub: 'Do nível mais alto para o mais baixo, cada criatura ataca uma vez.' });
   for (const u of g.units) {
     u.usedOnce = false;
     const n = deepWoundCheck(u, rng);

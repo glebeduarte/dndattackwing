@@ -12,8 +12,8 @@ import { ACTION_NAME, COLOR_NAME, availableManeuvers, maneuverLabel, type AtkFac
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activationOrder, allPlanned, aiChooseAttack, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  resolveAttack, runActivation, startPlanning, winner, type AttackReport, type Game, type PlayerAction,
+  activateNext, activationOrder, allPlanned, aiChooseAttack, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  resolveAttack, startPlanning, winner, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 
 /* Jogo digital contra a IA: a mesa é virtual, o app move as bases e rola os dados.
@@ -173,6 +173,70 @@ function Report({ r }: { r: AttackReport }) {
   );
 }
 
+/* ---------- palco central ---------- */
+
+const ICON_OF: Record<string, string> = { Dodge: 'dodge', Target: 'target', Concentrate: 'concentrate' };
+
+function BigManeuver({ m }: { m?: Maneuver }) {
+  if (!m) return <div className="st-mv mv-w"><span>—</span></div>;
+  return (
+    <div className={`st-mv mv-${m.color}`}>
+      <span className="st-mv-glyph">{m.speed === 0 ? '●' : m.speed === -1 ? '↓' : GLYPH[m.col]}</span>
+      <span className="st-mv-speed num">{Math.abs(m.speed)}</span>
+    </div>
+  );
+}
+
+/** O que acabou de acontecer, no centro da tela, até você continuar. */
+function Stage({ ev, report, onNext, nextLabel }: { ev?: GameEvent | null; report?: AttackReport | null; onNext(): void; nextLabel: string }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNext(); } };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onNext]);
+  let body: ReactNode = null;
+  let tone = 'neutral';
+  if (report) {
+    tone = report.side;
+    body = <Report r={report} />;
+  } else if (ev?.kind === 'phase') {
+    body = <div className="st-phase"><h2>{ev.title}</h2><p>{ev.sub}</p></div>;
+  } else if (ev?.kind === 'move') {
+    tone = ev.side;
+    body = (
+      <div className="st-move">
+        <p className="st-kicker">{ev.side === 'ai' ? 'A IA revela o disco' : 'Você revela o disco'}</p>
+        <h2>{ev.name}</h2>
+        <div className="st-move-row">
+          <BigManeuver m={ev.plan} />
+          <div>
+            <p className="st-big">{ev.plan ? maneuverLabel(ev.plan) : 'Ficou parada'}</p>
+            {ev.plan && <p className="muted">Manobra {COLOR_NAME[ev.plan.color]}{ev.plan.color === 'r' ? ': recebe exaustão' : ev.plan.color === 'g' ? ': tira a exaustão' : ''}</p>}
+            {ev.bumped && <p className="st-warn">Bateu em outra base e parou antes.</p>}
+            {ev.off && <p className="st-warn">Saiu da mesa e foi derrotada.</p>}
+          </div>
+        </div>
+        {ev.side === 'ai' && ev.action && (
+          <div className="st-action">
+            {ev.actionKey && ICON_OF[ev.actionKey] && <img src={`/icons/${ICON_OF[ev.actionKey]}.png`} alt="" width={40} height={40} />}
+            <p><span className="st-kicker">Ação</span><br /><strong>{ev.action.replace(/^ação:? ?/, '').replace(/^\w/, (c) => c.toUpperCase())}</strong></p>
+          </div>
+        )}
+        {ev.side === 'me' && !ev.off && <p className="st-next">Agora escolha a ação de {ev.name}.</p>}
+      </div>
+    );
+  }
+  if (!body) return null;
+  return (
+    <div className={`st-veil${ev?.kind === 'move' && ev.path.length > 1 && !report ? ' is-late' : ''}`} role="dialog" aria-modal="false" aria-live="polite">
+      <div className={`st-card tone-${tone}${report ? ' is-wide' : ''}`} key={report ? `r${report.attacker}${report.weapon}` : ev?.seq}>
+        {body}
+        <div className="st-foot"><button className="btn btn-primary" autoFocus onClick={onNext}>{nextLabel}</button><span className="muted">ou Enter</span></div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- disco ---------- */
 
 function Dial({ u, value, onPick }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void }) {
@@ -226,8 +290,16 @@ export function GamePage() {
   // No combate, a IA ataca sozinha quando chega a vez dela.
   const order = g ? (g.phase === 'combate' ? combatOrder(g) : g.phase === 'ativar' ? activationOrder(g) : []) : [];
   const cur = g && g.phase === 'combate' ? order[g.step] : undefined;
+  // Na ativação, a próxima criatura entra sozinha quando o palco está livre.
   useEffect(() => {
-    if (!g || g.phase !== 'combate' || g.report || !cur) return;
+    if (!g || g.phase !== 'ativar' || g.event || g.awaitingAction) return;
+    const t = setTimeout(() => update((x) => activateNext(x)), 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.phase, g?.event, g?.awaitingAction, g?.step]);
+
+  useEffect(() => {
+    if (!g || g.phase !== 'combate' || g.report || g.event || !cur) return;
     if (cur.side === 'ai' || !attackOptions(g, cur).length) {
       update((x) => {
         const u = x.units.find((y) => y.id === cur.id)!;
@@ -240,7 +312,9 @@ export function GamePage() {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g?.phase, g?.step, g?.report, cur?.id]);
+  }, [g?.phase, g?.step, g?.report, g?.event, cur?.id]);
+
+  const dismiss = () => setG((c) => (c ? { ...c, event: null } : c));
 
   const nextAttack = () => update((x) => {
     x.report = null;
@@ -284,32 +358,46 @@ export function GamePage() {
   } else if (g.phase === 'planejar') {
     const live = mine.filter((u) => u.alive);
     const pick = selU && selU.side === 'me' && selU.alive ? selU : live.find((u) => g.myPlans[u.id] === undefined) ?? live[0];
+    const idx = pick ? live.findIndex((u) => u.id === pick.id) : -1;
+    const done = live.filter((u) => g.myPlans[u.id]).length;
+    const choose = (m: Maneuver) => {
+      update((x) => { x.myPlans[pick!.id] = m; });
+      const nxt = live.find((u, i) => i > idx && !g.myPlans[u.id]) ?? live.find((u) => u.id !== pick!.id && !g.myPlans[u.id]);
+      setTimeout(() => setSel(nxt?.id ?? pick!.id), 350);
+    };
     panel = (
       <section className="ai-card ai-ask">
-        <p className="ai-kicker">Planejamento · rodada {g.round}</p>
-        <h2>Gire os seus discos</h2>
+        <p className="ai-kicker">Rodada {g.round} · Planejamento</p>
+        <div className="pl-steps" aria-label="Discos">
+          {live.map((u, i) => (
+            <button key={u.id} type="button" className={`pl-step${pick?.id === u.id ? ' is-on' : ''}${g.myPlans[u.id] ? ' is-done' : ''}`} onClick={() => setSel(u.id)} title={u.name}>
+              <span className="num">{i + 1}</span>
+            </button>
+          ))}
+          <span className="pl-count">{done} de {live.length} discos</span>
+        </div>
         <div className="ai-sealed">
           {theirs.filter((u) => u.alive).map((u) => <div key={u.id} className="ai-disc" title="Disco da IA, fechado"><span>?</span><small>{u.name}</small></div>)}
         </div>
-        <p className="muted">A IA já escolheu as manobras dela olhando a mesa. Ela não vê os seus discos: eles só são revelados na ativação de cada criatura.</p>
-        <div className="ai-tiles">
-          {live.map((u) => <Tile key={u.id} on={pick?.id === u.id} onClick={() => setSel(u.id)} sub={g.myPlans[u.id] ? maneuverLabel(g.myPlans[u.id]!) : 'falta escolher'}>{u.name}</Tile>)}
-        </div>
         {pick && (
-          <>
-            <h3>Disco de {pick.name} ({pick.flyer && pick.air ? 'voo' : 'solo'})</h3>
+          <div className="pl-now">
+            <p className="st-kicker">Disco {idx + 1} de {live.length}</p>
+            <h2>{pick.name} <span className="muted">· {pick.flyer && pick.air ? 'voo' : 'solo'}</span></h2>
             {restrictions(pick).length > 0 && <p className="ai-restrict"><strong>Cartas de dano:</strong> {restrictions(pick).join(' · ')}.</p>}
-            <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => update((x) => { x.myPlans[pick.id] = m; })} />
             {pick.flyer && (
-              <div className="ai-tiles ai-tiles-sm">
-                <Tile on={pick.air} onClick={() => update((x) => { const y = x.units.find((z) => z.id === pick.id)!; y.air = true; delete x.myPlans[pick.id]; })}>No ar</Tile>
-                <Tile on={!pick.air} onClick={() => update((x) => { const y = x.units.find((z) => z.id === pick.id)!; y.air = false; delete x.myPlans[pick.id]; })}>No solo</Tile>
+              <div className="pl-alt">
+                <button type="button" className={pick.air ? 'is-on' : ''} onClick={() => update((x) => { x.units.find((z) => z.id === pick.id)!.air = true; delete x.myPlans[pick.id]; })}>No ar</button>
+                <button type="button" className={!pick.air ? 'is-on' : ''} onClick={() => update((x) => { x.units.find((z) => z.id === pick.id)!.air = false; delete x.myPlans[pick.id]; })}>No solo</button>
               </div>
             )}
-          </>
+            <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => m && choose(m)} />
+            <p className="muted">O gabarito e a posição final aparecem na mesa. Toque em outra manobra para trocar.</p>
+          </div>
         )}
         <div className="ai-actions">
-          <button className="btn btn-primary" disabled={!allPlanned(g)} onClick={() => update((x) => { x.phase = 'ativar'; x.step = 0; x.feed = []; x.awaitingAction = null; runActivation(x); })}>Revelar os discos</button>
+          <button className="btn btn-primary btn-lg" disabled={!allPlanned(g)} onClick={() => update((x) => { x.phase = 'ativar'; x.step = 0; x.feed = []; x.awaitingAction = null; x.eventSeq = (x.eventSeq ?? 0) + 1; x.event = { kind: 'phase', seq: x.eventSeq, title: `Rodada ${x.round} · Ativação`, sub: 'Do nível mais baixo para o mais alto, cada criatura revela o disco, se move e faz uma ação.' }; })}>
+            {allPlanned(g) ? 'Revelar os discos' : `Faltam ${live.length - done} disco(s)`}
+          </button>
         </div>
       </section>
     );
@@ -339,12 +427,7 @@ export function GamePage() {
       <section className="ai-card ai-ask">
         <p className="ai-kicker">Combate · {g.step + 1} de {order.length} · nível {cur.level}</p>
         {g.step === 0 && !g.report && <Feed lines={g.feed} />}
-        {g.report ? (
-          <>
-            <Report r={g.report} />
-            <div className="ai-actions"><button className="btn btn-primary" onClick={nextAttack}>{g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada'}</button></div>
-          </>
-        ) : opts.length ? (
+        {g.report ? <p className="muted">Resultado no centro da tela.</p> : opts.length ? (
           <>
             <h2>Ataque de <span className="ai-name is-me">{cur.name}</span></h2>
             <p className="muted">Só aparecem os ataques com alvo no arco e no alcance. O app rola os dados e gasta as suas fichas de Alvo e Concentração.</p>
@@ -392,7 +475,8 @@ export function GamePage() {
               onSelect={setSel}
               ghosts={ghosts}
               hideSide
-              highlight={[awaiting?.id, cur?.id].filter(Boolean) as string[]}
+              highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
+              anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
             />
           </div>
           <div className="gm-side">
@@ -405,6 +489,14 @@ export function GamePage() {
             </div>
           </div>
         </div>
+        {(g.event || g.report) && (
+          <Stage
+            ev={g.report ? null : g.event}
+            report={g.report}
+            onNext={g.report ? nextAttack : dismiss}
+            nextLabel={g.report ? (g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada') : g.event?.kind === 'move' && g.event.side === 'me' ? 'Escolher a ação' : 'Continuar'}
+          />
+        )}
         <details className="ai-log"><summary>Histórico da partida</summary><ol>{g.log.map((l, i) => <li key={i}>{l}</li>)}</ol></details>
       </div>
     </Shell>

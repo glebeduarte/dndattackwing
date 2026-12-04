@@ -1788,3 +1788,39 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .gm-report h4 { margin: 8px 0 4px; font-size: 15px; }
 .ai-phases .gm-round { margin-left: auto; background: none; color: var(--muted, #6b6259); font-size: 13px; }
 @media (max-width: 1100px) { .gm-layout { grid-template-columns: 1fr; } .gm-board { position: static; } }
+
+/* ---------- palco central do jogo ---------- */
+.st-veil{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(20,14,8,.12);pointer-events:none;animation:st-fade .25s ease both}
+.st-veil.is-late,.st-veil.is-late .st-card{animation-delay:1.3s}
+.st-card{pointer-events:auto;width:min(460px,100%);background:#fffaf1;color:#1d1710;border:1px solid rgba(60,40,20,.18);border-top:4px solid #9a8f7a;border-radius:14px;padding:22px 22px 16px;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:st-pop .35s cubic-bezier(.2,.9,.3,1.2) both}
+.st-card.is-wide{width:min(640px,100%)}
+.st-card.tone-ai{border-top-color:#c0392b}.st-card.tone-me{border-top-color:#2e86de}
+.st-card h2{margin:.1em 0 .4em;font-size:1.5rem}
+.st-kicker{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:0}
+.st-phase{text-align:center}.st-phase h2{font-size:1.9rem}
+.st-move-row{display:flex;gap:18px;align-items:center}
+.st-mv{flex:none;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;position:relative;border:3px solid currentColor;animation:st-spin .6s ease-out both}
+.st-mv.mv-w{color:#3a3128}.st-mv.mv-g{color:#2ecc71}.st-mv.mv-r{color:#e74c3c}
+.st-mv-glyph{font-size:2.6rem;line-height:1}
+.st-mv-speed{position:absolute;bottom:6px;right:12px;font-size:1.1rem;font-weight:700}
+.st-big{font-size:1.25rem;font-weight:700;margin:0 0 .2em}
+.st-warn{color:#b9560b;margin:.3em 0 0}
+.st-action{display:flex;gap:12px;align-items:center;margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(120,80,30,.08);animation:st-fade .4s .45s ease both}
+.st-next{margin-top:12px;font-weight:600}
+.st-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:16px}
+@keyframes st-fade{from{opacity:0}to{opacity:1}}
+@keyframes st-pop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes st-spin{from{transform:rotate(-200deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.st-veil,.st-card,.st-mv,.st-action{animation:none}}
+/* planejamento passo a passo */
+.pl-steps{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.pl-step{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:transparent;color:inherit;cursor:pointer}
+.pl-step.is-done{background:#2e86de;border-color:#2e86de}
+.pl-step.is-on{outline:3px solid #e0a400;outline-offset:2px}
+.pl-count{margin-left:6px;font-size:.85rem;opacity:.75}
+.pl-now{border:1px solid rgba(224,164,0,.4);border-radius:12px;padding:12px;margin:10px 0;animation:st-fade .3s ease both}
+.pl-now h2{margin:.1em 0 .4em;font-size:1.3rem}
+.pl-alt{display:flex;gap:6px;margin-bottom:8px}
+.pl-alt button{flex:1;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;cursor:pointer}
+.pl-alt button.is-on{background:rgba(224,164,0,.2);border-color:#e0a400}
+.pl-now .gm-dial button{min-height:48px;font-size:1.05rem}

@@ -28,7 +28,7 @@ describe('partida digital', () => {
     for (const u of g.units.filter((x) => x.side === 'me')) g.myPlans[u.id] = { speed: 3, col: 2, color: 'w', grid: u.air ? 'flight' : 'ground' };
     g.phase = 'ativar'; g.step = 0;
     runActivation(g, seeded(9));
-    while (g.awaitingAction) playerAction(g, { kind: 'none' }, seeded(11));
+    while (g.awaitingAction) { playerAction(g, { kind: 'none' }, seeded(11)); runActivation(g, seeded(10)); }
     expect(g.phase).toBe('combate');
     expect(activationOrder(g).length).toBe(2);
     for (let i = 0; i < combatOrder(g).length; i++) {

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
 import { availableManeuvers, COLOR_NAME, maneuverLabel, type Maneuver, type Unit } from '../engine/opponent';
 import {
   ARC_HALF, BOARD, RANGE_BAND, TEMPLATE_W, applyManeuver, band, baseDistance, fwd, inArc, sizeOf, type Pose, type Pt,
@@ -59,7 +59,7 @@ function Arcs({ p, s, rear }: { p: Pose; s: number; rear: boolean }) {
   );
 }
 
-export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight }: {
+export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim }: {
   units: Unit[];
   poses: Record<string, Pose>;
   setPoses?(next: Record<string, Pose>): void;
@@ -73,6 +73,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   ghosts?: { id: string; m: Maneuver }[];
   hideSide?: boolean;
   highlight?: string[];
+  /** Movimento a animar ao longo do gabarito (muda o seq para tocar de novo). */
+  anim?: { id: string; from: Pose; path: Pt[]; to: Pose; seq: number } | null;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [selInner, setSelInner] = useState<string | null>(null);
@@ -83,7 +85,30 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   const [showRings, setShowRings] = useState(true);
   const drag = useRef<{ id: string; mode: 'move' | 'rotate'; dx: number; dy: number } | null>(null);
   const [live, setLive] = useState<Record<string, Pose> | null>(null);
-  const view = live ?? poses;
+  const [animPose, setAnimPose] = useState<{ id: string; p: Pose; trail: Pt[] } | null>(null);
+  useLayoutEffect(() => {
+    if (!anim || anim.path.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setAnimPose(null); return; }
+    const pts = [...anim.path, { x: anim.to.x, y: anim.to.y }];
+    const seg = pts.slice(1).map((q, i) => Math.hypot(q.x - pts[i].x, q.y - pts[i].y));
+    const total = seg.reduce((a, b) => a + b, 0) || 1;
+    let da = anim.to.a - anim.from.a; da = ((da + 540) % 360) - 180;
+    const dur = 700 + Math.min(900, total * 2.2);
+    let frame = 0; const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      let d = e * total, i = 0;
+      while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+      const f = seg[i] ? Math.min(1, d / seg[i]) : 1;
+      const x = pts[i].x + (pts[i + 1].x - pts[i].x) * f, y = pts[i].y + (pts[i + 1].y - pts[i].y) * f;
+      setAnimPose({ id: anim.id, p: { x, y, a: anim.from.a + da * e }, trail: [...pts.slice(0, i + 1), { x, y }] });
+      if (k < 1) frame = requestAnimationFrame(tick); else setTimeout(() => setAnimPose(null), 500);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anim?.seq]);
+  const view = animPose ? { ...(live ?? poses), [animPose.id]: animPose.p } : live ?? poses;
   const placed = units.filter((u) => u.alive && view[u.id]);
   const su = units.find((u) => u.id === sel);
   const sp = su ? view[su.id] : undefined;
@@ -150,6 +175,9 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
           {su && sp && showRings && <Rings p={sp} s={sizeOf(su)} />}
           {ghost && ghost.path.length > 1 && (
             <polyline points={ptsAttr(ghost.path)} fill="none" stroke={preview?.color === 'r' ? '#c0392b' : preview?.color === 'g' ? '#3f8a4a' : '#5d554c'} strokeOpacity={0.45} strokeWidth={TEMPLATE_W} strokeLinecap="butt" strokeLinejoin="round" pointerEvents="none" />
+          )}
+          {animPose && animPose.trail.length > 1 && (
+            <polyline points={ptsAttr(animPose.trail)} fill="none" stroke="#e0a400" strokeOpacity={0.45} strokeWidth={TEMPLATE_W} strokeLinejoin="round" pointerEvents="none" />
           )}
           {(ghosts ?? []).map((g) => {
             const gu = units.find((u) => u.id === g.id);
