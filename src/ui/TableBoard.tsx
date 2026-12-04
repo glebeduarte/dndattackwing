@@ -3,6 +3,7 @@ import { availableManeuvers, COLOR_NAME, maneuverLabel, type Maneuver, type Unit
 import {
   ARC_HALF, BOARD, RANGE_BAND, TEMPLATE_W, applyManeuver, band, baseDistance, fwd, inArc, sizeOf, type Pose, type Pt,
 } from '../engine/table';
+import { avatarFor } from '../data/avatars';
 
 /* Mesa de 90 x 90 cm desenhada em escala: bases, arcos, régua de alcance e gabaritos de manobra. */
 
@@ -13,13 +14,24 @@ const GLYPH = ['↰', '↖', '↑', '↗', '↱', '⤺'];
 function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean; ghost?: boolean }) {
   const s = sizeOf(u);
   const c = SIDE_COLOR[u.side];
+  const img = avatarFor(u.uid);
+  const r = s * 0.34;
+  const clip = `av-${u.id}`;
   return (
     <g transform={`translate(${p.x} ${p.y}) rotate(${p.a})`} opacity={ghost ? 0.45 : u.alive ? 1 : 0.25} pointerEvents={ghost ? 'none' : undefined}>
       <rect x={-s / 2} y={-s / 2} width={s} height={s} rx={3} fill={ghost ? 'none' : '#fbf8f3'} stroke={c} strokeWidth={selected ? 3.5 : 2} strokeDasharray={ghost ? '6 4' : undefined} />
       <path d={`M0 0 L${-s / 2} ${-s / 2} L${s / 2} ${-s / 2} Z`} fill={c} opacity={ghost ? 0.25 : 0.85} />
+      {!ghost && img && (
+        <g transform={`rotate(${-p.a})`} style={{ pointerEvents: 'none' }}>
+          <clipPath id={clip}><circle r={r} /></clipPath>
+          <circle r={r + 1.5} fill="#fbf8f3" />
+          <image href={img} x={-r} y={-r} width={2 * r} height={2 * r} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" />
+          <circle r={r} fill="none" stroke={c} strokeWidth={1.6} />
+        </g>
+      )}
       {!ghost && (
         <g transform={`rotate(${-p.a})`}>
-          <text y={s / 2 - 6 > 8 ? 10 : 6} textAnchor="middle" fontSize={Math.max(9, Math.min(13, s / 5))} fontWeight={600} fill="#1d1815" style={{ pointerEvents: 'none' }}>
+          <text y={img ? s / 2 + 13 : s / 2 - 6 > 8 ? 10 : 6} textAnchor="middle" fontSize={Math.max(9, Math.min(13, s / 5))} fontWeight={600} fill="#1d1815" style={{ pointerEvents: 'none' }}>
             {u.name.length > 14 ? `${u.name.slice(0, 13)}…` : u.name}
           </text>
           {u.flyer && <text y={-s / 2 - 4} textAnchor="middle" fontSize={11} fill="#5d554c" style={{ pointerEvents: 'none' }}>{u.air ? 'no ar' : 'no solo'}</text>}
