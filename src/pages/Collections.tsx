@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PageHead } from '../ui/PageHead';
 import { Link } from 'react-router-dom';
 import type { CreatureData, UpgradeData } from '../engine/types';
 import { catalog, useStore } from '../store';
@@ -116,17 +117,9 @@ export function CollectionsPage() {
   return (
     <Shell>
       <div className="col-page">
-        <header className="col-head">
-          <div>
-            <h1>Coleções</h1>
-            <p>A caixa básica e todas as expansões, agrupadas pela onda em que saíram. Cada caixa lista as miniaturas e as cartas que vêm nela. Marque as cartas já separadas para organizar a sua coleção física.</p>
-          </div>
-          <div className="col-stats">
-            <span className="num">{boxes.length}</span> produtos
-            <span className="num">{totalCards}</span> cartas
-            <span className="num">{sortedCount}</span> separadas
-          </div>
-        </header>
+        <PageHead group="Consultar" title="Coleções" stats={[[boxes.length, 'produtos'], [totalCards, 'cartas'], [sortedCount, 'separadas']]}>
+          A caixa básica e todas as expansões, agrupadas pela onda em que saíram. Marque as cartas já separadas para organizar a sua coleção física.
+        </PageHead>
 
         <div className="col-tools no-print">
           <input type="search" className="col-search" placeholder="Buscar caixa, criatura ou carta" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />

@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore } from '../store';
 import { SettingsDialog } from './Settings';
 import { Mark } from './Mark';
+import { SearchDialog, useSearchHotkey } from './Search';
 export { Mark };
 
 const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'nav-item is-active' : 'nav-item');
@@ -13,27 +14,34 @@ const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: str
   {
     title: 'Montar',
     items: [
-      { to: '/construtor', label: 'Construtor', icon: 'M4 6h16M4 12h16M4 18h10' },
-      { to: '/gerador', label: 'Gerador de legião', icon: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2' },
+      { to: '/construtor', label: 'Construtor', icon: 'M12 3 5 6v6c0 4.4 3 7.4 7 9 4-1.6 7-4.6 7-9V6Zm0 6v6m-3-3h6' },
+      { to: '/gerador', label: 'Gerador de legião', icon: 'M12 2 21 7v10l-9 5-9-5V7Zm0 0v20M3 7l9 5 9-5' },
       { to: '/legioes', label: 'Legiões salvas', icon: 'M5 4h14v16l-7-4-7 4Z' },
     ],
   },
   {
     title: 'Jogar',
     items: [
-      { to: '/jogar', label: 'Jogar contra a IA', icon: 'M7 4h10l3 6-8 10-8-10Zm-3 6h16M9 4l3 16 3-16' },
+      { to: '/jogar', label: 'Jogar contra a IA', icon: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6m3 3-4 4m1 1-2-2' },
       { to: '/aventuras', label: 'Aventuras', icon: 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16' },
-      { to: '/dano', label: 'Cartas de dano', icon: 'M6 3h9l3 3v15H6Zm3 7 6 6m0-6-6 6' },
+      { to: '/dano', label: 'Cartas de dano', icon: 'M7 3h10v18H7Zm5 4.5 1.2 3.3h3.3l-2.7 2 1 3.2-2.8-2-2.8 2 1-3.2-2.7-2h3.3Z' },
     ],
   },
   {
     title: 'Consultar',
     items: [
-      { to: '/regras', label: 'Regras do jogo', icon: 'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4Zm4 4h6M9 12h6' },
+      { to: '/regras', label: 'Regras do jogo', icon: 'M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2Zm20 0h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z' },
       { to: '/leitor', label: 'Leitor de cartas', icon: 'M4 8h3l2-3h6l2 3h3v11H4Zm8 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' },
-      { to: '/colecoes', label: 'Coleções', icon: 'M4 7h16v13H4Zm2-3h12M8 11h8M8 15h5' },
+      { to: '/colecoes', label: 'Coleções', icon: 'M3 7l9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10' },
     ],
   },
+];
+
+const TABS = [
+  NAV_GROUPS[0].items[0],
+  { ...NAV_GROUPS[1].items[0], label: 'Jogar' },
+  NAV_GROUPS[1].items[1],
+  { ...NAV_GROUPS[2].items[0], label: 'Regras' },
 ];
 
 export function Shell({ children, topbar }: { children: ReactNode; topbar?: ReactNode }) {
@@ -47,6 +55,10 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('aw:nav') === 'min'; } catch { return false; } });
   const toggleNav = () => setCollapsed((v) => { try { localStorage.setItem('aw:nav', v ? 'full' : 'min'); } catch { /* */ } return !v; });
   const loc = useLocation();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  useSearchHotkey(openSearch);
+  const onBuilder = loc.pathname === '/construtor' || loc.pathname === '/creatures' || loc.pathname === '/upgrades';
   useEffect(() => setMenuOpen(false), [loc.pathname]);
 
   const nav = (
@@ -94,7 +106,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
   );
 
   return (
-    <div className={`frame${collapsed ? ' is-collapsed' : ''}`}>
+    <div className={`frame${collapsed ? ' is-collapsed' : ''}${onBuilder ? '' : ' has-tabbar'}`}>
       <aside className="sidebar">
         {nav}
         <button className="nav-toggle" onClick={toggleNav} aria-label={collapsed ? 'Abrir o menu' : 'Recolher o menu'} title={collapsed ? 'Abrir o menu' : 'Recolher o menu'}>
@@ -106,7 +118,12 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
           <NavIcon d="M4 7h16M4 12h16M4 17h16" />
         </button>
         <Link to="/" className="topbar-brand"><Mark size={22} light /> Attack Wing</Link>
-        <div className="topbar-slot">{topbar}</div>
+        <div className="topbar-slot">{topbar ?? (
+          <button type="button" className="search-trigger" onClick={openSearch}>
+            <NavIcon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /> <span>Buscar cartas</span> <kbd>Ctrl K</kbd>
+          </button>
+        )}</div>
+        <button type="button" className="search-mini" aria-label="Buscar cartas" onClick={openSearch}><NavIcon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /></button>
       </header>
       <main className="sheet">{children}</main>
 
@@ -116,6 +133,17 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
           {nav}
         </div>
       )}
+      {!onBuilder && (
+        <nav className="tabbar" aria-label="Atalhos">
+          {TABS.map((t) => (
+            <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
+              <NavIcon d={t.icon} /><span>{t.label}</span>
+            </NavLink>
+          ))}
+          <button type="button" onClick={() => setMenuOpen(true)}><NavIcon d="M4 7h16M4 12h16M4 17h16" /><span>Menu</span></button>
+        </nav>
+      )}
+      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       <div className="toast-zone" aria-live="polite">
         {flash && (

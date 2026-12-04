@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PageHead } from '../ui/PageHead';
 import { Shell } from '../ui/Shell';
 import { DAMAGE_CARDS, damageById, deckSize, shuffledDeck } from '../data/damage';
 import { DamageCardView } from '../ui/DamageCard';
@@ -44,13 +45,9 @@ export function DamagePage() {
   return (
     <Shell>
       <div className="dmg-page">
-        <header className="dmg-head">
-          <div>
-            <h1>Cartas de dano</h1>
-            <p>Compre uma carta quando um ataque causar dano crítico. O baralho tem as 33 cartas da caixa e cada compra sai sem reposição, como na mesa. Quando acabar, ele é embaralhado de novo.</p>
-          </div>
-          <div className="dmg-count"><span className="num">{s.deck.length}</span> de {deckSize()} no baralho</div>
-        </header>
+        <PageHead group="Jogar" title="Cartas de dano" stats={[[s.deck.length, `de ${deckSize()} no baralho`], [s.active.length, 'em jogo']]}>
+          Compre uma carta quando um ataque causar dano crítico. Cada compra sai sem reposição, como na mesa, e o baralho é embaralhado de novo quando acaba.
+        </PageHead>
 
         <section className="dmg-stage">
           <div className="dmg-controls">

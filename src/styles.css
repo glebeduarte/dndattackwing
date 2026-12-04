@@ -1662,3 +1662,52 @@ a.trail-card:hover { transform: translateY(-3px); border-color: var(--seal); }
 .ai-empty-opt:hover { border-color: #8c2b22; }
 .ai-more { font-size: 14px; margin-top: 8px; }
 button.text-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--accent); cursor: pointer; }
+
+/* ---------- cabeçalho comum das páginas ---------- */
+.ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 20px; }
+.ph-main { display: flex; flex-direction: column; gap: 6px; max-width: 46em; }
+.ph-group { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent, #8c2b22); }
+.ph h1 { margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; letter-spacing: -0.02em; }
+.ph-desc { margin: 4px 0 0; color: var(--muted, #6b6259); }
+.ph-side { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+.ph-stats { display: flex; gap: 20px; margin: 0; }
+.ph-stats div { display: flex; flex-direction: column; }
+.ph-stats dt { font-size: 26px; font-weight: 600; line-height: 1.1; }
+.ph-stats dd { margin: 0; font-size: 13px; color: var(--muted, #6b6259); }
+.ph-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 900px) { .ph { align-items: flex-start; } .ph-side { width: 100%; justify-content: space-between; } }
+
+/* ---------- busca global ---------- */
+.search-trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--frame-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.search-trigger:hover { background: rgba(255, 255, 255, .12); color: var(--frame-ink); }
+.search-trigger kbd { margin-left: auto; }
+.search-mini { display: none; border: 0; background: none; color: var(--frame-ink); padding: 8px; margin-left: auto; cursor: pointer; }
+kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid currentColor; opacity: .7; }
+.search-dlg { width: min(620px, calc(100vw - 32px)); max-height: 70vh; margin: 12vh auto auto; padding: 0; border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: hidden; }
+.search-dlg::backdrop { background: rgba(20, 15, 12, .5); }
+.search-box { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line, #e5ded4); }
+.search-box input { flex: 1; border: 0; outline: none; font: inherit; font-size: 17px; background: none; }
+.search-list { list-style: none; margin: 0; padding: 6px; max-height: calc(70vh - 64px); overflow-y: auto; }
+.search-list li { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 0; border-radius: 10px; }
+.search-list li.is-sel { background: #f4efe7; }
+.search-hit { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.search-hit span { font-size: 13px; color: var(--muted, #6b6259); }
+.search-cost { font-weight: 600; }
+.search-add { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line, #d9cfc2); background: #fff; font-size: 18px; cursor: pointer; }
+.search-add:hover { border-color: #8c2b22; color: #8c2b22; }
+.search-none, .search-hint { padding: 16px; margin: 0; color: var(--muted, #6b6259); font-size: 14px; }
+
+/* ---------- barra de atalhos do celular ---------- */
+.tabbar { display: none; }
+@media (max-width: 900px) {
+  .search-mini { display: inline-flex; }
+  .tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--leather, #1d1815); border-top: 1px solid rgba(255, 255, 255, .06);
+  }
+  .tabbar a, .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border: 0; border-radius: 10px; background: none; color: var(--frame-muted, #b9aea2); font: inherit; font-size: 11px; text-decoration: none; cursor: pointer; }
+  .tabbar svg { width: 20px; height: 20px; }
+  .tabbar .is-active { color: #fff; background: rgba(255, 255, 255, .08); }
+  .frame.has-tabbar .sheet { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+@media print { .tabbar, .search-dlg { display: none !important; } }

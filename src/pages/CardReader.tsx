@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHead } from '../ui/PageHead';
 import { Link, useSearchParams } from 'react-router-dom';
 import { deleteImage, exportPack, imageKey, importPack, putImage, useCardImage, useImageKeys, type CardKind } from '../cardImages';
 import { catalog, useStore } from '../store';
@@ -110,10 +111,9 @@ export function CardReaderPage() {
   return (
     <Shell>
       <div className="rd">
-        <header className="rd-head">
-          <h1>Leitor de cartas</h1>
-          <p>Fotografe ou envie a imagem de uma carta original. O leitor recorta no formato da carta e guarda a foto neste navegador; a partir daí, o construtor mostra a carta original no lugar da ficha desenhada pelo sistema. Cartas sem foto continuam aparecendo como hoje.</p>
-        </header>
+        <PageHead group="Consultar" title="Leitor de cartas">
+          Fotografe ou envie a imagem de uma carta original. O leitor recorta no formato da carta e guarda a foto neste navegador, e o construtor passa a mostrar a carta original no lugar da ficha desenhada.
+        </PageHead>
 
         <div className="rd-work">
           <section className="rd-step" aria-labelledby="rd-1">

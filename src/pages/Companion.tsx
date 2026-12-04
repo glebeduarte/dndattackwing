@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PageHead } from '../ui/PageHead';
 import { Link } from 'react-router-dom';
 import { loadLegionFromCode, type Legion } from '../engine/engine';
 import { generateLegions } from '../engine/generator';
@@ -840,19 +841,15 @@ export function CompanionPage() {
   return (
     <Shell>
       <div className="ai-page">
-        <header className="ai-head">
-          <div>
-            <h1>Jogar contra a IA</h1>
-            <p>Você joga na mesa com as miniaturas e conta o que vê. A IA decide as manobras, as ações e os ataques das criaturas dela, rola os dados e calcula o dano.</p>
-          </div>
-          {m && (
-            <div className="ai-head-btns">
+        <PageHead group="Jogar" title="Jogar contra a IA" actions={m ? (
+          <>
               <button className={`btn ${showTable ? 'btn-primary' : 'btn-ghost'}`} onClick={() => { const t = loadTable(); if (m.units.some((u) => u.alive && !t.poses[u.id])) saveTable({ poses: { ...deploy(m.units), ...t.poses } }); setShowTable((v) => { try { localStorage.setItem('aw:showTable', v ? '0' : '1'); } catch { /* */ } return !v; }); }}>{showTable ? 'Esconder a mesa' : 'Usar a mesa virtual'}</button>
               <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>Desfazer</button>
               <button className="btn btn-ghost" onClick={() => { if (confirm('Encerrar esta partida?')) { setM(null); setHistory([]); saveTable({ poses: {} }); } }}>Nova partida</button>
-            </div>
-          )}
-        </header>
+          </>
+        ) : undefined}>
+          Você joga na mesa com as miniaturas e conta o que vê. A IA decide as manobras, as ações e os ataques das criaturas dela, rola os dados e calcula o dano.
+        </PageHead>
 
         {!m && <Setup onStart={(mm) => { saveTable({ poses: {} }); setM(mm); }} />}
 

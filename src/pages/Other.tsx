@@ -1,4 +1,5 @@
 import { download, parseLegionText, pickFile, savedToText } from '../legionFile';
+import { PageHead } from '../ui/PageHead';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Legion, loadLegionFromCode, Upgrade } from '../engine/engine';
@@ -42,17 +43,13 @@ export function SavedPage() {
   return (
     <Shell>
       <div className="page">
-        <div className="title-row">
-          <div className="title-block">
-            <h1 className="page-title">Legiões salvas</h1>
-            <p className="title-sub">Ficam neste navegador. Exporte um arquivo de texto para guardar uma cópia ou abrir em outro aparelho.</p>
-          </div>
-          <div className="title-actions">
-            <button className="btn btn-secondary" onClick={doImport}>Importar arquivo</button>
-            <button className="btn btn-secondary" disabled={!saved.length} onClick={() => download(`legioes-attack-wing-${new Date().toISOString().slice(0, 10)}.txt`, savedToText(saved))}>Exportar todas</button>
-            <Link className="btn btn-primary" to="/construtor">Abrir o construtor</Link>
-          </div>
-        </div>
+        <PageHead group="Montar" title="Legiões salvas" stats={[[saved.length, saved.length === 1 ? 'legião' : 'legiões']]} actions={<>
+          <button className="btn btn-secondary" onClick={doImport}>Importar arquivo</button>
+          <button className="btn btn-secondary" disabled={!saved.length} onClick={() => download(`legioes-attack-wing-${new Date().toISOString().slice(0, 10)}.txt`, savedToText(saved))}>Exportar todas</button>
+          <Link className="btn btn-primary" to="/construtor">Abrir o construtor</Link>
+        </>}>
+          Ficam neste navegador. Exporte um arquivo de texto para guardar uma cópia ou abrir em outro aparelho.
+        </PageHead>
 
         {saved.length === 0 ? (
           <div className="empty-block">
