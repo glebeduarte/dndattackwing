@@ -237,6 +237,41 @@ function Stage({ ev, report, onNext, nextLabel }: { ev?: GameEvent | null; repor
   );
 }
 
+/** Todos os discos virando juntos, os seus e os da IA. */
+function Reveal({ g, onDone, onBack }: { g: Game; onDone(): void; onBack(): void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); onDone(); } if (e.key === 'Escape') onBack(); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onDone, onBack]);
+  const row = (side: 'me' | 'ai') => g.units.filter((u) => u.side === side && u.alive).map((u, i) => {
+    const m = side === 'me' ? g.myPlans[u.id] ?? undefined : u.plan;
+    return (
+      <div key={u.id} className="rv-disc" style={{ animationDelay: `${0.5 + i * 0.12}s` }}>
+        <div className="rv-face rv-back"><span>?</span></div>
+        <div className="rv-face rv-front"><BigManeuver m={m} /><small>{m ? maneuverLabel(m) : 'parada'}</small></div>
+        <p>{u.name}</p>
+      </div>
+    );
+  });
+  return (
+    <div className="st-veil" role="dialog" aria-live="polite">
+      <div className="st-card is-wide rv-card">
+        <p className="st-kicker">Rodada {g.round} · os discos são revelados</p>
+        <h3>Legião da IA</h3><div className="rv-row">{row('ai')}</div>
+        <h3>Sua legião</h3><div className="rv-row">{row('me')}</div>
+        <div className="st-foot"><button className="btn btn-ghost" onClick={onBack}>Voltar e trocar</button><button className="btn btn-primary" autoFocus onClick={onDone}>Começar a ativação</button><span className="muted">ou Enter</span></div>
+      </div>
+    </div>
+  );
+}
+
+const ACT_DESC: Record<string, string> = {
+  Target: 'Recebe uma ficha de Alvo. No ataque desta rodada, você rola de novo os brancos e os olhos.',
+  Concentrate: 'Recebe uma ficha de Concentração. Transforma os olhos em acertos no ataque ou em esquivas na defesa.',
+  Dodge: 'Recebe uma ficha de Esquiva. Soma 1 esquiva ao rolar a defesa.',
+};
+
 /* ---------- disco ---------- */
 
 function Dial({ u, value, onPick }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void }) {
@@ -314,6 +349,8 @@ export function GamePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g?.phase, g?.step, g?.report, g?.event, cur?.id]);
 
+  const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string } | null>(null);
+  const [reveal, setReveal] = useState(false);
   const dismiss = () => setG((c) => (c ? { ...c, event: null } : c));
 
   const nextAttack = () => update((x) => {
@@ -395,15 +432,16 @@ export function GamePage() {
           </div>
         )}
         <div className="ai-actions">
-          <button className="btn btn-primary btn-lg" disabled={!allPlanned(g)} onClick={() => update((x) => { x.phase = 'ativar'; x.step = 0; x.feed = []; x.awaitingAction = null; x.eventSeq = (x.eventSeq ?? 0) + 1; x.event = { kind: 'phase', seq: x.eventSeq, title: `Rodada ${x.round} · Ativação`, sub: 'Do nível mais baixo para o mais alto, cada criatura revela o disco, se move e faz uma ação.' }; })}>
+          <button className="btn btn-primary btn-lg" disabled={!allPlanned(g)} onClick={() => setReveal(true)}>
             {allPlanned(g) ? 'Revelar os discos' : `Faltam ${live.length - done} disco(s)`}
           </button>
         </div>
+        {reveal && <Reveal g={g} onBack={() => setReveal(false)} onDone={() => { setReveal(false); update((x) => { x.phase = 'ativar'; x.step = 0; x.feed = []; x.awaitingAction = null; x.eventSeq = (x.eventSeq ?? 0) + 1; x.event = { kind: 'phase', seq: x.eventSeq, title: `Rodada ${x.round} · Ativação`, sub: 'Do nível mais baixo para o mais alto, cada criatura se move e faz uma ação.' }; }); }} />}
       </section>
     );
   } else if (g.phase === 'ativar' && awaiting) {
     const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)) : [];
-    const act = (a: PlayerAction) => update((x) => playerAction(x, a));
+    const act = (a: PlayerAction) => { setPend(null); update((x) => playerAction(x, a)); };
     panel = (
       <section className="ai-card ai-ask">
         <p className="ai-kicker">Ativação · rodada {g.round}</p>
@@ -411,14 +449,21 @@ export function GamePage() {
         <h2>Ação de <span className="ai-name is-me">{awaiting.name}</span></h2>
         {restrictions(awaiting).length > 0 && <p className="ai-restrict"><strong>Cartas de dano:</strong> {restrictions(awaiting).join(' · ')}.</p>}
         {!canAct(awaiting) ? <p className="ai-callout">Atordoada: ela não faz ação.</p> : awaiting.tokens.exhausted ? <p className="ai-callout">Exausta: ela não faz ação nesta rodada.</p> : (
+          pend ? (
+            <div className="act-confirm">
+              <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>
+              <p>{pend.desc}</p>
+              <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>Voltar</button><button className="btn btn-primary" autoFocus onClick={() => act(pend.a)}>Confirmar</button></div>
+            </div>
+          ) :
           <div className="ai-tiles ai-tiles-sm">
-            {bar.map((a) => <Tile key={a} onClick={() => act({ kind: 'bar', action: a })}><img src={`/icons/${a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={26} height={26} /> {ACTION_NAME[a]}</Tile>)}
-            {creatureActions(awaiting).map((c) => <Tile key={c.id} onClick={() => act({ kind: 'creature', id: c.id })} sub="ela não ataca nesta rodada">{c.label}</Tile>)}
-            {cardActions(awaiting).map((c) => <Tile key={c.key} onClick={() => act({ kind: 'card', key: c.key })}>{c.label}</Tile>)}
+            {bar.map((a) => <Tile key={a} onClick={() => setPend({ a: { kind: 'bar', action: a }, title: ACTION_NAME[a], desc: ACT_DESC[a] ?? '', icon: a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate' })}><img src={`/icons/${a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={26} height={26} /> {ACTION_NAME[a]}</Tile>)}
+            {creatureActions(awaiting).map((c) => <Tile key={c.id} onClick={() => setPend({ a: { kind: 'creature', id: c.id }, title: c.label, desc: 'Ação especial da criatura. Usando ela, a criatura não ataca nesta rodada.' })} sub="ela não ataca nesta rodada">{c.label}</Tile>)}
+            {cardActions(awaiting).map((c) => <Tile key={c.key} onClick={() => setPend({ a: { kind: 'card', key: c.key }, title: c.label, desc: c.roll ? 'Usa a ação para tentar se livrar da carta de dano: rola um dado e, se der certo, a carta vira para baixo.' : 'Usa a ação para virar esta carta de dano para baixo. O efeito dela acaba, mas o dano continua contando.' })}>{c.label}</Tile>)}
           </div>
         )}
-        <p className="muted">Alvo deixa rolar de novo os brancos e os olhos no ataque. Concentração transforma olhos em acertos no ataque ou em esquivas na defesa. Esquiva soma 1 esquiva na defesa.</p>
-        <div className="ai-actions"><button className="btn btn-ghost" onClick={() => act({ kind: 'none' })}>Sem ação</button></div>
+        {!pend && <><p className="muted">Toque numa ação para ver o que ela faz antes de confirmar.</p>
+        <div className="ai-actions"><button className="btn btn-ghost" onClick={() => act({ kind: 'none' })}>Sem ação</button></div></>}
       </section>
     );
   } else if (g.phase === 'combate' && cur) {

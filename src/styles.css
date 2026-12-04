@@ -1824,3 +1824,22 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .pl-alt button{flex:1;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;cursor:pointer}
 .pl-alt button.is-on{background:rgba(224,164,0,.2);border-color:#e0a400}
 .pl-now .gm-dial button{min-height:48px;font-size:1.05rem}
+/* palco rolável quando o conteúdo passa da altura da tela */
+.st-veil{overflow-y:auto;overscroll-behavior:contain}
+.st-card{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+/* confirmação da ação */
+.act-confirm{border:1px solid rgba(224,164,0,.5);border-radius:12px;padding:12px;margin:8px 0;animation:st-fade .25s ease both}
+.act-head{display:flex;gap:10px;align-items:center;font-size:1.15rem}
+/* revelação dos discos */
+.rv-card h3{margin:14px 0 6px;font-size:.95rem}
+.rv-row{display:flex;flex-wrap:wrap;gap:12px}
+.rv-disc{position:relative;width:104px;height:150px;perspective:600px;text-align:center}
+.rv-face{position:absolute;inset:0 0 34px;display:grid;place-items:center;backface-visibility:hidden;transition:none;animation:rv-flip .7s cubic-bezier(.3,.7,.3,1) both;animation-delay:inherit}
+.rv-back{border-radius:50%;width:96px;height:96px;margin:auto;background:#2a2219;color:#e0a400;font-size:2.4rem;border:3px solid #9a8f7a;animation-name:rv-hide}
+.rv-front{animation-name:rv-show;align-content:center;gap:4px}
+.rv-front .st-mv{width:80px;height:80px;animation:none}.rv-front .st-mv-glyph{font-size:2rem}
+.rv-front small{font-size:.7rem;line-height:1.1}
+.rv-disc p{position:absolute;bottom:0;left:0;right:0;margin:0;font-size:.75rem;line-height:1.15;font-weight:600}
+@keyframes rv-hide{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes rv-show{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
+@media (prefers-reduced-motion:reduce){.rv-face{animation:none}.rv-back{display:none}}
