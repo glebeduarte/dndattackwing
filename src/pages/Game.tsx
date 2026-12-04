@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Shell } from '../ui/Shell';
 import { PageHead } from '../ui/PageHead';
@@ -32,8 +32,107 @@ function Dice({ faces, kind }: { faces: (AtkFace | DefFace)[]; kind: 'atk' | 'de
     <div className="ai-dice">
       {faces.length === 0 && <span className="muted">nenhum dado</span>}
       {faces.map((f, i) => (
-        <span key={i} className={`ai-die ai-die-${kind}`} title={f}>{FACE_ICON[f] ? <img src={`/icons/${FACE_ICON[f]}.png`} alt={f} width={22} height={22} /> : null}</span>
+        <span key={i} className={`ai-die ai-die-${kind}${f === 'crit' ? ' is-crit' : ''}`} title={f}>{FACE_ICON[f] ? <img src={`/icons/${FACE_ICON[f]}.png`} alt={f} width={22} height={22} /> : null}</span>
       ))}
+    </div>
+  );
+}
+
+const ATK_POOL: AtkFace[] = ['hit', 'hit', 'hit', 'crit', 'eye', 'eye', 'blank', 'blank'];
+const DEF_POOL: DefFace[] = ['dodge', 'dodge', 'dodge', 'eye', 'eye', 'blank', 'blank', 'blank'];
+
+/** Dados que chacoalham trocando de face antes de parar no resultado. `from` marca os que já estavam parados (rerrolagem). */
+function RollingDice({ faces, kind, from, onDone }: { faces: (AtkFace | DefFace)[]; kind: 'atk' | 'def'; from?: (AtkFace | DefFace)[]; onDone?(): void }) {
+  const pool = kind === 'atk' ? ATK_POOL : DEF_POOL;
+  const moving = faces.map((f, i) => !from || from[i] !== f || (from[i] === 'blank' || from[i] === 'eye'));
+  const [shown, setShown] = useState<(AtkFace | DefFace)[]>(() => faces.map((f, i) => (moving[i] ? pool[0] : f)));
+  const [rolling, setRolling] = useState(true);
+  useEffect(() => {
+    const t0 = performance.now(), dur = 900;
+    const id = setInterval(() => {
+      if (performance.now() - t0 > dur) { clearInterval(id); setShown(faces); setRolling(false); setTimeout(() => onDone?.(), 350); return; }
+      setShown(faces.map((f, i) => (moving[i] ? pool[Math.floor(Math.random() * pool.length)] : f)));
+    }, 70);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="ai-dice">
+      {faces.length === 0 && <span className="muted">nenhum dado</span>}
+      {shown.map((f, i) => (
+        <span key={i} className={`ai-die ai-die-${kind}${rolling && moving[i] ? ' is-rolling' : ''}${!rolling && moving[i] ? ' is-landed' : ''}${!rolling && f === 'crit' ? ' is-crit' : ''}`} style={{ animationDelay: `${i * 40}ms` }}>
+          {FACE_ICON[f] ? <img src={`/icons/${FACE_ICON[f]}.png`} alt={rolling ? '' : f} width={22} height={22} /> : null}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Flash({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'crit' | 'good' }) {
+  return <p className={`rl-flash is-${tone}`}>{children}</p>;
+}
+
+/** O ataque contado em etapas: rola o ataque, mostra, rola a defesa, mostra o resultado. */
+function AnimatedReport({ r, onDone }: { r: AttackReport; onDone(): void }) {
+  // beat por alvo: 0 rolando ataque, 1 rerrolagem, 2 esperando defesa, 3 rolando defesa, 4 resultado
+  const [hit, setHit] = useState(0);
+  const [beat, setBeat] = useState(0);
+  const h = r.hits[hit];
+  const finished = !h || hit >= r.hits.length;
+  useEffect(() => { if (finished) onDone(); }, [finished, onDone]);
+  useEffect(() => {
+    if (h && beat === 0 && (h.effect || (h.atk.length === 0 && h.first.length === 0))) setBeat(4);
+  }, [h, beat]);
+  const next = () => { if (hit + 1 < r.hits.length) { setHit(hit + 1); setBeat(0); } else setHit(r.hits.length); };
+  const defender = r.side === 'me' ? 'A IA' : 'Você';
+  const rerolled = h && h.first.length > 0;
+  const crits = h ? h.atk.filter((f) => f === 'crit').length : 0;
+  return (
+    <div className="gm-report">
+      <h3><span className={`ai-name${r.side === 'me' ? ' is-me' : ''}`}>{r.attacker}</span> usa {r.weapon}</h3>
+      {r.text && <p>{r.text}</p>}
+      {r.hits.slice(0, hit).map((x, i) => (
+        <p key={i} className="rl-done"><strong>{x.target}:</strong> {x.effect ?? (x.normal + x.crit === 0 ? 'sem dano' : `${x.normal} normal${x.crit ? ` + ${x.crit} crítico(s)` : ''}`)}</p>
+      ))}
+      {h && (
+        <div className="ai-hit">
+          <h4>Contra {h.target}{r.hits.length > 1 ? <span className="muted"> · alvo {hit + 1} de {r.hits.length}</span> : null}</h4>
+          {h.effect ? <p>{h.effect}</p> : h.atk.length === 0 && h.first.length === 0 ? <p className="muted">Ataque sem rolagem de dados.</p> : (
+            <>
+              <p className="muted">Ataque · {h.atk.length} dado(s)</p>
+              {beat === 0 && <RollingDice key="a0" faces={rerolled ? h.first : h.atk} kind="atk" onDone={() => setBeat(rerolled ? 1 : 2)} />}
+              {beat === 1 && <><Dice faces={h.first} kind="atk" /><Flash>Rerrolagem: os dados sem efeito voltam a rolar.</Flash><RollingDice key="a1" faces={h.atk} from={h.first} kind="atk" onDone={() => setBeat(2)} /></>}
+              {beat >= 2 && <Dice faces={h.atk} kind="atk" />}
+              {beat >= 2 && crits > 0 && <Flash tone="crit">{crits} crítico(s) no ataque!</Flash>}
+              {beat === 2 && (
+                <div className="ai-actions"><button className="btn btn-primary" autoFocus onClick={() => setBeat(3)}>{defender === 'Você' ? 'Rolar a sua defesa' : 'Rolar a defesa da IA'}</button></div>
+              )}
+              {beat >= 3 && <p className="muted">Defesa · {h.def.length} dado(s)</p>}
+              {beat === 3 && <RollingDice key="d" faces={h.def} kind="def" onDone={() => setBeat(4)} />}
+              {beat >= 4 && <Dice faces={h.def} kind="def" />}
+            </>
+          )}
+          {beat >= 4 && (
+            <div className="rl-result">
+              {!h.effect && h.notes.length > 0 && <ul className="ai-mods">{h.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>}
+              {!h.effect && <p className="ai-result">{h.normal + h.crit === 0 ? `${h.target} não sofre dano.` : `${h.target} sofre ${h.normal} dano normal${h.crit ? ` e ${h.crit} crítico(s)` : ''}.`}{h.blocked ? ` A Armadura parou ${h.blocked}.` : ''}</p>}
+              {!h.effect && h.crit > 0 && <Flash tone="crit">Dano crítico: {h.target} compra carta de dano virada para cima.</Flash>}
+              {!h.effect && h.normal + h.crit === 0 && h.atk.some((f) => f === 'hit' || f === 'crit') && <Flash tone="good">Defesa total!</Flash>}
+              <div className="ai-actions"><button className="btn btn-primary" autoFocus onClick={next}>{hit + 1 < r.hits.length ? 'Próximo alvo' : 'Ver o resultado'}</button></div>
+            </div>
+          )}
+        </div>
+      )}
+      {finished && r.drawn.length > 0 && (
+        <div className="ai-drawn">
+          <p className="ai-kicker">Cartas de dano compradas</p>
+          <div className="ai-drawn-list">
+            {r.drawn.map((d, i) => (
+              <div key={i} className="ai-drawn-item"><DamageCardView card={damageById(d.card)} /><p><strong>{d.unit}</strong> · {d.note}</p></div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -188,17 +287,19 @@ function BigManeuver({ m }: { m?: Maneuver }) {
 }
 
 /** O que acabou de acontecer, no centro da tela, até você continuar. */
-function Stage({ ev, report, onNext, nextLabel }: { ev?: GameEvent | null; report?: AttackReport | null; onNext(): void; nextLabel: string }) {
+function Stage({ ev, report, onNext, nextLabel, anim }: { ev?: GameEvent | null; report?: AttackReport | null; onNext(): void; nextLabel: string; anim?: boolean }) {
+  const [ready, setReady] = useState(!anim || !report || report.hits.length === 0);
+  const done = useCallback(() => setReady(true), []);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNext(); } };
+    const k = (e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && ready && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); onNext(); } };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [onNext]);
+  }, [onNext, ready]);
   let body: ReactNode = null;
   let tone = 'neutral';
   if (report) {
     tone = report.side;
-    body = <Report r={report} />;
+    body = anim ? <AnimatedReport r={report} onDone={done} /> : <Report r={report} />;
   } else if (ev?.kind === 'phase') {
     body = <div className="st-phase"><h2>{ev.title}</h2><p>{ev.sub}</p></div>;
   } else if (ev?.kind === 'move') {
@@ -231,7 +332,7 @@ function Stage({ ev, report, onNext, nextLabel }: { ev?: GameEvent | null; repor
     <div className={`st-veil${ev?.kind === 'move' && ev.path.length > 1 && !report ? ' is-late' : ''}`} role="dialog" aria-modal="false" aria-live="polite">
       <div className={`st-card tone-${tone}${report ? ' is-wide' : ''}`} key={report ? `r${report.attacker}${report.weapon}` : ev?.seq}>
         {body}
-        <div className="st-foot"><button className="btn btn-primary" autoFocus onClick={onNext}>{nextLabel}</button><span className="muted">ou Enter</span></div>
+        {ready && <div className="st-foot"><button className="btn btn-primary" autoFocus onClick={onNext}>{nextLabel}</button><span className="muted">ou Enter</span></div>}
       </div>
     </div>
   );
@@ -307,6 +408,7 @@ function Dial({ u, value, onPick }: { u: Unit; value: Maneuver | null | undefine
 /* ---------- partida ---------- */
 
 export function GamePage() {
+  const { settings, setSettings } = useStore();
   const [g, setG] = useState<Game | null>(load);
   const [history, setHistory] = useState<Game[]>([]);
   const [costs, setCosts] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem(COSTS_KEY) || '{}'); } catch { return {}; } });
@@ -362,6 +464,7 @@ export function GamePage() {
   const head = (
     <PageHead group="Jogar" title="Jogar contra a IA" actions={g ? (
       <>
+        <button className="btn btn-ghost" aria-pressed={settings.diceAnim !== false} onClick={() => setSettings({ diceAnim: settings.diceAnim === false })} title="Liga ou desliga a animação dos dados">{settings.diceAnim === false ? 'Dados: sem animação' : 'Dados: animados'}</button>
         <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>Desfazer</button>
         <button className="btn btn-ghost" onClick={() => { if (confirm('Encerrar esta partida?')) { setG(null); setHistory([]); } }}>Nova partida</button>
       </>
@@ -536,8 +639,10 @@ export function GamePage() {
         </div>
         {(g.event || g.report) && (
           <Stage
+            key={g.report ? `r${g.round}-${g.step}` : `e${g.event?.seq}`}
             ev={g.report ? null : g.event}
             report={g.report}
+            anim={settings.diceAnim !== false}
             onNext={g.report ? nextAttack : dismiss}
             nextLabel={g.report ? (g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada') : g.event?.kind === 'move' && g.event.side === 'me' ? 'Escolher a ação' : 'Continuar'}
           />

@@ -51,6 +51,10 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
           <input type="checkbox" checked={settings.equippableOnly} onChange={(e) => setSettings({ equippableOnly: e.target.checked })} />
           <span>Abrir os upgrades mostrando só o que cabe na legião</span>
         </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.diceAnim !== false} onChange={(e) => setSettings({ diceAnim: e.target.checked })} />
+          <span>Animar os dados no jogo contra a IA</span>
+        </label>
         <h3 className="settings-h">Cartas</h3>
         <label className="field">
           <span>Texto das cartas</span>

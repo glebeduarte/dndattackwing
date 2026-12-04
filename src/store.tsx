@@ -41,6 +41,8 @@ export interface Settings {
   sets: Record<string, boolean>;
   target: number | null;
   lang?: 'en' | 'pt';
+  /** Dados animados no jogo contra a IA (padrão: ligado). */
+  diceAnim?: boolean;
 }
 
 const defaultSettings: Settings = {

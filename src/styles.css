@@ -1843,3 +1843,16 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 @keyframes rv-hide{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
 @keyframes rv-show{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
 @media (prefers-reduced-motion:reduce){.rv-face{animation:none}.rv-back{display:none}}
+/* dados rolando */
+.ai-die.is-rolling{animation:die-shake .14s linear infinite alternate}
+.ai-die.is-landed{animation:die-land .35s cubic-bezier(.2,1.6,.4,1) both}
+.ai-die.is-crit{box-shadow:0 0 0 3px #e0a400,0 0 14px rgba(224,164,0,.8)}
+@keyframes die-shake{from{transform:translate(-2px,1px) rotate(-14deg)}to{transform:translate(2px,-2px) rotate(16deg)}}
+@keyframes die-land{from{transform:scale(1.35)}to{transform:none}}
+.rl-flash{margin:8px 0;padding:8px 12px;border-radius:10px;font-weight:700;animation:st-pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+.rl-flash.is-info{background:#eef3fb;color:#1f4f8a}
+.rl-flash.is-crit{background:#fbecd2;color:#8a4b00;border:1px solid #e0a400}
+.rl-flash.is-good{background:#e6f3e8;color:#235c2e}
+.rl-done{margin:2px 0;font-size:.9rem;opacity:.8}
+.rl-result{animation:st-fade .3s ease both}
+@media (prefers-reduced-motion:reduce){.ai-die.is-rolling,.ai-die.is-landed,.rl-flash{animation:none}}
