@@ -80,7 +80,7 @@ export const canCastSpell = (u: Unit) => !hasCard(u, 'confused');
 
 export function whyNoAttack(u: Unit) {
   if (hasCard(u, 'stunned')) return 'Paralisado: ela não pode atacar enquanto a carta tiver ampulhetas.';
-  if (u.noAttack) return 'Ela virou a carta Em pânico nesta rodada e não pode atacar.';
+  if (u.noAttack) return 'Ela usou nesta rodada uma ação que impede o ataque (Em pânico, Sarpiel, Pacatus ou Valen).';
   return '';
 }
 

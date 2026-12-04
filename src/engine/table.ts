@@ -210,7 +210,7 @@ export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Recor
   const rRange = Math.max(0, ...u.attacks.filter((a) => a.arc === 'Rear').map((a) => a.range));
   let best: { m: Maneuver; score: number } | null = null;
   for (const m of _avail(u)) {
-    if (u.tokens.exhausted && m.color === 'r') continue;
+    if (u.tokens.exhausted && m.color === 'r' && u.uid !== 5701) continue; // Irthosjach faz vermelha exausta
     const { pose: q, bumped } = moveOnTable(u, m, poses, units);
     let score = 0;
     if (offBoard(q, s)) score -= 1000;

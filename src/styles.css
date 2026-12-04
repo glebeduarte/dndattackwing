@@ -1772,3 +1772,5 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .ai-drawn-item { display: flex; flex-direction: column; gap: 6px; width: 180px; font-size: 13px; }
 .ai-drawn-item p { margin: 0; }
 .ai-cardacts { padding: 12px; border-radius: 12px; background: #fbf8f4; border: 1px dashed #d9cfc2; }
+.ai-mods { margin: 6px 0; padding: 8px 12px 8px 28px; border-radius: 10px; background: #eef3ea; border: 1px solid #cfe0c6; font-size: 13px; color: #2f4a26; }
+.ai-mods li + li { margin-top: 2px; }

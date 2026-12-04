@@ -47,6 +47,10 @@ export interface Unit {
   cards?: import('./damage').DmgCard[];
   armorLost?: number;
   noAttack?: boolean;
+  alignment?: string;
+  identifiers?: string[];
+  lastSpeed?: number;
+  usedOnce?: boolean;
 }
 
 const COL_NAME = ['Curva à esquerda', 'Inclinação à esquerda', 'Reta', 'Inclinação à direita', 'Curva à direita', 'Manobra especial'];
@@ -102,7 +106,7 @@ export function chooseManeuver(u: Unit, s: Situation, rng: Rng): Maneuver | null
   let best: Maneuver | null = null;
   let bestScore = -Infinity;
   for (const m of all) {
-    if (u.tokens.exhausted && m.color === 'r') continue;
+    if (u.tokens.exhausted && m.color === 'r' && u.uid !== 5701) continue; // Irthosjach faz vermelha exausta
     let score = 0;
     const col = m.speed <= 0 ? 2 : m.col;
     score -= Math.abs(col - want) * 3;

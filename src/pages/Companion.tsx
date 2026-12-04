@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { afterManeuver, aiCreatureAction, applyCritToHit, attackMods, creatureActions, doCreatureAction, modifyAttack, modifyDefense, staticBonus, type AttackCtx, type Mods } from '../engine/abilities';
 import { aiCardAction, applyCrit, canAct, canAttack, canBarAct, cardActions, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, restrictions, whyNoAttack, type DrawLog } from '../engine/damage';
 import { damageById } from '../data/damage';
 import { DamageCardView } from '../ui/DamageCard';
@@ -16,7 +17,7 @@ import { getLoadedTranslations, loadTranslations, type Translations } from '../i
 import { Shell } from '../ui/Shell';
 import { TableBoard } from '../ui/TableBoard';
 import { CreatureCard, UpgradeCard } from '../ui/Cards';
-import { arcsFromTable, deploy, loadTable, moveOnTable, offBoard, planOnTable, saveTable, situationFromTable, sizeOf, type Pose } from '../engine/table';
+import { arcsFromTable, band, baseDistance, inArc, deploy, loadTable, moveOnTable, offBoard, planOnTable, saveTable, situationFromTable, sizeOf, type Pose } from '../engine/table';
 
 /* ---------- estado da partida ---------- */
 
@@ -40,8 +41,11 @@ const save = (m: Match | null) => { try { if (m) localStorage.setItem(KEY, JSON.
 
 export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
   return legion.creatures.map((c, i) => ({
-    id: `${side}${i}`, side, uid: c.uid, name: c.name, level: c.level, attack: c.attack, agility: c.agility,
-    health: c.health, armor: c.armor, flyer: c.flyer, movement: c.movement, attacks: c.data.primary_attacks,
+    id: `${side}${i}`, side, uid: c.uid, name: c.name, level: c.level, attack: c.attack,
+    agility: c.agility + staticBonus(c.equipped.filter(Boolean).map((u) => u!.uid)).agility,
+    alignment: c.alignment, identifiers: c.identifiers,
+    health: c.health + staticBonus(c.equipped.filter(Boolean).map((u) => u!.uid)).health,
+    armor: c.baseArmorWithUpgrades(), flyer: c.flyer, movement: c.movement, attacks: c.data.primary_attacks,
     actions: c.actions, upgrades: c.equipped.filter(Boolean).map((u) => u!.name), upgradeUids: c.equipped.filter(Boolean).map((u) => u!.uid),
     dmg: 0, crit: 0, alive: true, air: c.flyer, tokens: {},
     element: c.element,
@@ -65,10 +69,41 @@ function applyDamage(mm: Match, x: Unit, normal: number, crit: number) {
   }
 }
 
+/** Contexto de um ataque para as habilidades: arma, alcance e, com a mesa ligada, arcos e aliados próximos. */
+function ctxFor(att: Unit, def: Unit, range: Dist, w: { kind: 'Melee' | 'Ranged'; weapon: string; primary: boolean; special?: { slot?: string; name: string; area: unknown } }, units: Unit[]): AttackCtx {
+  const ctx: AttackCtx = {
+    att, def, range, kind: w.kind, weapon: w.weapon, primary: w.primary,
+    spell: !!w.special && (w.special.slot === 'Arcane' || w.special.slot === 'Divine'),
+    breath: !!w.special && /Breath/i.test(w.special.name),
+    area: !!w.special?.area,
+  };
+  if (hasTable()) {
+    const poses = loadTable().poses;
+    const pa = poses[att.id], pd = poses[def.id];
+    if (pa && pd) {
+      ctx.attInDefFront = inArc(pd, pa, sizeOf(att), 'F');
+      ctx.defInAttFront = inArc(pa, pd, sizeOf(def), 'F');
+    }
+    ctx.alliesNear = (u, max) => units.filter((x) => x.alive && x.side === u.side && x.id !== u.id && poses[x.id] && poses[u.id] && (band(baseDistance(poses[u.id], sizeOf(u), poses[x.id], sizeOf(x))) || 9) <= max);
+  }
+  return ctx;
+}
+const primaryInfo = (u: Unit, label: string) => {
+  const a = u.attacks.find((x) => x.description === label);
+  return { kind: (a?.type === 'Melee' ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', weapon: label, primary: !!a };
+};
+const specialInfo = (s: { slot?: string; name: string; area: unknown; text: string }) => ({ kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', weapon: s.name, primary: false, special: s });
+
+function ModNotes({ mods }: { mods?: Mods }) {
+  if (!mods?.notes.length) return null;
+  return <ul className="ai-mods">{mods.notes.map((n) => <li key={n}>{n}</li>)}</ul>;
+}
+
 /** Passa para o combate: antes do primeiro ataque, Ferida profunda rola 1 dado. */
 function startCombat(mm: Match) {
   mm.phase = 'combate'; mm.step = 0;
   for (const u of mm.units) {
+    u.usedOnce = false;
     const n = deepWoundCheck(u, Math.random);
     if (n) { mm.log.push(n); (mm.feed = mm.feed ?? []).push(n); }
   }
@@ -378,12 +413,14 @@ function runAiActivations(mm: Match) {
       const hx = healOption(x);
       if (hx) { const n = Math.min(hx.heal, x.dmg); x.dmg -= n; paySpecial(x, x.specials!.find((q) => q.uid === hx.uid)!); line += `; ação ${hx.name}, curou ${n}`; }
       else {
-        const ca = aiCardAction(x, ahead);
-        if (ca) line += `; ação da carta: ${doCardAction(x, ca.key, Math.random)}`;
+        const cra = canAct(x) ? aiCreatureAction(x, ahead) : null;
+        const ca = cra ? null : aiCardAction(x, ahead);
+        if (cra) line += `; ação: ${doCreatureAction(x, cra.id)}`;
+        else if (ca) line += `; ação da carta: ${doCardAction(x, ca.key, Math.random)}`;
         else { const act = chooseAction(x, ahead); applyAction(x, act); line += act ? `; ação ${ACTION_NAME[act]}` : canAct(x) ? '; sem ação' : '; sem ação (Atordoado)'; }
       }
-      if (x.plan?.color === 'r') x.tokens.exhausted = true;
-      else if (x.plan?.color === 'g') x.tokens.exhausted = false;
+      afterManeuver(x, x.plan?.color);
+      x.lastSpeed = x.plan?.speed ?? 0;
     }
     mm.feed.push(line + '.');
     mm.log.push(line + '.');
@@ -436,6 +473,26 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
           </>
         )}
         <Restrictions u={u} />
+        {(u.uid === 105 || u.uid === 1002) && (
+          <>
+            <h3>Qual velocidade ela revelou?</h3>
+            <p className="muted">{u.uid === 105 ? 'Depois de manobra 4 ou 5, Galadaeros rola +2 dados de defesa até o fim da rodada.' : 'Depois de manobra 4, a Aaqa Elite rola +1 dado de ataque até o fim da rodada.'}</p>
+            <div className="ai-tiles ai-tiles-sm">
+              {[1, 2, 3, 4, 5].map((v) => <Tile key={v} on={u.lastSpeed === v} onClick={() => update((mm) => { mm.units.find((y) => y.id === u.id)!.lastSpeed = v; })}>{v}</Tile>)}
+            </div>
+          </>
+        )}
+        {canAct(u) && creatureActions(u).length > 0 && (
+          <div className="ai-cardacts">
+            <h3>Ação da criatura</h3>
+            <p className="muted">Gasta a ação desta ativação, e ela não ataca nesta rodada.</p>
+            <div className="ai-tiles ai-tiles-sm">
+              {creatureActions(u).map((ca) => (
+                <Tile key={ca.id} onClick={() => update((mm) => { const x = mm.units.find((y) => y.id === u.id)!; const r = doCreatureAction(x, ca.id); mm.log.push(r); (mm.feed = mm.feed ?? []).push(r); })}>{ca.label}</Tile>
+              ))}
+            </div>
+          </div>
+        )}
         {cardActions(u).length > 0 && (
           <div className="ai-cardacts">
             <h3>Ações das cartas de dano</h3>
@@ -469,7 +526,8 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
 
   const plan = u.plan;
   const heal = healOption(u);
-  const cardAct = ahead === null || heal ? null : aiCardAction(u, ahead);
+  const creAct = ahead === null || heal || !canAct(u) ? null : aiCreatureAction(u, ahead);
+  const cardAct = ahead === null || heal || creAct ? null : aiCardAction(u, ahead);
   const action = ahead === null || heal || cardAct ? null : chooseAction(u, ahead);
   return (
     <section className="ai-card ai-ask ai-reveal">
@@ -493,7 +551,8 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
       </div>
       {ahead !== null && (
         <div className="ai-decision">
-          {cardAct ? <p><strong>Ação da carta {damageById(cardAct.id).pt}.</strong> {cardAct.roll ? 'A IA rola 1 dado de ataque: com acerto ou crítico, a carta vira para baixo.' : 'A carta vira para baixo.'}</p>
+          {creAct ? <p><strong>Ação da criatura.</strong> {creAct.label}. Ela não ataca nesta rodada.</p>
+            : cardAct ? <p><strong>Ação da carta {damageById(cardAct.id).pt}.</strong> {cardAct.roll ? 'A IA rola 1 dado de ataque: com acerto ou crítico, a carta vira para baixo.' : 'A carta vira para baixo.'}</p>
             : heal ? <p><strong>Ação: {heal.name}.</strong> Ela tira {Math.min(heal.heal, u.dmg)} carta(s) de dano virada(s) para baixo de si mesma.{heal.discards ? ' Descarte a carta.' : ''}</p>
             : action ? (<><img src={`/icons/${action === 'Target' ? 'target' : action === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={32} height={32} /><p><strong>Ação: {ACTION_NAME[action]}.</strong> {action === 'Target' ? 'Coloque uma ficha de Alvo ao lado dela.' : `Coloque uma ficha de ${ACTION_NAME[action]} ao lado dela.`}</p></>)
             : <p><strong>Sem ação</strong>{u.tokens.exhausted ? ': ela está exausta.' : !canAct(u) ? ': ela está Atordoada.' : !canBarAct(u) ? ': ela está Subjugada.' : '.'}</p>}
@@ -504,12 +563,14 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
           const hx = healOption(x);
           if (hx) { const n = Math.min(hx.heal, x.dmg); x.dmg -= n; paySpecial(x, x.specials!.find((q) => q.uid === hx.uid)!); }
           else {
-            const ca = aiCardAction(x, ahead!);
-            if (ca) { const r = doCardAction(x, ca.key, Math.random); mm.log.push(`${x.name}: ${r}`); }
+            const cra = canAct(x) ? aiCreatureAction(x, ahead!) : null;
+            const ca = cra ? null : aiCardAction(x, ahead!);
+            if (cra) mm.log.push(doCreatureAction(x, cra.id));
+            else if (ca) { const r = doCardAction(x, ca.key, Math.random); mm.log.push(`${x.name}: ${r}`); }
             else applyAction(x, chooseAction(x, ahead!));
           }
-          if (x.plan?.color === 'r') x.tokens.exhausted = true;
-          else if (x.plan?.color === 'g') x.tokens.exhausted = false;
+          afterManeuver(x, x.plan?.color);
+          x.lastSpeed = x.plan?.speed ?? 0;
         })}>Feito, próxima</button>
       </div>
     </section>
@@ -519,7 +580,7 @@ function ActivationStep({ m, update }: { m: Match; update(fn: (m: Match) => void
 /* ---------- combate ---------- */
 
 interface Outcome { title: string; atk?: AtkFace[]; atkFirst?: AtkFace[]; def?: DefFace[]; notes: string[]; text: string }
-interface Roll { targetId: string; first: AtkFace[]; atk: AtkFace[]; notes: string[] }
+interface Roll { targetId: string; first: AtkFace[]; atk: AtkFace[]; notes: string[]; mods?: Mods }
 interface Pending { plan: AttackPlan; rolls: Roll[] }
 
 function useTr() {
@@ -560,7 +621,7 @@ function weaponsOf(u: Unit): Weapon[] {
   return out;
 }
 
-function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
+function PlayerAttack({ m, u, enemies, pos, update, tr, onDone }: {
   m: Match; u: Unit; enemies: Unit[]; pos: string; update(fn: (m: Match) => void): void; tr(uid: number, t: string): string; onDone(o: Outcome): void;
 }) {
   const weapons = weaponsOf(u);
@@ -576,6 +637,11 @@ function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
     setTargets((t) => (w?.area ? (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]) : [id]));
   };
   const ready = !!w && targets.length > 0 && targets.every((id) => ranges[id]);
+  const winfo = (x: Weapon) => (x.special ? specialInfo(x.special) : primaryInfo(u, x.label));
+  const modsFor = (id: string) => {
+    const t = enemies.find((e) => e.id === id);
+    return w && t && ranges[id] ? attackMods(ctxFor(u, t, ranges[id], winfo(w), m.units)) : undefined;
+  };
   const fire = () => {
     if (!w) return;
     const lines: string[] = [];
@@ -585,15 +651,21 @@ function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
       const t = enemies.find((e) => e.id === id)!;
       if (w.effectOnly) { lines.push(`Aplique em ${t.name} o efeito da carta.`); return { id, normal: 0, crit: 0, used: false, conc: false }; }
       if (w.fixed && !w.dice) { lines.push(`${t.name} recebe ${w.fixed} de dano normal, sem defesa.`); return { id, normal: w.fixed, crit: 0, used: false, conc: false }; }
-      const d = aiDefenseRoll(effAgility(t), ranges[id], t.tokens, Math.random);
+      const mods = modsFor(id)!;
+      const d0 = aiDefenseRoll(Math.max(0, effAgility(t) + mods.defDice), ranges[id], t.tokens, Math.random);
+      const md = modifyDefense(d0.roll, mods, Math.random);
+      const eyes = t.tokens.concentrate ? md.faces.filter((f) => f === 'eye').length : 0;
+      const d = { roll: md.faces, dodges: md.faces.filter((f) => f === 'dodge').length + eyes + (t.tokens.dodge ? 1 : 0) + md.extra, notes: [...d0.notes, ...mods.notes] };
       const resist = !!w.element && t.element === w.element;
       defFaces.push(...d.roll);
       notes.push(...d.notes.map((n) => `${t.name}: ${n}`));
       if (resist) notes.push(`${t.name} resiste a ${w.element}: +1 esquiva.`);
-      const r = rolls[id] ?? { h: 0, c: 0 };
-      const res = resolveDamage(r.h, r.c, d.dodges + (resist ? 1 : 0), w.penetrates ? 0 : effArmor(t));
+      const r0 = rolls[id] ?? { h: 0, c: 0 };
+      const hc = applyCritToHit(r0.h, r0.c, mods);
+      const r = { h: hc.hits, c: hc.crits };
+      const res = resolveDamage(r.h, r.c, d.dodges + (resist ? 1 : 0), w.penetrates && !mods.noPenetrate ? 0 : effArmor(t));
       lines.push(res.normal + res.crit === 0 ? `${t.name} não sofre dano (${d.dodges + (resist ? 1 : 0)} esquiva(s)).` : `${t.name} sofre ${res.normal} dano normal${res.crit ? ` e ${res.crit} crítico(s): as cartas compradas aparecem abaixo` : ''}.${res.blocked ? ` A Armadura parou ${res.blocked}.` : ''}`);
-      return { id, normal: res.normal, crit: res.crit, used: !!t.tokens.dodge, conc: !!t.tokens.concentrate && d.roll.includes('eye') };
+      return { id, normal: res.normal, crit: res.crit, used: !!t.tokens.dodge, conc: !!t.tokens.concentrate && d.roll.includes('eye'), once: mods.usesOnce };
     });
     update((mm) => {
       mm.lastCards = [];
@@ -602,6 +674,7 @@ function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
         applyDamage(mm, x, r.normal, r.crit);
         if (r.used) x.tokens.dodge = false;
         if (r.conc) x.tokens.concentrate = false;
+        if (r.once) x.usedOnce = true;
         mm.log.push(`${u.name} usou ${w.label} em ${x.name}: ${r.normal} de dano e ${r.crit} crítico(s).`);
       }
       const me = mm.units.find((y) => y.id === u.id)!;
@@ -644,7 +717,8 @@ function PlayerAttack({ u, enemies, pos, update, tr, onDone }: {
                 <div className="ai-tiles ai-tiles-4">{DISTS.map((d) => <Tile key={d.d} on={ranges[id] === d.d} onClick={() => setRanges((r) => ({ ...r, [id]: d.d }))}><span className="ai-ruler">{'▮'.repeat(d.d)}</span>Alcance {d.d}</Tile>)}</div>
                 {!w.effectOnly && !(w.fixed && !w.dice) && (
                   <>
-                    <p>Role <strong>{w.dice} dado(s) de ataque</strong>{w.area ? ' só contra ela' : ''}, aplique as suas fichas e informe o resultado final.</p>
+                    <ModNotes mods={modsFor(id)} />
+                    <p>Role <strong>{Math.max(0, w.dice + (modsFor(id)?.atkDice ?? 0))} dado(s) de ataque</strong>{w.area ? ' só contra ela' : ''}, aplique as suas fichas, as re-rolagens e conversões listadas acima e informe o resultado final.</p>
                     <div className="ai-steps">
                       <Stepper label="Acertos" value={rolls[id]?.h ?? 0} set={(n) => setRolls((r) => ({ ...r, [id]: { h: n, c: r[id]?.c ?? 0 } }))} icon="hit" />
                       <Stepper label="Críticos" value={rolls[id]?.c ?? 0} set={(n) => setRolls((r) => ({ ...r, [id]: { h: r[id]?.h ?? 0, c: n } }))} icon="critical" />
@@ -710,9 +784,12 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
         let usedT = false, usedC = false;
         const rolls: Roll[] = plan.targets.map((t, i) => {
           if (!plan.dice) return { targetId: t.id, first: [], atk: [], notes: [] };
-          const r = aiAttackRoll(plan.dice, i === 0 ? tokens : {}, Math.random);
+          const real = m.units.find((y) => y.id === t.id)!;
+          const winfo = plan.special ? specialInfo(plan.special) : primaryInfo(u, plan.label);
+          const mods = attackMods(ctxFor(u, real, (ans[t.id]?.range || plan.range) as Dist, winfo, m.units));
+          const r = aiAttackRoll(Math.max(0, plan.dice + mods.atkDice), i === 0 ? tokens : {}, Math.random);
           if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
-          return { targetId: t.id, first: r.first, atk: r.final, notes: r.notes };
+          return { targetId: t.id, first: r.first, atk: modifyAttack(r.final, mods, Math.random), notes: r.notes, mods };
         });
         update((mm) => {
           const x = mm.units.find((y) => y.id === u.id)!;
@@ -776,8 +853,9 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
         const lines: string[] = [];
         const results = rolls.map((r) => {
           const t = m.units.find((y) => y.id === r.targetId)!;
-          const h = r.atk.filter((f) => f === 'hit').length, c = r.atk.filter((f) => f === 'crit').length;
-          const res = resolveDamage(h, c, dodges[r.targetId] ?? 0, plan.penetrates ? 0 : effArmor(t));
+          const hc = applyCritToHit(r.atk.filter((f) => f === 'hit').length, r.atk.filter((f) => f === 'crit').length, r.mods ?? attackMods(ctxFor(u, t, 1, primaryInfo(u, ''), m.units)));
+          const h = hc.hits, c = hc.crits;
+          const res = resolveDamage(h, c, dodges[r.targetId] ?? 0, plan.penetrates && !r.mods?.noPenetrate ? 0 : effArmor(t));
           lines.push(res.normal + res.crit === 0 ? `${t.name} não sofre dano.` : `${t.name} sofre ${res.normal} dano normal${res.crit ? ` e ${res.crit} crítico(s): as cartas compradas aparecem abaixo` : ''}.${res.blocked ? ` A Armadura parou ${res.blocked}.` : ''}`);
           return { id: t.id, name: t.name, res };
         });
@@ -810,7 +888,8 @@ function CombatStep({ m, update }: { m: Match; update(fn: (m: Match) => void): v
                 {r.notes.length > 0 && <><p className="muted">Primeira rolagem</p><Dice faces={r.first} kind="atk" /></>}
                 <Dice faces={r.atk} kind="atk" />
                 {r.notes.map((n) => <p key={n} className="muted">{n}</p>)}
-                <p><strong>{h} acerto(s) e {c} crítico(s).</strong> Role {effAgility(t) + (range === 4 ? 1 : 0)} dado(s) de defesa{resist ? ' e some 1 esquiva pela resistência à energia' : ''}, aplique as suas fichas e informe as esquivas.</p>
+                <ModNotes mods={r.mods} />
+                <p><strong>{h} acerto(s) e {c} crítico(s).</strong> Role {Math.max(0, effAgility(t) + (range === 4 ? 1 : 0) + (r.mods?.defDice ?? 0))} dado(s) de defesa{resist ? ' e some 1 esquiva pela resistência à energia' : ''}, aplique as suas fichas e informe as esquivas.</p>
                 <Stepper label="Esquivas" value={dodges[r.targetId] ?? 0} set={(n) => setDodges((d) => ({ ...d, [r.targetId]: n }))} icon="dodge" />
               </div>
             );
@@ -858,6 +937,7 @@ function EndStep({ m, update }: { m: Match; update(fn: (m: Match) => void): void
       if (u.alive && u.dmg + u.crit >= u.health) { u.alive = false; mm.log.push(`${u.name} foi derrotada.`); }
       u.tokens = { exhausted: u.tokens.exhausted };
       tickSpecials(u);
+      u.lastSpeed = 0;
       if (u.alive) mm.log.push(...endPhaseCards(u));
     }
     const me = mm.units.some((u) => u.side === 'me' && u.alive);
