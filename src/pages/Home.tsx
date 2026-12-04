@@ -8,17 +8,7 @@ import { DamageCardView } from '../ui/DamageCard';
 import { TiltCard } from '../ui/TiltCard';
 import { DiceRoll } from '../ui/DiceRoll';
 import { useScrollFx } from '../home/useScrollFx';
-
-const TOOLS: [string, string, string, string][] = [
-  ['/construtor', 'Construtor de legião', 'Passos guiados, filtros por chips, o motivo de cada carta que não cabe e um analisador que mede pontos, sinergia, resistência e poder de fogo e sugere como jogar.', 'M4 6h16M4 12h16M4 18h10'],
-  ['/gerador', 'Gerador de legião', 'Responda estilo de jogo, foco, sinergia, cenário e a história da legião. O gerador monta uma lista válida dentro do limite de pontos.', 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2'],
-  ['/jogar', 'Jogar contra a IA', 'Partida numa mesa virtual em escala: a IA planeja manobras, usa ataques especiais e mostra as cartas em jogo. Você escolhe a arma de cada ataque.', 'M7 4h10l3 6-8 10-8-10Zm-3 6h16M9 4l3 16 3-16'],
-  ['/aventuras', 'Aventuras e campanhas', 'As campanhas do livro contadas em português, aventuras novas do portal, legiões sugeridas para cada lado e terrenos em PDF para imprimir.', 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16'],
-  ['/dano', 'Cartas de dano', 'O baralho de dano com as 33 cartas da caixa. Compre ao acaso no dano crítico e acompanhe as ampulhetas e os efeitos contínuos de cada criatura.', 'M6 3h9l3 3v15H6Zm3 7 6 6m0-6-6 6'],
-  ['/colecoes', 'Coleções', 'Cada caixa e expansão com capa, miniaturas e cartas. Marque o que você já tem e imprima a lista para organizar a coleção física.', 'M4 7h16v13H4Zm2-3h12M8 11h8M8 15h5'],
-  ['/leitor', 'Leitor de cartas', 'Fotografe uma carta e o portal encontra a criatura ou o upgrade no catálogo, com o texto em português.', 'M4 8h3l2-3h6l2 3h3v11H4Zm8 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
-  ['/legioes', 'Legiões salvas', 'Suas listas ficam no navegador. Exporte para um arquivo de texto, importe de volta, compartilhe por link ou imprima a folha do torneio.', 'M5 4h14v16l-7-4-7 4Z'],
-];
+import { PortalTour } from '../home/PortalTour';
 
 /* Regiões da carta de Vuthala, em porcentagem da imagem, na ordem da legenda. */
 const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = [
@@ -91,13 +81,6 @@ export function Home() {
     nav.style.setProperty('--iw', `${a.offsetWidth / 100}`);
     nav.style.setProperty('--io', '1');
   };
-  const spot = (e: React.PointerEvent<HTMLElement>) => {
-    const a = (e.target as HTMLElement).closest('a');
-    if (!a) return;
-    const r = a.getBoundingClientRect();
-    a.style.setProperty('--x', `${e.clientX - r.left}px`);
-    a.style.setProperty('--y', `${e.clientY - r.top}px`);
-  };
 
   return (
     <div className="home" ref={root}>
@@ -135,23 +118,7 @@ export function Home() {
         </div>
       </section>
 
-      <section id="portal" className="h-portal" aria-labelledby="portal-title">
-        <div className="h-portal-head h-reveal">
-          <h2 id="portal-title">O que você encontra no portal</h2>
-          <p>Tudo roda no navegador, de graça e sem cadastro. As legiões e as partidas ficam salvas no seu aparelho.</p>
-        </div>
-        <ul className="h-tools h-reveal" onPointerMove={spot}>
-          {TOOLS.map(([to, title, desc, d]) => (
-            <li key={to}>
-              <Link to={to}>
-                <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-                <strong>{title}</strong>
-                <span>{desc}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <PortalTour />
 
       <section className="h-adv h-rise" aria-labelledby="adv-title">
         <div className="h-adv-head h-reveal">
