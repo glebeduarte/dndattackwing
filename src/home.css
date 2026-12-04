@@ -332,6 +332,13 @@
 .h-wave-names { color: var(--h-muted-dark); font-size: 14px; line-height: 1.4; }
 .h-waves-note { color: var(--h-muted-dark); font-size: 15px; padding: 0 var(--h-pad); }
 .h-minis { position: relative; height: 112px; margin-bottom: 8px; }
+.h-wave-card { margin: 0 0 8px; height: 112px; display: flex; justify-content: center; align-items: flex-end; }
+.h-wave-card img {
+  width: 80px; height: 112px; border-radius: 6px; object-fit: cover; display: block;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 8px 18px rgba(0, 0, 0, .4);
+  transform: translateY(10px) rotate(-3deg); transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+.h-wave-list li.is-up .h-wave-card img, .h-timeline:not(.is-pinned) .h-wave-card img, .h-wave-list li:focus-visible .h-wave-card img { transform: translateY(0) rotate(0) scale(1.08); }
 .h-mini {
   position: absolute; left: 50%; bottom: 0; width: 64px; height: 90px; margin-left: -32px; box-sizing: border-box;
   border-radius: 7px; padding: 6px; display: flex; flex-direction: column; justify-content: space-between;

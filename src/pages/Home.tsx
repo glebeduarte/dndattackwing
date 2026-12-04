@@ -33,6 +33,20 @@ const SLOTS: [string, string, string][] = [
   ['monster', 'Monstro', 'instintos e habilidades de feras e gigantes'],
 ];
 
+// Carta oficial de um personagem que representa cada onda (imagens em public/home/waves).
+const WAVE_CARDS: Record<string, { file: string; name: string }> = {
+  'Wave 1': { file: 'wave-1', name: 'Claugiyliamatar' },
+  'Wave 2': { file: 'wave-2', name: 'Umberlis' },
+  'Wave 3': { file: 'wave-3', name: 'Vakka' },
+  'Wave 4': { file: 'wave-4', name: 'Pacatus' },
+  'Wave 5': { file: 'wave-5', name: 'Maurghoros' },
+  'Wave 6': { file: 'wave-6', name: 'Nidhogrym' },
+  'Wave 7': { file: 'wave-7', name: 'Ulharos' },
+  'Wave 8': { file: 'wave-8', name: 'Zeno' },
+  'Wave 9': { file: 'wave-9', name: 'Vuthala' },
+  'Wave 10': { file: 'wave-10', name: 'Barsh' },
+};
+
 export function Home() {
   // A capa não carrega o catálogo: só confere se há uma legião em andamento.
   const hasLegion = useMemo(() => {
@@ -249,11 +263,17 @@ export function Home() {
           <ol className="h-wave-list">
             {stats.waves.map((e) => (
               <li key={e.wave} tabIndex={0}>
-                <div className="h-minis" aria-hidden>
-                  {e.minis.map((m) => (
-                    <span key={m.name} className="h-mini" data-align={m.alignment}><b>{m.cost}</b><em>{m.name}</em></span>
-                  ))}
-                </div>
+                {WAVE_CARDS[e.wave] ? (
+                  <figure className="h-wave-card">
+                    <img src={`/home/waves/${WAVE_CARDS[e.wave].file}.webp`} alt={`Carta de ${WAVE_CARDS[e.wave].name}`} width={200} height={280} loading="lazy" decoding="async" />
+                  </figure>
+                ) : (
+                  <div className="h-minis" aria-hidden>
+                    {e.minis.map((m) => (
+                      <span key={m.name} className="h-mini" data-align={m.alignment}><b>{m.cost}</b><em>{m.name}</em></span>
+                    ))}
+                  </div>
+                )}
                 <span className="h-wave-name">{e.wave === 'Starter' ? 'Kit inicial' : e.wave.replace('Wave', 'Onda')}</span>
                 <span className="h-wave-count"><strong>{e.creatures}</strong> criaturas{e.upgrades ? ` · ${e.upgrades} upgrades` : ''}</span>
                 <span className="h-wave-names">{e.names.join(', ')}{e.more ? '…' : ''}</span>
