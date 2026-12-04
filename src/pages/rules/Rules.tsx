@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { PageHead } from '../../ui/PageHead';
 import { Link } from 'react-router-dom';
 import { catalog } from '../../store';
 import { CreatureCard, UpgradeCard } from '../../ui/Cards';
@@ -74,16 +75,12 @@ export function RulesPage() {
   return (
     <Shell>
       <div className="rg">
-        <header className="rg-hero">
-          <img src="/home/keyart.webp" alt="" aria-hidden />
-          <div className="rg-hero-copy">
-            <h1>Regras do jogo</h1>
-            <p>Um guia completo de D&D Attack Wing, escrito para quem vai jogar a primeira partida e para quem quer tirar uma dúvida no meio dela. Tudo o que está no livro de regras, explicado com exemplos e diagramas.</p>
-            <p className="rg-hero-links">
-              <a href={MANUAL} target="_blank" rel="noopener">Livro de regras original (PDF)</a> · <Link to="/aventuras">Aventuras</Link> · <Link to="/construtor">Montar uma legião</Link>
-            </p>
-          </div>
-        </header>
+        <PageHead group="Consultar" title="Regras do jogo" actions={<>
+          <a className="btn btn-secondary" href={MANUAL} target="_blank" rel="noopener">Livro de regras (PDF)</a>
+          <Link className="btn btn-primary" to="/construtor">Montar uma legião</Link>
+        </>}>
+          Um guia completo de D&D Attack Wing, para quem vai jogar a primeira partida e para quem quer tirar uma dúvida no meio dela, com exemplos e diagramas.
+        </PageHead>
 
         <div className="rg-layout">
           <nav className="rg-toc" aria-label="Seções">

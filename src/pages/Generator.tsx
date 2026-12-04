@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PageHead } from '../ui/PageHead';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ENUM_ELEMENTS, encodeLegion } from '../engine/engine';
 import { generateLegions, storyTerms, type AlignmentPick, type Context, type Focus, type GeneratedLegion, type Play, type Style, type Synergy } from '../engine/generator';
@@ -121,13 +122,9 @@ export function Generator() {
   return (
     <Shell>
       <div className="gen">
-        <header className="gen-hero">
-          <img src="/home/keyart.webp" alt="" aria-hidden />
-          <div className="gen-hero-copy">
-            <h1>Gerador de legião</h1>
-            <p>Escolha os pontos e o estilo de jogo. O gerador monta legiões completas dentro das regras de Construção de Legiões do livro de regras, com custos, slots, nomes únicos e artefatos conferidos carta a carta.</p>
-          </div>
-        </header>
+        <PageHead group="Montar" title="Gerador de legião">
+          Escolha os pontos, o estilo de jogo e a história. O gerador monta legiões completas dentro das regras de Construção de Legiões, com custos, slots, nomes únicos e artefatos conferidos carta a carta.
+        </PageHead>
 
         <form
           className="gen-form"

@@ -1196,7 +1196,7 @@ a.trail-card:hover { transform: translateY(-3px); border-color: var(--seal); }
 .adv-hero.has-cover::after { background: linear-gradient(90deg, rgba(10, 8, 7, .94) 0%, rgba(10, 8, 7, .88) 38%, rgba(10, 8, 7, .25) 70%, rgba(10, 8, 7, 0) 100%); }
 
 /* ---------- jogar contra a IA ---------- */
-.ai-page { margin: 0 var(--pad); display: flex; flex-direction: column; gap: 20px; padding-bottom: 40px; }
+.ai-page { margin: 0 var(--pad); display: flex; flex-direction: column; gap: 20px; padding: 24px 0 40px; }
 .ai-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-top: 24px; }
 .ai-head h1 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 8px; }
 .ai-head p { font-size: 15px; line-height: 23px; max-width: 46em; color: var(--muted); }
@@ -1747,4 +1747,18 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
   .col-jump a { flex: none; background: #ece7e0; border-radius: 999px; }
   .col-jump a small { display: none; }
   .col-groups .col-group { scroll-margin-top: 64px; }
+}
+
+/* ---------- cabeçalho padrão nas páginas com conteúdo próprio ---------- */
+.builder > .ph { margin-bottom: 14px; }
+.ph .legion-title { display: block; }
+.ph .legion-title input { font: inherit; letter-spacing: inherit; width: 100%; }
+.gen > .ph, .rg > .ph { padding: 0 var(--pad); margin-top: 24px; }
+.rg > .ph { margin-bottom: 8px; }
+@media (max-width: 900px) {
+  .builder .ph-desc { display: none; }
+  .builder .ph-side { width: 100%; }
+  .builder .ph-actions { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
+  .builder .ph-actions > .btn-primary { flex: 1; }
+  .builder .ph-actions .file-menu-pop { right: 0; left: auto; }
 }

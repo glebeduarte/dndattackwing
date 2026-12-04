@@ -129,27 +129,24 @@ export function CardPage({ kind }: { kind: 'creature' | 'upgrade' }) {
   return (
     <Shell>
       <div className="page card-page">
-        <nav className="crumbs" aria-label="Trilha">
-          <Link to="/construtor">Construtor</Link> <span aria-hidden>/</span> <span>{kind === 'creature' ? 'Criaturas' : 'Upgrades'}</span>
-        </nav>
         {!name ? (
           <>
-            <h1 className="page-title">Carta não encontrada</h1>
-            <p>Nenhuma carta com o número {id}. <Link to="/construtor">Voltar ao construtor</Link></p>
+            <PageHead group="Consultar" title="Carta não encontrada" actions={<Link className="btn btn-secondary" to="/construtor">Voltar ao construtor</Link>}>
+              Nenhuma carta com o número {id}.
+            </PageHead>
           </>
         ) : (
           <>
-            <div className="title-row">
-              <h1 className="page-title">{name}</h1>
-              <div className="title-actions">
-                {c && (
-                  <button className="btn btn-primary" onClick={() => mutate((l) => l.addCreature(c), `${c.name} entrou na legião.`)}>
-                    Adicionar à legião
-                  </button>
-                )}
-                <Link className="btn btn-secondary" to="/construtor">Voltar ao construtor</Link>
-              </div>
-            </div>
+            <PageHead group="Consultar" title={name} stats={[[(c ?? u)!.cost, 'pontos']]} actions={<>
+              <Link className="btn btn-secondary" to="/construtor">Voltar ao construtor</Link>
+              {c && (
+                <button className="btn btn-primary" onClick={() => mutate((l) => l.addCreature(c), `${c.name} entrou na legião.`)}>
+                  Adicionar à legião
+                </button>
+              )}
+            </>}>
+              {c ? `Criatura · ${c.classtype} · nível ${c.level}` : u ? `Upgrade · ${u.classtype}` : ''}
+            </PageHead>
             <div className="card-page-body">
               <div className="cp-card">
                 {c && <CreatureCard data={c} full />}

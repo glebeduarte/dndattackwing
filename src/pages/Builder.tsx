@@ -1,4 +1,5 @@
 import { AnalyzerDialog } from '../ui/Analyzer';
+import { PageHead } from '../ui/PageHead';
 import { download, legionText, parseLegionText, pickFile } from '../legionFile';
 import { loadLegionFromCode } from '../engine/engine';
 import { useEffect, useState } from 'react';
@@ -95,14 +96,7 @@ export function Builder() {
       }
     >
       <div className="builder" data-pane={pane}>
-        <div className="title-row">
-          <div className="title-block">
-            <h1 className="legion-title">
-              <input aria-label="Nome da legião" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} />
-            </h1>
-            <p className="title-sub">{totalLine}</p>
-          </div>
-          <div className="title-actions">
+        <PageHead group="Montar" title={<span className="legion-title"><input aria-label="Nome da legião" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} /></span>} actions={<>
             <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
             <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>Analisar</button>
             <details className="file-menu">
@@ -125,8 +119,9 @@ export function Builder() {
               </div>
             </details>
             <button className="btn btn-primary" onClick={saveCurrent}>Salvar legião</button>
-          </div>
-        </div>
+        </>}>
+          {totalLine}
+        </PageHead>
 
         <div className="b-strip">
           <Steps onGo={(t) => { changeTab(t); setPane('catalog'); }} />

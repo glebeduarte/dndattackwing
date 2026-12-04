@@ -45,7 +45,7 @@ export function DamagePage() {
   return (
     <Shell>
       <div className="dmg-page">
-        <PageHead group="Jogar" title="Cartas de dano" stats={[[s.deck.length, `de ${deckSize()} no baralho`], [s.active.length, 'em jogo']]}>
+        <PageHead group="Jogar" title="Cartas de dano" stats={[[s.deck.length, `no baralho (de ${deckSize()})`], [s.active.length, 'em jogo']]}>
           Compre uma carta quando um ataque causar dano crítico. Cada compra sai sem reposição, como na mesa, e o baralho é embaralhado de novo quando acaba.
         </PageHead>
 

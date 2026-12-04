@@ -30,6 +30,7 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
   const nav = useNavigate();
   const { mutate } = useStore();
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -47,6 +48,7 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
   const add = (h: Hit) => {
     const d = catalog.creatureByUid.get(h.uid);
     if (d) mutate((l) => l.addCreature(d), `${d.name} entrou na legião.`);
+    input.current?.focus(); // volta ao campo: Enter continua abrindo a carta
   };
 
   return (
@@ -54,7 +56,7 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
       <div className="search-box">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
         <input
-          autoFocus value={q} placeholder={`Buscar entre ${INDEX.length} cartas`} aria-label="Buscar cartas"
+          ref={input} autoFocus value={q} placeholder={`Buscar entre ${INDEX.length} cartas`} aria-label="Buscar cartas"
           onChange={(e) => { setQ(e.target.value); setSel(0); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); }
