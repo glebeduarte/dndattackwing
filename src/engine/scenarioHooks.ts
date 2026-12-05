@@ -47,7 +47,7 @@ export interface ScState {
 
 export interface ScAction { id: string; label: string; desc: string }
 
-export type OffResult = 'defeat' | 'bounce' | 'escape' | 'reappear';
+export type OffResult = 'defeat' | 'bounce' | 'recoil' | 'escape' | 'reappear';
 
 export interface AttackScMods { atk?: number; def?: number; notes?: string[]; armor?: number; ignoreFv?: boolean; critsFaceDown?: boolean; /** Olhos da defesa que viram esquiva (Sombra no escuro). */ eyeToDodge?: number }
 

@@ -162,6 +162,9 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
       else if (how === 'bounce') {
         g.poses[u.id] = bounceBack(r.pose, sizeOf(u)); u.noActionRound = true; u.defMinus = 2;
         line += ', bateu na parede e voltou para dentro: sem ação e 2 dados de defesa a menos nesta rodada';
+      } else if (how === 'recoil') {
+        g.poses[u.id] = bounceBack(r.pose, sizeOf(u));
+        if (u.air && u.flyer) { u.air = false; line += ', bateu na parede da caverna, voltou para dentro e pousou'; } else line += ', bateu na parede da caverna e voltou para dentro';
       } else line += ', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão';
     }
     if (u.alive && h?.afterMove) for (const n of h.afterMove(g, u, path, rng)) line += `; ${n}`;

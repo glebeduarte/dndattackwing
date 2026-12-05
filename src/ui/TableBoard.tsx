@@ -45,11 +45,11 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
 
 const TOKEN_STYLE: Record<string, { fill: string; stroke: string }> = {
   tesouro: { fill: '#e7c15a', stroke: '#8a6a12' }, geiser: { fill: '#c9c2b6', stroke: '#6c645a' }, arvore: { fill: '#5d8a4e', stroke: '#2f5426' },
-  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, fogueira: { fill: '#f08a24', stroke: '#9a3d0c' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
+  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, fogueira: { fill: '#f08a24', stroke: '#9a3d0c' }, coluna: { fill: '#7d7468', stroke: '#3d362f' }, corpo: { fill: '#e9dcc4', stroke: '#6b5a3c' }, agulha: { fill: '#8f9aa6', stroke: '#3d4652' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
 };
 const ZONE_COLOR = { ai: '#8c2b22', me: '#2f6b3a' } as const;
 const RECT_TONE: Record<string, { fill: string; stroke: string; op: number }> = {
-  fort: { fill: '#b7ab97', stroke: '#5d554c', op: 0.35 }, chasm: { fill: '#1d1815', stroke: '#1d1815', op: 0.55 }, light: { fill: '#f2c14e', stroke: '#c98a12', op: 0.13 }, exit: { fill: '#3f8a4a', stroke: '#2f6b3a', op: 0.12 }, line: { fill: '#1d1815', stroke: '#1d1815', op: 0.5 },
+  fort: { fill: '#b7ab97', stroke: '#5d554c', op: 0.35 }, chasm: { fill: '#1d1815', stroke: '#1d1815', op: 0.55 }, eye: { fill: '#5b7fc4', stroke: '#3a56b0', op: 0.07 }, light: { fill: '#f2c14e', stroke: '#c98a12', op: 0.13 }, exit: { fill: '#3f8a4a', stroke: '#2f6b3a', op: 0.12 }, line: { fill: '#1d1815', stroke: '#1d1815', op: 0.5 },
 };
 const EDGE_TONE: Record<string, string> = { wall: '#b4467a', cliff: '#3f8a4a', exit: '#2f6b3a' };
 
@@ -86,6 +86,7 @@ function Scene({ sc, under }: { sc: ScState; under: boolean }) {
         ))}
         {sc.rects.map((r, i) => {
           const t = RECT_TONE[r.tone] ?? RECT_TONE.exit;
+          if (r.tone === 'eye') return <circle key={`r${i}`} cx={r.x + r.w / 2} cy={r.y + r.h / 2} r={r.w / 2} fill={t.fill} fillOpacity={t.op} stroke={t.stroke} strokeDasharray="10 6" />;
           return (
             <g key={`r${i}`}>
               <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={t.fill} opacity={t.op} stroke={t.stroke} strokeDasharray={r.tone === 'line' ? '10 8' : undefined} />

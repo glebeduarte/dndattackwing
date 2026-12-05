@@ -1337,6 +1337,225 @@ def({
   },
 });
 
+/* =====================================================================
+   5.1 Um erro fatal
+   ===================================================================== */
+
+const isBlackthorn = (u: Unit) => u.uid === 1901;
+
+def({
+  slug: 'um-erro-fatal',
+  teams: [
+    { id: 'busca', name: 'Grupo de busca', sides: ['busca'], pitch: 'Ache o corpo na caverna escura e saia com ele pela borda sul, ou derrube a serpe.' },
+    { id: 'blackthorn', name: 'Blackthorn', sides: ['blackthorn'], pitch: 'A serpe conhece a caverna e atravessa as colunas. Elimine o Grupo de busca.' },
+  ],
+  sides: [
+    { id: 'blackthorn', name: 'Blackthorn', points: 50, fixed: [1901], zone: [0, 0, 90, 10] },
+    { id: 'busca', name: 'Grupo de busca', points: 60, pool: (c) => c.uid !== 1901, zone: [0, 78, 90, 12] },
+  ],
+  notes: [
+    'As 10 colunas e o corpo ficam onde o mapa do livreto sugere; Blackthorn não escolhe outra distribuição.',
+    'Na caverna escura, criaturas com Sombra convertem 1 olho em esquiva ao se defender.',
+    'Blackthorn ignora as colunas no movimento, mas não gira a base ao terminar sobre uma delas.',
+  ],
+  setup(g) {
+    const cols: [number, number][] = [[30, 6], [68, 12], [8, 25], [36, 29], [77, 31], [20, 42], [60, 41], [11, 70], [45, 71], [81, 71]];
+    g.sc!.tokens = [
+      ...cols.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 20, kind: 'coluna', up: true, level: 'both' as const, label: 'Coluna' })),
+      { id: 50, x: 200, y: 180, r: 14, kind: 'corpo', up: true, label: 'Corpo' },
+    ];
+    g.sc!.edges = [{ edge: 'N', label: 'Parede da caverna', tone: 'wall' }, { edge: 'E', label: 'Parede da caverna', tone: 'wall' }, { edge: 'W', label: 'Parede da caverna', tone: 'wall' }, { edge: 'S', label: 'Saída', tone: 'exit' }];
+    for (const u of g.units) if (u.uid === 801 || u.uid === 802) u.sc = { ...u.sc, incorporeal: true };
+    settle(g);
+  },
+  hooks: {
+    offBoard(g, u, p) {
+      if (exitEdge(p) !== 'S') return u.sc?.incorporeal ? 'defeat' : 'recoil';
+      if (u.carry?.length) { g.sc!.flags.out = true; return 'escape'; }
+      return 'defeat';
+    },
+    afterMove(g, u, path, rng) {
+      return isBlackthorn(u) ? [] : crossedTokens(g, u, path, (t) => t.kind !== 'coluna').map((t) => hitObstacle(g, u, t, false, rng, 'uma coluna'));
+    },
+    mods(g, att, d, o) {
+      return { ...throughMods(g, att, d, o, 'coluna(s)', (t) => t.kind !== 'coluna'), ...(isShadow(d) ? { eyeToDodge: 1 } : {}) };
+    },
+    actions(g, u) {
+      const b = live(g).find((t) => t.kind === 'corpo');
+      if (sideOf(u) !== 'busca' || !b || toTok(g, u, b) > RANGE_BAND) return [];
+      return [{ id: 'corpo', label: 'Pegar o corpo', desc: 'Põe a ficha de corpo na carta da criatura. Saindo pela borda sul com ela, o Grupo de busca vence.' }];
+    },
+    doAction(g, u) { live(g).find((t) => t.kind === 'corpo')!.gone = true; u.carry = [1]; return 'pegou o corpo'; },
+    aiAction(g, u) { return this.actions!(g, u).length ? this.doAction!(g, u, 'corpo', Math.random) : null; },
+    endPhase(g) {
+      const c = g.units.find((u) => dead(u) && u.carry?.length);
+      if (!c) return [];
+      c.carry = [];
+      const t = g.sc!.tokens.find((x) => x.kind === 'corpo')!;
+      Object.assign(t, { gone: false, x: g.poses[c.id].x, y: g.poses[c.id].y });
+      return [`${c.name} caiu e o corpo ficou no chão onde ela estava.`];
+    },
+    check(g) {
+      if (g.sc!.flags.out) return result(g, 'busca', '1', 'O Grupo de busca saiu da caverna com o corpo.');
+      if (dead(firstOf(g, 'blackthorn'))) return result(g, 'busca', '1', 'O Grupo de busca derrotou Blackthorn.');
+      if (unitsOfSide(g, 'busca').every((u) => dead(u))) return result(g, 'blackthorn', '2', 'Blackthorn eliminou o Grupo de busca.');
+      return null;
+    },
+    plan(g, u): PlanHints {
+      if (sideOf(u) !== 'busca') return {};
+      const s = sizeOf(u), p = g.poses[u.id];
+      if (u.carry?.length) return { offOk: true, score: (q, _m, off) => (off ? (exitEdge(q) === 'S' ? 3000 : -50) : near(q, s, { x: p.x, y: BOARD + 60 }, 3)) };
+      const b = live(g).find((t) => t.kind === 'corpo');
+      const carrierAlive = g.units.some((x) => x.alive && x.carry?.length && sideOf(x) === 'busca');
+      if (b && !carrierAlive) return { offOk: true, score: (q, _m, off) => (off ? (exitEdge(q) === 'S' ? -2000 : -40) : near(q, s, b, 2.5)) };
+      return { offOk: true, score: (_q, _m, off) => (off ? -1000 : 0) };
+    },
+  },
+});
+
+/* =====================================================================
+   5.2 Reconquista
+   ===================================================================== */
+
+const cageOf = (g: Game) => g.units.find((u) => u.obj === 'cage');
+
+def({
+  slug: 'reconquista',
+  teams: [
+    { id: 'resgate', name: 'Resgate', sides: ['resgate'], pitch: 'Abra a jaula no corpo a corpo, solte os três elfos e elimine a comitiva da rainha harpia.' },
+    { id: 'sycorax', name: 'Sycorax e a comitiva', sides: ['sycorax'], pitch: 'Elimine o Resgate com os três prisioneiros ainda vivos na jaula.' },
+  ],
+  sides: [
+    { id: 'sycorax', name: 'Sycorax e a comitiva', points: 120, fixed: [2001], pool: (c) => c.uid !== 2001 && c.alignment !== 'Good' && c.cost <= 36, zone: [0, 78, 90, 12] },
+    { id: 'resgate', name: 'Resgate', points: 120, pool: (c) => c.alignment !== 'Evil', zone: [0, 0, 90, 10] },
+  ],
+  notes: [
+    'A jaula é uma peça de 6 cm com os 3 elfos; o contador mostra quantos estão vivos lá dentro.',
+    'Se a jaula cair por um ataque à distância ou de área, os elfos que estavam nela morrem. Um ataque de área que acerte a jaula mata 1 elfo.',
+    'Os reforços élficos para uma tropa de elfos ainda não entram, e o Resgate usa sempre 120 pontos.',
+  ],
+  setup(g) {
+    const team = g.sc!.me === 'sycorax' ? 'me' : 'ai';
+    const c = objUnit(`${team}c0`, team, 'Jaula', { obj: 'cage', fv: 1, armor: 1, health: 3, noCrit: true, sizeMm: 60 });
+    c.sc = { side: 'sycorax' };
+    g.units.push(c);
+    g.poses[c.id] = { x: 450, y: 580, a: 0 };
+    g.sc!.count.elves = 3;
+    settle(g);
+  },
+  hooks: {
+    targetable: (_g, att, d) => d.obj !== 'cage' || sideOf(att) === 'resgate',
+    mods(g, att, d, o) {
+      const c = cageOf(g);
+      if (!c || !c.alive || d.id === c.id || o.kind !== 'Ranged' || o.area || !g.sc!.count.elves) return {};
+      if (segPt(g.poses[att.id], g.poses[d.id], g.poses[c.id]) > 30) return {};
+      if (aiAttackRoll(1, {}, Math.random).final.some((f) => f === 'hit' || f === 'crit')) {
+        g.sc!.count.elves -= 1; g.sc!.flags.elfLost = true;
+        return { def: 1, notes: ['O tiro passa pela jaula e atinge um dos elfos presos, que morre.', 'O alvo ainda rola +1 dado de defesa pelo obstáculo.'] };
+      }
+      return { def: 1, notes: ['O tiro passa pela jaula sem acertar os elfos: +1 dado de defesa.'] };
+    },
+    afterHit(g, att, d, _n, _c, o) {
+      if (d.obj !== 'cage') return [];
+      const out: string[] = [];
+      if (o.area && g.sc!.count.elves) { g.sc!.count.elves -= 1; g.sc!.flags.elfLost = true; out.push('O ataque de área atinge os elfos sem proteção: um deles morre.'); }
+      if (left(d) <= 0 && d.alive) {
+        d.alive = false;
+        if (o.kind === 'Melee' && g.sc!.count.elves) { att.carry = Array(g.sc!.count.elves).fill(1); g.sc!.flags.freed = g.sc!.count.elves === 3; out.push(`${att.name} abriu a jaula e soltou ${g.sc!.count.elves} elfo(s).`); }
+        else if (g.sc!.count.elves) { out.push('A jaula foi destruída à distância e os elfos dentro dela morreram.'); g.sc!.count.elves = 0; g.sc!.flags.elfLost = true; }
+      }
+      return out;
+    },
+    check(g, final) {
+      const syc = unitsOfSide(g, 'sycorax').filter((u) => !u.obj), res = unitsOfSide(g, 'resgate');
+      const sDown = syc.every((u) => dead(u)), rDown = res.every((u) => dead(u));
+      if (!sDown && !rDown && !final) return null;
+      if (sDown && rDown) return { win: 'draw', text: 'Os dois lados foram eliminados ao mesmo tempo. Joguem de novo.' };
+      if (sDown) return result(g, 'resgate', '3', g.sc!.flags.freed ? 'O Resgate eliminou a comitiva depois de tirar os três elfos da jaula. Vitória total.' : 'O Resgate eliminou a comitiva, mas sem tirar os três elfos da jaula. Vitória parcial.');
+      if (rDown) return (g.sc!.count.elves === 3 && cageOf(g)?.alive)
+        ? result(g, 'sycorax', '2', 'O Resgate caiu e os três prisioneiros seguem vivos na jaula. Vitória total de Sycorax.')
+        : result(g, 'sycorax', '1', 'O Resgate caiu, mas algum elfo foi solto ou morreu. Vitória parcial de Sycorax.');
+      return null;
+    },
+    plan(g, u): PlanHints {
+      const c = cageOf(g);
+      if (sideOf(u) !== 'resgate' || !c?.alive || !u.attacks.some((a) => a.type === 'Melee') || flying(u)) return {};
+      const s = sizeOf(u);
+      return { score: (q) => near(q, s, g.poses[c.id], 1.2) };
+    },
+  },
+});
+
+/* =====================================================================
+   5.3 Uma agulha no olho
+   ===================================================================== */
+
+const NEEDLE = { x: 450, y: 450, r: 75 };
+const EYE_R = NEEDLE.r + RANGE_BAND * 4;
+const inEye = (p: Pose, s: number) => corners(p, s).every((q) => Math.hypot(q.x - NEEDLE.x, q.y - NEEDLE.y) <= EYE_R);
+
+function sweep(g: Game, u: Unit, rng: Rng): string[] {
+  const out: string[] = [];
+  const roll = aiAttackRoll(5, {}, rng).final;
+  const hits = roll.filter((f) => f === 'hit').length, crits = roll.filter((f) => f === 'crit').length;
+  const res = resolveDamage(hits, crits, 0, effArmor(u));
+  applyDamage(g, u, res.normal, res.crit, [], rng);
+  u.noActionRound = true; u.sc = { ...u.sc, atkRound: g.round };
+  out.push(`a tempestade a pegou fora do olho: 5 dados de destroços, ${res.normal} de dano${res.crit ? ` e ${res.crit} crítico(s)` : ''}; sem ação e sem ataque nesta rodada`);
+  const pts = hits + crits * 2;
+  if (pts && left(u) > 0) {
+    const p = g.poses[u.id];
+    const R = Math.max(EYE_R - 20, Math.hypot(p.x - NEEDLE.x, p.y - NEEDLE.y));
+    let th = Math.atan2(p.y - NEEDLE.y, p.x - NEEDLE.x);
+    let d = pts * 40;
+    const at = (t: number) => {
+      const x = NEEDLE.x + R * Math.cos(t), y = NEEDLE.y + R * Math.sin(t);
+      return { x, y, a: Math.round((Math.atan2(-Math.sin(t), -Math.cos(t)) * 180) / Math.PI) };
+    };
+    let q = at(th + d / R);
+    for (let k = 0; k < 20 && g.units.some((o) => o.id !== u.id && o.alive && g.poses[o.id] && baseDistance(q, sizeOf(u), g.poses[o.id], sizeOf(o)) === 0); k++) { d += 40; q = at(th + d / R); }
+    th += d / R;
+    g.poses[u.id] = q;
+    out.push(`o vento a arrastou ${pts} no gabarito de curva, no sentido horário`);
+    if (offBoard(q, sizeOf(u))) { u.alive = false; out.push('e ela foi jogada para fora da mesa'); }
+  }
+  return out;
+}
+
+def({
+  slug: 'uma-agulha-no-olho',
+  teams: [
+    { id: 'bem', name: 'Força dos dragões bons', sides: ['bem'], pitch: 'Vakka e aliados no olho do furacão. Elimine o Culto sem ser levado pela tempestade.' },
+    { id: 'culto', name: 'Força do Culto', sides: ['culto'], pitch: 'Elimine os dragões bons em volta da Agulha da Corrente.' },
+  ],
+  sides: [
+    { id: 'bem', name: 'Força dos dragões bons', points: 150, fixed: [2101], pool: (c) => c.uid !== 2101 && c.alignment !== 'Evil', zone: [15, 15, 60, 15] },
+    { id: 'culto', name: 'Força do Culto', points: 150, pool: (c) => c.alignment !== 'Good', zone: [15, 60, 60, 15] },
+  ],
+  notes: [
+    'O arrasto do vento move a base em arco em volta da Agulha, 4 cm por ponto de vento, com o flanco direito voltado para ela.',
+    'Tropas contam como uma base só: se a base sai do olho, a tropa inteira é pega.',
+  ],
+  setup(g) {
+    g.sc!.tokens = [{ id: 1, x: NEEDLE.x, y: NEEDLE.y, r: NEEDLE.r, kind: 'agulha', up: true, level: 'both', label: 'Agulha da Corrente' }];
+    g.sc!.rects = [{ x: NEEDLE.x - EYE_R, y: NEEDLE.y - EYE_R, w: EYE_R * 2, h: EYE_R * 2, label: '', tone: 'eye' }];
+    settle(g);
+  },
+  hooks: {
+    afterMove(g, u, path, rng) {
+      const out = crossedTokens(g, u, path).map((t) => hitObstacle(g, u, t, true, rng, 'a Agulha da Corrente'));
+      if (u.alive && !inEye(g.poses[u.id], sizeOf(u))) out.push(...sweep(g, u, rng));
+      return out;
+    },
+    mods: (g, att, d, o) => throughMods(g, att, d, o, 'a Agulha'),
+    check: (g, final) => elimination(g, final, { culto: ['1', 'O Culto eliminou os dragões bons e domina o olho.'], bem: ['2', 'Os dragões bons eliminaram o Culto.'] }),
+    plan(g, u): PlanHints {
+      const s = sizeOf(u);
+      return { score: (q) => (inEye(q, s) ? 0 : -30) + (baseDistance(q, s, { x: NEEDLE.x, y: NEEDLE.y, a: 0 }, NEEDLE.r * 2) === 0 ? -20 : 0) };
+    },
+  },
+});
+
 /** Texto de regras, objetivos e diferenças do simulador para a tela. */
 export function scenarioNotes(slug: string) { return DEFS.get(slug)?.notes ?? []; }
 export function scenarioTeams(slug: string) { return DEFS.get(slug)?.teams ?? []; }
