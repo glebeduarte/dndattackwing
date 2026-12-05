@@ -313,7 +313,7 @@ function Stage({ ev, report, onNext, nextLabel, anim }: { ev?: GameEvent | null;
           <div>
             <p className="st-big">{ev.plan ? maneuverLabel(ev.plan) : 'Ficou parada'}</p>
             {ev.plan && <p className="muted">Manobra {COLOR_NAME[ev.plan.color]}{ev.plan.color === 'r' ? ': recebe exaustão' : ev.plan.color === 'g' ? ': tira a exaustão' : ''}</p>}
-            {ev.bumped && <p className="st-warn">Bateu em outra base e parou antes.</p>}
+            {ev.over ? <p className="st-warn">Voou por cima de uma criatura no solo e seguiu em linha reta até passar da base.</p> : ev.bumped && <p className="st-warn">Bateu em outra base e parou antes. A ação continua valendo.</p>}
             {ev.off && <p className="st-warn">Saiu da mesa e foi derrotada.</p>}
           </div>
         </div>

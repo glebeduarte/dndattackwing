@@ -33,4 +33,23 @@ describe('mesa', () => {
     const m2 = planOnTable(ai, [ai, me], edge, r)!;
     expect(offBoard(moveOnTable(ai, m2, edge, [ai, me]).pose, sizeOf(ai))).toBe(false);
   });
+  it('voadora passa por cima de criatura no solo; no solo ou contra voadora, para antes', () => {
+    const fly = mk(101, 'me', 'f'), other = mk(105, 'ai', 'o');
+    const poses = { f: { x: 450, y: 600, a: 0 }, o: { x: 450, y: 480, a: 0 } };
+    const reta: any = { speed: 2, col: 2, color: 'w', grid: 'flight' };
+    other.air = false;
+    const r1 = moveOnTable(fly, reta, poses, [fly, other]);
+    expect(r1.over).toBe(true);
+    expect(r1.pose.y).toBeLessThan(480);
+    expect(baseDistance(r1.pose, sizeOf(fly), poses.o, sizeOf(other))).toBeGreaterThanOrEqual(0);
+    other.air = true; other.flyer = true;
+    const r2 = moveOnTable(fly, reta, poses, [fly, other]);
+    expect(r2.over).toBe(false);
+    expect(r2.bumped).toBe(true);
+    expect(r2.pose.y).toBeGreaterThan(480);
+    fly.air = false; other.air = false;
+    const r3 = moveOnTable(fly, { ...reta, grid: 'ground' }, poses, [fly, other]);
+    expect(r3.over).toBe(false);
+    expect(r3.pose.y).toBeGreaterThan(480);
+  });
 });

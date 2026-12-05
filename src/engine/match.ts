@@ -21,7 +21,7 @@ export interface AttackReport { attacker: string; side: 'me' | 'ai'; weapon: str
 /** O que a tela mostra no centro: a virada de fase ou o disco revelado, o movimento e a ação de uma criatura. */
 export type GameEvent =
   | { kind: 'phase'; seq: number; title: string; sub: string }
-  | { kind: 'move'; seq: number; unitId: string; side: 'me' | 'ai'; name: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; off: boolean; action?: string; actionKey?: string };
+  | { kind: 'move'; seq: number; unitId: string; side: 'me' | 'ai'; name: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over?: boolean; off: boolean; action?: string; actionKey?: string };
 
 export interface Game {
   round: number;
@@ -94,22 +94,22 @@ export const allPlanned = (g: Game) => alive(g, 'me').every((u) => g.myPlans[u.i
 export const activationOrder = (g: Game) => turnOrder(g.units, 'ativacao', g.initiative);
 export const combatOrder = (g: Game) => turnOrder(g.units, 'combate', g.initiative);
 
-function moveUnit(g: Game, u: Unit): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; off: boolean } {
+function moveUnit(g: Game, u: Unit): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over: boolean; off: boolean } {
   const plan = u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
   let line = `${u.name}: `;
   const from = g.poses[u.id];
-  let path: Pt[] = [], bumped = false;
+  let path: Pt[] = [], bumped = false, over = false;
   if (plan && from) {
-    path = applyManeuver(from, plan, sizeOf(u)).path;
     const r = moveOnTable(u, plan, g.poses, g.units);
-    bumped = r.bumped;
+    path = r.path;
+    bumped = r.bumped; over = r.over;
     g.poses[u.id] = r.pose;
-    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? 'verde' : plan.color === 'r' ? 'vermelha' : 'branca'})${r.bumped ? ', bateu em outra base e parou antes' : ''}`;
+    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? 'verde' : plan.color === 'r' ? 'vermelha' : 'branca'})${r.over ? ', voou por cima de uma criatura no solo' : r.bumped ? ', bateu em outra base e parou antes (a ação continua valendo)' : ''}`;
     if (offBoard(r.pose, sizeOf(u))) { u.alive = false; line += ', saiu da mesa e foi derrotada'; }
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
   } else line += 'ficou parada';
-  return { line, plan, from, path, to: g.poses[u.id], bumped, off: !u.alive };
+  return { line, plan, from, path, to: g.poses[u.id], bumped, over, off: !u.alive };
 }
 
 function aiAction(g: Game, u: Unit, rng: Rng): string {
@@ -149,7 +149,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
     g.feed.push(full); g.log.push(full);
     g.step += 1;
   }
-  announce(g, { kind: 'move', unitId: u.id, side: u.side, name: u.name, plan: mv.plan, from: mv.from, path: mv.path, to: mv.to, bumped: mv.bumped, off: mv.off, action, actionKey });
+  announce(g, { kind: 'move', unitId: u.id, side: u.side, name: u.name, plan: mv.plan, from: mv.from, path: mv.path, to: mv.to, bumped: mv.bumped, over: mv.over, off: mv.off, action, actionKey });
 }
 
 /** Roda a ativação inteira de uma vez (usado nos testes e quando não há tela). */

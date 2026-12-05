@@ -186,19 +186,35 @@ function overlaps(p: Pose, s: number, others: { p: Pose; s: number }[]) {
 }
 export const offBoard = (p: Pose, s: number) => corners(p, s).some((c) => c.x < 0 || c.y < 0 || c.x > BOARD || c.y > BOARD);
 
-/** Resultado da manobra respeitando as outras bases: se terminar sobre outra base, recua pelo gabarito. */
+const flying = (u: UnitWithBase) => !!(u.flyer && u.air);
+
+/** Resultado da manobra respeitando as outras bases.
+    Criatura no solo, ou voadora que termina sobre outra voadora: recua pelo gabarito até não sobrepor.
+    Voadora que termina sobre criatura no solo (vantagem de voo sobre o solo): segue com o gabarito de reta
+    até passar da base. Se não der para passar (sairia da mesa ou cairia sobre uma voadora), para na frente.
+    A batida não tira a ação da criatura. */
 export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, Pose>, units: UnitWithBase[]) {
   const p = poses[u.id];
   const s = sizeOf(u);
   const res = applyManeuver(p, m, s);
-  const others = units.filter((x) => x.alive && x.id !== u.id && poses[x.id]).map((x) => ({ p: poses[x.id], s: sizeOf(x) }));
-  if (!overlaps(res.pose, s, others)) return { pose: res.pose, bumped: false, path: res.path };
-  // recua em passos de 10% do caminho até não sobrepor
+  const list = units.filter((x) => x.alive && x.id !== u.id && poses[x.id]).map((x) => ({ p: poses[x.id], s: sizeOf(x), air: flying(x) }));
+  if (!overlaps(res.pose, s, list)) return { pose: res.pose, bumped: false, over: false, path: res.path };
+  const air = list.filter((o) => o.air);
+  if (flying(u) && !overlaps(res.pose, s, air)) {
+    // passou por cima de criatura no solo: avança em linha reta na direção em que terminou
+    const f = fwd(res.pose.a);
+    for (let d = 5; d <= 3 * SPEED_LEN + 115; d += 5) {
+      const q: Pose = { x: res.pose.x + f.x * d, y: res.pose.y + f.y * d, a: res.pose.a };
+      if (offBoard(q, s) || overlaps(q, s, air)) break;
+      if (!overlaps(q, s, list)) return { pose: q, bumped: true, over: true, path: [...res.path, { x: q.x - f.x * s / 2, y: q.y - f.y * s / 2 }] };
+    }
+  }
+  // recua em passos de 10% do caminho até não sobrepor nenhuma base
   for (let k = 0.9; k > 0; k -= 0.1) {
     const q: Pose = { x: p.x + (res.pose.x - p.x) * k, y: p.y + (res.pose.y - p.y) * k, a: p.a + (((res.pose.a - p.a + 540) % 360) - 180) * k };
-    if (!overlaps(q, s, others)) return { pose: q, bumped: true, path: res.path };
+    if (!overlaps(q, s, list)) return { pose: q, bumped: true, over: false, path: res.path };
   }
-  return { pose: { ...p }, bumped: true, path: res.path };
+  return { pose: { ...p }, bumped: true, over: false, path: res.path };
 }
 
 export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Record<string, Pose>, rng: () => number) {
