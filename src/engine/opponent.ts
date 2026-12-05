@@ -51,6 +51,26 @@ export interface Unit {
   identifiers?: string[];
   lastSpeed?: number;
   usedOnce?: boolean;
+  /* ---- aventuras ---- */
+  /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
+  obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon';
+  /** Não se move e não faz ações. */
+  fixed?: boolean;
+  /** Valor de Fortificação: funciona como Armadura e também segura ataques que penetram Armadura. */
+  fv?: number;
+  /** Imune a efeitos críticos e a Veneno (críticos viram dano normal). */
+  noCrit?: boolean;
+  /** Lado da base em mm quando a peça não usa as bases padrão. */
+  sizeMm?: number;
+  /** Fichas de cenário que a criatura carrega. */
+  carry?: number[];
+  /** Saiu da área cumprindo o objetivo: fora da mesa, mas não derrotada. */
+  escaped?: boolean;
+  /** Efeitos desta rodada vindos do cenário. */
+  noActionRound?: boolean;
+  defMinus?: number;
+  /** Bandeiras do cenário (artefatos pegos, Chisel, tropa escondida...). */
+  sc?: Record<string, number | boolean | string>;
 }
 
 const COL_NAME = ['Curva à esquerda', 'Inclinação à esquerda', 'Reta', 'Inclinação à direita', 'Curva à direita', 'Manobra especial'];
@@ -72,8 +92,11 @@ export function gridFor(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): { grid: Mo
   return { grid: m?.flight, kind: 'flight' };
 }
 
-export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards'] }): Maneuver[] {
-  return adjustManeuvers(u as Unit, baseManeuvers(u));
+export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards']; sc?: Unit['sc'] }): Maneuver[] {
+  let list = baseManeuvers(u);
+  // Aerobat Amulet pego no covil de Balagos: as manobras vermelhas de voo contam como brancas
+  if (u.sc?.amulet) list = list.map((m) => (m.grid === 'flight' && m.color === 'r' ? { ...m, color: 'w' as const } : m));
+  return adjustManeuvers(u as Unit, list);
 }
 
 function baseManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): Maneuver[] {
@@ -343,7 +366,7 @@ export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, Arc
   };
   for (const w of u.attacks) {
     for (const e of enemies) {
-      const r = inReach(e, 1, w.range, w.arc === 'Rear' ? 'B' : 'F');
+      const r = inReach(e, 1, w.range, w.arc === 'Rear' ? 'B' : w.arc === '360' ? '360' : 'F');
       if (!r || (w.type === 'Melee' && e.air !== u.air)) continue;
       const exp = expectedDamage(u.attack, e, false, false);
       const kill = exp >= e.health - e.dmg - e.crit ? 1.5 : 0;

@@ -4,6 +4,7 @@ import {
   ARC_HALF, BOARD, RANGE_BAND, TEMPLATE_W, applyManeuver, band, baseDistance, fwd, inArc, sizeOf, type Pose, type Pt,
 } from '../engine/table';
 import { avatarFor } from '../data/avatars';
+import type { ScState, ScToken } from '../engine/scenarioHooks';
 
 /* Mesa de 90 x 90 cm desenhada em escala: bases, arcos, régua de alcance e gabaritos de manobra. */
 
@@ -19,8 +20,9 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
   const clip = `av-${u.id}`;
   return (
     <g transform={`translate(${p.x} ${p.y}) rotate(${p.a})`} opacity={ghost ? 0.45 : u.alive ? 1 : 0.25} pointerEvents={ghost ? 'none' : undefined}>
-      <rect x={-s / 2} y={-s / 2} width={s} height={s} rx={3} fill={ghost ? 'none' : '#fbf8f3'} stroke={c} strokeWidth={selected ? 3.5 : 2} strokeDasharray={ghost ? '6 4' : undefined} />
-      <path d={`M0 0 L${-s / 2} ${-s / 2} L${s / 2} ${-s / 2} Z`} fill={c} opacity={ghost ? 0.25 : 0.85} />
+      <rect x={-s / 2} y={-s / 2} width={s} height={s} rx={u.obj ? 2 : 3} fill={ghost ? 'none' : u.obj === 'wagon' ? '#d8c3a0' : u.obj && u.obj !== 'ballista' ? '#cfc6b6' : '#fbf8f3'} stroke={c} strokeWidth={selected ? 3.5 : 2} strokeDasharray={ghost ? '6 4' : undefined} />
+      {(!u.obj || u.obj === 'wagon') && <path d={`M0 0 L${-s / 2} ${-s / 2} L${s / 2} ${-s / 2} Z`} fill={c} opacity={ghost ? 0.25 : u.obj ? 0.35 : 0.85} />}
+      {u.obj === 'ballista' && <circle r={s / 2 - 4} fill="none" stroke={c} strokeDasharray="3 3" />}
       {!ghost && img && (
         <g transform={`rotate(${-p.a})`} style={{ pointerEvents: 'none' }}>
           <clipPath id={clip}><circle r={r} /></clipPath>
@@ -39,6 +41,67 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
       )}
     </g>
   );
+}
+
+const TOKEN_STYLE: Record<string, { fill: string; stroke: string }> = {
+  tesouro: { fill: '#e7c15a', stroke: '#8a6a12' }, geiser: { fill: '#c9c2b6', stroke: '#6c645a' }, arvore: { fill: '#5d8a4e', stroke: '#2f5426' },
+  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
+};
+const ZONE_COLOR = { ai: '#8c2b22', me: '#2f6b3a' } as const;
+const RECT_TONE: Record<string, { fill: string; stroke: string; op: number }> = {
+  fort: { fill: '#b7ab97', stroke: '#5d554c', op: 0.35 }, exit: { fill: '#3f8a4a', stroke: '#2f6b3a', op: 0.12 }, line: { fill: '#1d1815', stroke: '#1d1815', op: 0.5 },
+};
+const EDGE_TONE: Record<string, string> = { wall: '#b4467a', cliff: '#3f8a4a', exit: '#2f6b3a' };
+
+function Token({ t, showNum }: { t: ScToken; showNum: boolean }) {
+  const st = TOKEN_STYLE[t.kind] ?? { fill: '#ddd', stroke: '#555' };
+  const active = t.kind === 'geiser' && t.up;
+  const num = t.num !== undefined && (t.up || showNum);
+  return (
+    <g pointerEvents="none" opacity={t.kind === 'arvore' && t.up && (t.num ?? 0) <= 6 ? 0.75 : 1}>
+      <title>{t.label ?? t.kind}{num ? ` ${t.num}` : ''}</title>
+      {t.kind === 'centro' ? (
+        <g stroke={st.stroke} strokeWidth={2}><line x1={t.x - 10} y1={t.y} x2={t.x + 10} y2={t.y} /><line x1={t.x} y1={t.y - 10} x2={t.x} y2={t.y + 10} /></g>
+      ) : (
+        <>
+          {t.level && <circle cx={t.x} cy={t.y} r={t.r + 6} fill="none" stroke={active ? '#c0392b' : st.stroke} strokeOpacity={0.35} strokeWidth={2} strokeDasharray="4 3" />}
+          <circle cx={t.x} cy={t.y} r={t.r} fill={active ? '#e0612c' : st.fill} stroke={active ? '#8c2b22' : st.stroke} strokeWidth={2} />
+          {num && <text x={t.x} y={t.y + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill="#1d1815">{t.num}</text>}
+          {!num && t.kind === 'tesouro' && <text x={t.x} y={t.y + 5} textAnchor="middle" fontSize={13} fontWeight={700} fill="#5b4610">?</text>}
+        </>
+      )}
+    </g>
+  );
+}
+
+function Scene({ sc, under }: { sc: ScState; under: boolean }) {
+  if (under) {
+    return (
+      <g pointerEvents="none">
+        {sc.zones.map((z, i) => (
+          <g key={`z${i}`}>
+            <rect x={z.x} y={z.y} width={z.w} height={z.h} fill={ZONE_COLOR[z.side]} opacity={0.08} stroke={ZONE_COLOR[z.side]} strokeOpacity={0.5} strokeDasharray="8 6" />
+            <text x={z.x + 6} y={z.y + 15} fontSize={12} fill={ZONE_COLOR[z.side]} fontWeight={600}>{z.label.length > 48 ? `${z.label.slice(0, 47)}…` : z.label}</text>
+          </g>
+        ))}
+        {sc.rects.map((r, i) => {
+          const t = RECT_TONE[r.tone] ?? RECT_TONE.exit;
+          return (
+            <g key={`r${i}`}>
+              <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={t.fill} opacity={t.op} stroke={t.stroke} strokeDasharray={r.tone === 'line' ? '10 8' : undefined} />
+              {r.tone !== 'line' && <text x={r.x + r.w / 2} y={r.y + r.h - 8} textAnchor="middle" fontSize={12} fill="#3d362f" fontWeight={600}>{r.label}</text>}
+            </g>
+          );
+        })}
+        {sc.edges.map((e, i) => {
+          const c = EDGE_TONE[e.tone] ?? '#555';
+          const L = { N: [0, 0, 900, 0], S: [0, 900, 900, 900], W: [0, 0, 0, 900], E: [900, 0, 900, 900] }[e.edge];
+          return <line key={`e${i}`} x1={L[0]} y1={L[1]} x2={L[2]} y2={L[3]} stroke={c} strokeWidth={7} strokeOpacity={0.55} />;
+        })}
+      </g>
+    );
+  }
+  return <g>{sc.tokens.filter((t) => !t.gone).map((t) => <Token key={t.id} t={t} showNum={t.kind === 'arvore' && sc.flags.known === 'me'} />)}</g>;
 }
 
 function Rings({ p, s }: { p: Pose; s: number }) {
@@ -71,7 +134,7 @@ function Arcs({ p, s, rear }: { p: Pose; s: number; rear: boolean }) {
   );
 }
 
-export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim }: {
+export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene }: {
   units: Unit[];
   poses: Record<string, Pose>;
   setPoses?(next: Record<string, Pose>): void;
@@ -87,6 +150,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   highlight?: string[];
   /** Movimento a animar ao longo do gabarito (muda o seq para tocar de novo). */
   anim?: { id: string; from: Pose; path: Pt[]; to: Pose; seq: number } | null;
+  /** Aventura em jogo: áreas, paredes e fichas desenhadas na mesa. */
+  scene?: ScState | null;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [selInner, setSelInner] = useState<string | null>(null);
@@ -181,8 +246,13 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
           {Array.from({ length: 11 }, (_, i) => (i + 1) * RANGE_BAND).map((v) => (
             <g key={v} stroke="#d8cfbf" strokeWidth={1}><line x1={v} y1={0} x2={v} y2={BOARD} /><line x1={0} y1={v} x2={BOARD} y2={v} /></g>
           ))}
-          <rect x={0} y={0} width={BOARD} height={RANGE_BAND * 2} fill={SIDE_COLOR.ai} opacity={0.06} />
-          <rect x={0} y={BOARD - RANGE_BAND * 2} width={BOARD} height={RANGE_BAND * 2} fill={SIDE_COLOR.me} opacity={0.06} />
+          {scene ? <Scene sc={scene} under /> : (
+            <>
+              <rect x={0} y={0} width={BOARD} height={RANGE_BAND * 2} fill={SIDE_COLOR.ai} opacity={0.06} />
+              <rect x={0} y={BOARD - RANGE_BAND * 2} width={BOARD} height={RANGE_BAND * 2} fill={SIDE_COLOR.me} opacity={0.06} />
+            </>
+          )}
+          {scene && <Scene sc={scene} under={false} />}
           {su && sp && <Arcs p={sp} s={sizeOf(su)} rear={su.attacks.some((a) => a.arc === 'Rear')} />}
           {su && sp && showRings && <Rings p={sp} s={sizeOf(su)} />}
           {ghost && ghost.path.length > 1 && (
@@ -223,8 +293,11 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
               </g>
             );
           })()}
-          <text x={BOARD / 2} y={-2} textAnchor="middle" fontSize={11} fill="#5d554c">N · área inicial da IA</text>
-          <text x={BOARD / 2} y={BOARD + 11} textAnchor="middle" fontSize={11} fill="#5d554c">S · sua área inicial</text>
+          <text x={BOARD / 2} y={-2} textAnchor="middle" fontSize={11} fill="#5d554c">{scene ? `N${scene.edges.find((e) => e.edge === 'N') ? ` · ${scene.edges.find((e) => e.edge === 'N')!.label}` : ''}` : 'N · área inicial da IA'}</text>
+          <text x={BOARD / 2} y={BOARD + 11} textAnchor="middle" fontSize={11} fill="#5d554c">{scene ? `S${scene.edges.find((e) => e.edge === 'S') ? ` · ${scene.edges.find((e) => e.edge === 'S')!.label}` : ''}` : 'S · sua área inicial'}</text>
+          {scene?.edges.filter((e) => e.edge === 'W' || e.edge === 'E').map((e) => (
+            <text key={e.edge} x={e.edge === 'W' ? -3 : BOARD + 3} y={BOARD / 2} textAnchor="middle" fontSize={11} fill="#5d554c" transform={`rotate(${e.edge === 'W' ? -90 : 90} ${e.edge === 'W' ? -3 : BOARD + 3} ${BOARD / 2})`}>{e.edge === 'W' ? 'O' : 'L'} · {e.label}</text>
+          ))}
         </svg>
       </div>
 

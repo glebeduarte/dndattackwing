@@ -8,7 +8,8 @@ import {
   ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, chooseAction, healOption, maneuverLabel, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
-import { applyManeuver, arcsFromTable, band, baseDistance, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
+import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
+import { hooksFor, type ScState } from './scenarioHooks';
 
 export type Phase = 'posicionar' | 'planejar' | 'ativar' | 'combate' | 'acabou';
 
@@ -40,6 +41,10 @@ export interface Game {
   awaitingAction?: string | null;
   event?: GameEvent | null;
   eventSeq?: number;
+  /** Aventura em jogo, com as fichas e os contadores dela. */
+  sc?: ScState | null;
+  /** Criatura que ainda ataca de novo neste passo do combate (ataque grátis de armadilha). */
+  extraTurn?: string | null;
 }
 
 const announce = (g: Game, e: Omit<Extract<GameEvent, { kind: 'phase' }>, 'seq'> | Omit<Extract<GameEvent, { kind: 'move' }>, 'seq'>) => {
@@ -76,38 +81,87 @@ export function newGame(me: Legion, ai: Legion, rng: Rng = Math.random): Game {
 
 export const left = (u: Unit) => Math.max(0, u.health - u.dmg - u.crit);
 const alive = (g: Game, side?: 'me' | 'ai') => g.units.filter((u) => u.alive && (!side || u.side === side));
-const enemiesOf = (g: Game, u: Unit) => g.units.filter((x) => x.alive && left(x) > 0 && x.side !== u.side && g.poses[x.id]);
+const enemiesOf = (g: Game, u: Unit) => {
+  const h = hooksFor(g);
+  return g.units.filter((x) => x.alive && left(x) > 0 && x.side !== u.side && g.poses[x.id] && (!h?.targetable || h.targetable(g, u, x)));
+};
+export const isActive = (u: Unit) => u.alive && !u.fixed;
+
+/** Confere os objetivos da aventura; quando alguém cumpre o seu, a partida acaba. */
+export function scCheck(g: Game, final = false) {
+  const h = hooksFor(g);
+  if (!h || !g.sc || g.sc.result) return !!g.sc?.result;
+  const r = h.check(g, final);
+  if (r) { g.sc.result = r; g.phase = 'acabou'; g.awaitingAction = null; g.log.push(`Fim da aventura: ${r.text}`); }
+  return !!r;
+}
 
 /* ---------- planejamento ---------- */
 
 /** A IA gira os discos dela olhando só a mesa. Os discos do jogador ainda não existem nesse momento. */
 export function startPlanning(g: Game, rng: Rng = Math.random) {
   g.phase = 'planejar'; g.step = 0; g.myPlans = {}; g.feed = []; g.report = null;
-  for (const u of alive(g, 'ai')) u.plan = planOnTable(u, g.units, g.poses, rng) ?? undefined;
+  for (const u of alive(g, 'ai').filter(isActive)) u.plan = autoPlan(g, u, rng) ?? undefined;
   announce(g, { kind: 'phase', title: `Rodada ${g.round} · Planejamento`, sub: 'A IA já girou os discos dela, olhando só a mesa. Agora gire os seus, um por um.' });
 }
 
-export const allPlanned = (g: Game) => alive(g, 'me').every((u) => g.myPlans[u.id] !== undefined);
+/** A manobra que a IA escolheria para esta criatura, com as dicas do cenário. */
+export function autoPlan(g: Game, u: Unit, rng: Rng = Math.random) {
+  const h = hooksFor(g);
+  const hint = h?.plan?.(g, u) ?? {};
+  return planOnTable(u, g.units, g.poses, rng, {
+    foes: enemiesOf(g, u), solids: h?.solids?.(g, u), allow: h?.allow ? (m) => h.allow!(g, u, m) : undefined, ...hint,
+  });
+}
+
+/** Ações da aventura que a criatura do jogador pode fazer agora. */
+export const scActions = (g: Game, u: Unit) => (u.noActionRound ? [] : hooksFor(g)?.actions?.(g, u) ?? []);
+/** A manobra é permitida pelo cenário nesta posição? */
+export const scAllows = (g: Game, u: Unit, m: Maneuver) => hooksFor(g)?.allow?.(g, u, m) ?? true;
+
+export const allPlanned = (g: Game) => alive(g, 'me').filter(isActive).every((u) => g.myPlans[u.id] !== undefined);
 
 /* ---------- ativação ---------- */
 
-export const activationOrder = (g: Game) => turnOrder(g.units, 'ativacao', g.initiative);
-export const combatOrder = (g: Game) => turnOrder(g.units, 'combate', g.initiative);
+export const activationOrder = (g: Game) => turnOrder(g.units.filter((u) => !u.fixed), 'ativacao', g.initiative);
+export const combatOrder = (g: Game) => {
+  const h = hooksFor(g);
+  const list = turnOrder(g.units.filter((u) => !u.obj || u.attacks.length > 0), 'combate', g.initiative);
+  return h?.combatLast ? [...list.filter((u) => !h.combatLast!(u)), ...list.filter((u) => h.combatLast!(u))] : list;
+};
 
-function moveUnit(g: Game, u: Unit): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over: boolean; off: boolean } {
+/** Põe a base de volta dentro da mesa, perto de onde saiu, virada para o centro. */
+export function bounceBack(p: Pose, s: number): Pose {
+  const m = s / 2 + 8;
+  const x = Math.max(m, Math.min(BOARD - m, p.x)), y = Math.max(m, Math.min(BOARD - m, p.y));
+  const a = Math.round((Math.atan2(BOARD / 2 - x, -(BOARD / 2 - y)) * 180) / Math.PI);
+  return { x, y, a };
+}
+
+function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over: boolean; off: boolean } {
   const plan = u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
   let line = `${u.name}: `;
   const from = g.poses[u.id];
   let path: Pt[] = [], bumped = false, over = false;
   if (plan && from) {
-    const r = moveOnTable(u, plan, g.poses, g.units);
+    const h = hooksFor(g);
+    const r = moveOnTable(u, plan, g.poses, g.units, h?.solids?.(g, u));
     path = r.path;
     bumped = r.bumped; over = r.over;
     g.poses[u.id] = r.pose;
     line += `${maneuverLabel(plan)} (${plan.color === 'g' ? 'verde' : plan.color === 'r' ? 'vermelha' : 'branca'})${r.over ? ', voou por cima de uma criatura no solo' : r.bumped ? ', bateu em outra base e parou antes (a ação continua valendo)' : ''}`;
-    if (offBoard(r.pose, sizeOf(u))) { u.alive = false; line += ', saiu da mesa e foi derrotada'; }
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
+    if (offBoard(r.pose, sizeOf(u))) {
+      const how = h?.offBoard?.(g, u, r.pose) ?? 'defeat';
+      if (how === 'defeat') { u.alive = false; line += ', saiu da mesa e foi derrotada'; }
+      else if (how === 'escape') { u.alive = false; u.escaped = true; line += ', saiu da área cumprindo o objetivo'; }
+      else if (how === 'bounce') {
+        g.poses[u.id] = bounceBack(r.pose, sizeOf(u)); u.noActionRound = true; u.defMinus = 2;
+        line += ', bateu na parede e voltou para dentro: sem ação e 2 dados de defesa a menos nesta rodada';
+      } else line += ', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão';
+    }
+    if (u.alive && h?.afterMove) for (const n of h.afterMove(g, u, path, rng)) line += `; ${n}`;
   } else line += 'ficou parada';
   return { line, plan, from, path, to: g.poses[u.id], bumped, over, off: !u.alive };
 }
@@ -115,7 +169,10 @@ function moveUnit(g: Game, u: Unit): { line: string; plan?: Maneuver; from?: Pos
 function aiAction(g: Game, u: Unit, rng: Rng): string {
   const a = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
+  if (u.noActionRound) return 'sem ação nesta rodada (regra da aventura)';
   if (u.tokens.exhausted) return 'sem ação: está exausta';
+  const sa = hooksFor(g)?.aiAction?.(g, u);
+  if (sa) return `ação da aventura: ${sa}`;
   const hx = healOption(u);
   if (hx) { const n = Math.min(hx.heal, u.dmg); u.dmg -= n; paySpecial(u, u.specials!.find((q) => q.uid === hx.uid)!); return `ação ${hx.name}, curou ${n}`; }
   const cra = canAct(u) ? aiCreatureAction(u, ahead) : null;
@@ -136,9 +193,9 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   const order = activationOrder(g);
   if (g.step >= order.length) { startCombat(g, rng); return; }
   const u = order[g.step];
-  const mv = moveUnit(g, u);
+  const mv = moveUnit(g, u, rng);
   let action: string | undefined, actionKey: string | undefined;
-  if (u.side === 'me' && u.alive) {
+  if (u.side === 'me' && u.alive && !u.noActionRound && !scCheck(g)) {
     g.awaitingAction = u.id;
     g.feed.push(mv.line + '.'); g.log.push(mv.line + '.');
   } else {
@@ -148,6 +205,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
     const full = action ? `${mv.line}; ${action}.` : `${mv.line}.`;
     g.feed.push(full); g.log.push(full);
     g.step += 1;
+    scCheck(g);
   }
   announce(g, { kind: 'move', unitId: u.id, side: u.side, name: u.name, plan: mv.plan, from: mv.from, path: mv.path, to: mv.to, bumped: mv.bumped, over: mv.over, off: mv.off, action, actionKey });
 }
@@ -157,7 +215,7 @@ export function runActivation(g: Game, rng: Rng = Math.random) {
   while (g.phase === 'ativar' && !g.awaitingAction) activateNext(g, rng);
 }
 
-export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'none' };
+export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'none' };
 
 export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random) {
   const u = g.units.find((x) => x.id === g.awaitingAction);
@@ -166,10 +224,12 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random) {
   if (a.kind === 'bar') { applyAction(u, a.action); txt = `ação ${ACTION_NAME[a.action] ?? a.action}`; }
   if (a.kind === 'card') txt = `ação da carta: ${doCardAction(u, a.key, rng)}`;
   if (a.kind === 'creature') txt = `ação: ${doCreatureAction(u, a.id)}`;
+  if (a.kind === 'sc') txt = `ação da aventura: ${hooksFor(g)?.doAction?.(g, u, a.id, rng) ?? 'nada aconteceu'}`;
   g.feed.push(`${u.name}: ${txt}.`); g.log.push(`${u.name}: ${txt}.`);
   g.awaitingAction = null;
   g.step += 1;
   g.event = null;
+  scCheck(g);
 }
 
 /* ---------- combate ---------- */
@@ -188,20 +248,24 @@ export interface AttackOption {
   key: string; label: string; sub: string; dice: number; fixed: number; penetrates: boolean; element: string | null;
   area: Special['area']; special?: Special; effectOnly: boolean; targets: Unit[]; ranges: Record<string, Dist>;
   kind: 'Melee' | 'Ranged'; primary: boolean;
+  /** Ataque do cenário (armadilha, empurrar a carroça), resolvido pelo gancho da aventura. */
+  sc?: string;
 }
 
 const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'estouro' };
 
 /** Todos os ataques possíveis daqui, com alvos já no arco e no alcance. */
 export function attackOptions(g: Game, u: Unit): AttackOption[] {
-  if (!u.alive || !canAttack(u)) return [];
+  if (!u.alive || u.escaped || !g.poses[u.id]) return [];
+  const extra = hooksFor(g)?.extraAttacks?.(g, u) ?? [];
+  if (!canAttack(u) || u.sc?.atkRound === g.round) return extra;
   const foes = enemiesOf(g, u);
   const arcs = arcsFromTable(u, foes, g.poses);
   const out: AttackOption[] = [];
   for (const [i, a] of u.attacks.entries()) {
     for (const e of foes) {
       const r = arcs[e.id];
-      if (!r?.range || r.range > a.range || r.arc !== (a.arc === 'Rear' ? 'B' : 'F')) continue;
+      if (!r?.range || r.range > a.range || (a.arc !== '360' && r.arc !== (a.arc === 'Rear' ? 'B' : 'F'))) continue;
       if (a.type === 'Melee' && e.air !== u.air) continue;
       out.push({
         key: `p${i}-${e.id}`, label: a.description, sub: `contra ${e.name} · Alcance ${r.range} · ${effAttack(u)} dados`, dice: effAttack(u), fixed: 0,
@@ -226,7 +290,7 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
       for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(`contra ${e.name} · Alcance ${arcs[e.id].range}`), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
     }
   }
-  return out;
+  return [...extra, ...out];
 }
 
 function ctxFor(g: Game, att: Unit, def: Unit, range: Dist, o: AttackOption): AttackCtx {
@@ -241,14 +305,23 @@ function ctxFor(g: Game, att: Unit, def: Unit, range: Dist, o: AttackOption): At
   };
 }
 
-function applyDamage(g: Game, x: Unit, normal: number, crit: number, drawn: DrawLog[], rng: Rng) {
+export function applyDamage(g: Game, x: Unit, normal: number, crit: number, drawn: DrawLog[], rng: Rng) {
+  if (x.noCrit) { normal += crit; crit = 0; }
   x.dmg += normal;
   for (let i = 0; i < crit; i++) for (const d of applyCrit(x, g, rng)) { drawn.push(d); g.log.push(`${x.name} comprou uma carta de dano. ${d.note}`); }
+  // Lorde Maximilian, no Baronato Inferior, não cai abaixo de 1 de Vida
+  if (x.sc?.floor && left(x) < 1) {
+    let over = 1 - left(x);
+    const a = Math.min(over, x.dmg); x.dmg -= a; over -= a;
+    x.crit = Math.max(0, x.crit - over);
+  }
 }
 
 /** Resolve um ataque inteiro: rolagem, fichas, habilidades, defesa, Armadura e cartas de dano. */
 export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random): AttackReport {
   const att = g.units.find((x) => x.id === attId)!;
+  const h = hooksFor(g);
+  if (o.sc && h?.resolveExtra) { const rep = h.resolveExtra(g, att, o, rng); scCheck(g); return rep; }
   const report: AttackReport = { attacker: att.name, side: att.side, weapon: o.label, hits: [], drawn: [] };
   const tokens = { ...att.tokens };
   if (o.special) paySpecial(att, att.specials!.find((q) => q.uid === o.special!.uid)!);
@@ -261,35 +334,48 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (o.effectOnly) { report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: `Aplique em ${t.name} o efeito da carta.` }); return; }
     if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [`${o.fixed} de dano fixo, sem defesa.`] }); return; }
     const mods: Mods = attackMods(ctxFor(g, att, t, range, o));
-    const r = aiAttackRoll(Math.max(0, o.dice + mods.atkDice), i === 0 ? tokens : {}, rng);
+    const sm = h?.mods?.(g, att, t, o) ?? {};
+    const r = aiAttackRoll(Math.max(0, o.dice + mods.atkDice + (sm.atk ?? 0)), i === 0 ? tokens : {}, rng);
     if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
     const atk = modifyAttack(r.final, mods, rng);
-    const d0 = aiDefenseRoll(Math.max(0, effAgility(t) + mods.defDice), range, {}, rng);
+    const d0 = aiDefenseRoll(Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) - (t.defMinus ?? 0)), range, {}, rng);
     const md = modifyDefense(d0.roll, mods, rng);
     const eyes = md.faces.filter((f) => f === 'eye').length;
     const resist = !!o.element && t.element === o.element;
-    const notes = [...r.notes, ...mods.notes];
+    const notes = [...r.notes, ...mods.notes, ...(sm.notes ?? [])];
+    if (t.defMinus) notes.push(`${t.name} rola ${t.defMinus} dado(s) de defesa a menos nesta rodada.`);
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     if (resist) notes.push(`${t.name} resiste a ${o.element}: +1 esquiva.`);
     const hc = applyCritToHit(atk.filter((f) => f === 'hit').length, atk.filter((f) => f === 'crit').length, mods);
     if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyes) { dodges += eyes; t.tokens.concentrate = false; notes.push(`${t.name} gastou Concentração: ${eyes} olho(s) viraram esquiva.`); }
     if (hc.hits + hc.crits > dodges && t.tokens.dodge) { dodges += 1; t.tokens.dodge = false; notes.push(`${t.name} gastou a ficha de Esquiva.`); }
     if (mods.usesOnce) t.usedOnce = true;
-    const res = resolveDamage(hc.hits, hc.crits, dodges, o.penetrates && !mods.noPenetrate ? 0 : effArmor(t));
-    const before = report.drawn.length;
+    const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : o.penetrates && !mods.noPenetrate ? 0 : effArmor(t);
+    const res = resolveDamage(hc.hits, hc.crits, dodges, armor);
+    if (t.fv !== undefined) notes.push(`Valor de Fortificação ${t.fv}: segura até ${t.fv} acerto(s), mesmo de ataques que penetram Armadura.`);
+    if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push('Seta de treino: os críticos viram dano normal, com a carta virada para baixo.'); }
+    if (t.noCrit && res.crit) notes.push(`${t.name} é imune a efeitos críticos: o crítico conta como dano normal.`);
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
-    void before;
+    if (h?.afterHit) notes.push(...h.afterHit(g, att, t, res.normal, res.crit, o));
     report.hits.push({ target: t.name, first: r.notes.length ? r.first : [], atk, def: md.faces, dodges, normal: res.normal, crit: res.crit, blocked: res.blocked, cancelled: res.cancelled, notes });
     g.log.push(`${att.name} usou ${o.label} em ${t.name}: ${res.normal} de dano e ${res.crit} crítico(s).`);
   });
   if (usedT) att.tokens.target = false;
   if (usedC) att.tokens.concentrate = false;
+  if (g.sc) {
+    att.sc = { ...att.sc, atkRound: g.round };
+    // ataque grátis do cenário (armadilha) ainda disponível depois do ataque normal
+    if (h?.extraAttacks?.(g, att).some((x) => x.sc?.startsWith('trap'))) g.extraTurn = att.id;
+  }
+  scCheck(g);
   return report;
 }
 
 /** A IA escolhe o melhor ataque entre as opções que a mesa permite. */
 export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
-  const opts = attackOptions(g, u);
+  const ex = hooksFor(g)?.aiExtra?.(g, u);
+  if (ex) return ex;
+  const opts = attackOptions(g, u).filter((o) => !o.sc);
   if (!opts.length) return null;
   const foes = enemiesOf(g, u);
   const answers = arcsFromTable(u, foes, g.poses);
@@ -302,6 +388,8 @@ export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
 /* ---------- fase final ---------- */
 
 export function endRound(g: Game, rng: Rng = Math.random) {
+  if (g.phase === 'acabou') return;
+  g.extraTurn = null;
   for (const u of g.units) {
     if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(`${u.name} foi derrotada.`); }
   }
@@ -309,14 +397,29 @@ export function endRound(g: Game, rng: Rng = Math.random) {
     u.tokens = { exhausted: u.tokens.exhausted };
     tickSpecials(u);
     u.lastSpeed = 0;
+    u.noActionRound = false; u.defMinus = 0;
     if (u.alive) g.log.push(...endPhaseCards(u));
   }
-  if (!alive(g, 'me').length || !alive(g, 'ai').length) { g.phase = 'acabou'; return; }
+  const h = hooksFor(g);
+  if (h) {
+    if (scCheck(g)) return;
+    for (const l of h.endPhase?.(g, rng) ?? []) { g.log.push(l); g.feed.push(l); }
+    if (scCheck(g, false)) return;
+    // Na aventura, quem ficou sozinho na mesa ainda pode precisar cumprir o objetivo (fugir, sair com a tropa).
+    const nobody = !g.units.some((u) => isActive(u));
+    if (nobody || g.round >= 30) {
+      scCheck(g, true);
+      if (!g.sc?.result && g.sc) { g.sc.result = { win: 'draw', text: nobody ? 'Não sobrou ninguém na mesa. Ninguém cumpriu o objetivo.' : 'Trinta rodadas sem que alguém cumprisse o objetivo. Empate.' }; }
+      g.phase = 'acabou';
+      return;
+    }
+  } else if (!alive(g, 'me').length || !alive(g, 'ai').length) { g.phase = 'acabou'; return; }
   g.round += 1;
   startPlanning(g, rng);
 }
 
 export function winner(g: Game) {
+  if (g.sc?.result) return g.sc.result.text;
   const me = alive(g, 'me').length, ai = alive(g, 'ai').length;
   if (me && !ai) return 'Você venceu.';
   if (ai && !me) return 'A IA venceu.';

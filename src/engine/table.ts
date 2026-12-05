@@ -131,7 +131,7 @@ export function saveTable(t: TableState) {
 }
 
 export type UnitWithBase = Unit & { base?: string };
-export const sizeOf = (u: UnitWithBase) => baseSize(u.base);
+export const sizeOf = (u: UnitWithBase) => u.sizeMm ?? baseSize(u.base);
 
 /** Posições iniciais: cada legião enfileirada na própria borda (a IA ao norte). */
 export function deploy(units: UnitWithBase[]): Record<string, Pose> {
@@ -193,11 +193,12 @@ const flying = (u: UnitWithBase) => !!(u.flyer && u.air);
     Voadora que termina sobre criatura no solo (vantagem de voo sobre o solo): segue com o gabarito de reta
     até passar da base. Se não der para passar (sairia da mesa ou cairia sobre uma voadora), para na frente.
     A batida não tira a ação da criatura. */
-export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, Pose>, units: UnitWithBase[]) {
+export interface Solid { p: Pose; s: number; air: boolean }
+export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, Pose>, units: UnitWithBase[], solids: Solid[] = []) {
   const p = poses[u.id];
   const s = sizeOf(u);
   const res = applyManeuver(p, m, s);
-  const list = units.filter((x) => x.alive && x.id !== u.id && poses[x.id]).map((x) => ({ p: poses[x.id], s: sizeOf(x), air: flying(x) }));
+  const list = [...units.filter((x) => x.alive && x.id !== u.id && poses[x.id]).map((x) => ({ p: poses[x.id], s: sizeOf(x), air: flying(x) })), ...solids];
   if (!overlaps(res.pose, s, list)) return { pose: res.pose, bumped: false, over: false, path: res.path };
   const air = list.filter((o) => o.air);
   if (flying(u) && !overlaps(res.pose, s, air)) {
@@ -217,19 +218,33 @@ export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, 
   return { pose: { ...p }, bumped: true, over: false, path: res.path };
 }
 
-export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Record<string, Pose>, rng: () => number) {
+export interface PlanHints {
+  solids?: Solid[];
+  /** Inimigos que a criatura pode atacar (o cenário pode esconder alguns). */
+  foes?: UnitWithBase[];
+  /** Pontos extras do cenário para a posição final: objetivo, saída, perigo. */
+  score?(q: Pose, m: Maneuver, off: boolean): number;
+  /** Sair da mesa não derrota (paredes que devolvem a criatura, saída do cenário). */
+  offOk?: boolean;
+  /** Manobras proibidas pelo cenário. */
+  allow?(m: Maneuver): boolean;
+}
+export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Record<string, Pose>, rng: () => number, hints: PlanHints = {}) {
   const p = poses[u.id];
   if (!p) return null;
   const s = sizeOf(u);
-  const enemies = units.filter((x) => x.alive && x.side !== u.side && poses[x.id]);
+  const enemies = hints.foes ?? units.filter((x) => x.alive && x.side !== u.side && poses[x.id]);
   const fRange = Math.max(1, ...u.attacks.filter((a) => a.arc !== 'Rear').map((a) => a.range), ...(u.specials ?? []).filter((x) => x.kind === 'attack' && !x.spent && x.arc !== 'B').map((x) => x.range));
   const rRange = Math.max(0, ...u.attacks.filter((a) => a.arc === 'Rear').map((a) => a.range));
   let best: { m: Maneuver; score: number } | null = null;
   for (const m of _avail(u)) {
     if (u.tokens.exhausted && m.color === 'r' && u.uid !== 5701) continue; // Irthosjach faz vermelha exausta
-    const { pose: q, bumped } = moveOnTable(u, m, poses, units);
+    if (hints.allow && !hints.allow(m)) continue;
+    const { pose: q, bumped } = moveOnTable(u, m, poses, units, hints.solids);
     let score = 0;
-    if (offBoard(q, s)) score -= 1000;
+    const off = offBoard(q, s);
+    if (off && !hints.offOk) score -= 1000;
+    if (hints.score) score += hints.score(q, m, off);
     if (bumped) score -= 6;
     let attack = 0, nearest = Infinity, threat = 0;
     for (const e of enemies) {
@@ -241,13 +256,14 @@ export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Recor
       else if (r && rRange && r <= rRange && inArc(q, ep, es, 'B')) attack = Math.max(attack, 6);
       const er = band(baseDistance(ep, es, q, s));
       const eRange = Math.max(1, ...e.attacks.filter((a) => a.arc !== 'Rear').map((a) => a.range));
-      if (er && er <= eRange && inArc(ep, q, s, 'F')) threat += 1 + e.attack * 0.4;
+      if (er && er <= eRange && (e.attacks.some((a) => a.arc === '360') || inArc(ep, q, s, 'F'))) threat += 1 + e.attack * 0.4;
     }
     score += attack;
     score -= threat * 1.2;
-    if (!attack && nearest < Infinity) score -= (nearest / RANGE_BAND) * 1.5;
+    if (!attack && nearest < Infinity && !hints.score) score -= (nearest / RANGE_BAND) * 1.5;
+    else if (!attack && nearest < Infinity) score -= (nearest / RANGE_BAND) * 0.6;
     const margin = Math.min(...corners(q, s).flatMap((c) => [c.x, c.y, BOARD - c.x, BOARD - c.y]));
-    if (margin < 40) score -= 4;
+    if (margin < 40 && !hints.offOk) score -= 4;
     score += m.color === 'g' ? (u.tokens.exhausted ? 3 : 0.5) : m.color === 'r' ? -2 : 0;
     score += rng() * 0.6;
     if (!best || score > best.score) best = { m, score };

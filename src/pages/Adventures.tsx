@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { PrintSheet } from '../ui/Print';
 import { AdvDrawer, AdvFeature, AdvMural } from './AdventuresMural';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { PLAYABLE_ADVENTURES } from '../data/playable';
 import { CAMPAIGN_RULES, coverFor, adventureBySlug, campaignBySlug, campaignChapters, type Adventure, type MapSpec } from '../data/adventures';
 import { Legion, loadLegionFromCode } from '../engine/engine';
 import { catalog, useStore } from '../store';
@@ -273,6 +274,13 @@ export function AdventurePage() {
                 <div><dt>Componentes</dt><dd>{a.components.join('; ')}{a.tokenSheet && <> <a className="text-link" href={a.tokenSheet} download>Baixar a folha de terrenos (PDF)</a></>}</dd></div>
               </dl>
             </section>
+            {PLAYABLE_ADVENTURES.includes(a.slug) && (
+              <section className="adv-build adv-play">
+                <h2>Jogar contra a IA</h2>
+                <p className="muted">O simulador monta as duas legiões com os pontos da aventura, arma a mesa como no mapa e aplica as regras especiais e os objetivos. Você escolhe o lado; a IA fica com o outro.</p>
+                <Link className="btn btn-primary" to={`/jogar?aventura=${a.slug}`}>Jogar esta aventura</Link>
+              </section>
+            )}
             <section className="adv-build">
               <h2>Montar a legião</h2>
               <p className="muted">Abre o construtor com o dragão do lado escolhido e o limite de pontos da aventura. Quando há uma legião sugerida, você pode abrir a sugestão e trocar criaturas e melhorias, desde que respeite os requisitos e o limite de pontos.</p>

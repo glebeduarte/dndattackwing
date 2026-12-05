@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Shell } from '../ui/Shell';
 import { PageHead } from '../ui/PageHead';
 import { TableBoard } from '../ui/TableBoard';
@@ -13,8 +13,11 @@ import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../en
 import { creatureActions } from '../engine/abilities';
 import {
   activateNext, activationOrder, allPlanned, aiChooseAttack, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  resolveAttack, startPlanning, winner, type AttackReport, type Game, type GameEvent, type PlayerAction,
+  resolveAttack, scActions, scAllows, startPlanning, winner, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
+import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
+import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
+import { PLAYABLE_ADVENTURES } from '../data/playable';
 
 /* Jogo digital contra a IA: a mesa é virtual, o app move as bases e rola os dados.
    A IA gira os discos dela no começo de cada rodada, antes de você escolher os seus, e só olha a mesa. */
@@ -159,7 +162,14 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
         {u.tokens.target && <img src="/icons/target.png" alt="Alvo" title="Alvo" width={16} height={16} />}
         {u.tokens.concentrate && <img src="/icons/concentrate.png" alt="Concentração" title="Concentração" width={16} height={16} />}
         {u.tokens.exhausted && <span className="ai-tag">exausta</span>}
-        {!u.alive && <span className="ai-tag">derrotada</span>}
+        {u.noActionRound && u.alive && <span className="ai-tag">sem ação</span>}
+        {!!u.carry?.length && <span className="ai-tag">carrega {u.carry.length} ficha(s)</span>}
+        {u.sc?.chisel && <span className="ai-tag">Chisel</span>}
+        {u.sc?.roof && <span className="ai-tag">no telhado</span>}
+        {u.sc?.troop && <span className="ai-tag">tropa da mensagem</span>}
+        {u.obj && u.fv !== undefined && <span className="ai-tag">VF {u.fv}</span>}
+        {u.escaped && <span className="ai-tag">saiu da área</span>}
+        {!u.alive && !u.escaped && <span className="ai-tag">{u.obj ? 'destruída' : 'derrotada'}</span>}
       </div>
       {u.alive && !!u.cards?.length && (
         <ul className="ai-cards">{u.cards.map((c) => <li key={c.key}>{damageById(c.id).pt}{c.tokens ? ` ${'⧗'.repeat(c.tokens)}` : ''}</li>)}</ul>
@@ -173,7 +183,92 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
 
 /* ---------- preparação ---------- */
 
+const CHAPTER_GROUP = (n: number) => (n < 3 ? 'Caixa básica' : 'Onda 1');
+
+function legionLine(l: ScenarioLegions['me']) {
+  return l.creatures.map((c) => `${c.name}${c.equippedUpgrades().length ? ` (${c.equippedUpgrades().map((u) => u.name).join(', ')})` : ''}`).join(' · ');
+}
+
+function AdventureSetup({ initial, onStart }: { initial?: string | null; onStart(g: Game, costs: Record<string, number>): void }) {
+  const [slug, setSlug] = useState<string>(initial && PLAYABLE_ADVENTURES.includes(initial) ? initial : PLAYABLE_ADVENTURES[0]);
+  const teams = scenarioTeams(slug);
+  const [team, setTeam] = useState<string>(teams[0]?.id ?? '');
+  const [seed, setSeed] = useState(() => Date.now() % 100000);
+  useEffect(() => { setTeam(scenarioTeams(slug)[0]?.id ?? ''); }, [slug]);
+  const adv = adventureBySlug(slug)!;
+  const legions = useMemo(() => {
+    if (!teams.some((t) => t.id === team)) return null;
+    let x = seed;
+    const rng = () => { x = (x * 16807 + 1) % 2147483647; return x / 2147483647; };
+    return buildScenarioLegions(catalog, { slug, team }, rng);
+  }, [slug, team, seed, teams]);
+  const list = ADVENTURES.filter((a) => PLAYABLE_ADVENTURES.includes(a.slug)).sort((a, b) => a.number - b.number);
+  const start = () => {
+    if (!legions) return;
+    const g = newScenarioGame(catalog, { slug, team }, legions);
+    const costs: Record<string, number> = {};
+    legions.me.creatures.forEach((c, i) => { costs[`me${i}`] = c.totalCost(legions.me); });
+    legions.ai.creatures.forEach((c, i) => { costs[`ai${i}`] = c.totalCost(legions.ai); });
+    onStart(g, costs);
+  };
+  return (
+    <>
+      <section className="ai-card">
+        <h2>1. A aventura</h2>
+        {['Caixa básica', 'Onda 1'].map((grp) => (
+          <div key={grp}>
+            <p className="ai-kicker">{grp}</p>
+            <div className="ai-tiles adv-pick">
+              {list.filter((a) => CHAPTER_GROUP(a.number) === grp).map((a) => (
+                <button key={a.slug} type="button" className={`ai-tile adv-pick-tile${slug === a.slug ? ' is-on' : ''}`} aria-pressed={slug === a.slug} onClick={() => setSlug(a.slug)}>
+                  {coverFor(a.chapter) && <img src={coverFor(a.chapter)} alt="" loading="lazy" />}
+                  <span className="ai-tile-sub">Capítulo {a.number}</span>
+                  <span className="ai-tile-main">{a.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {adv.theme && <p className="muted">{adv.theme}</p>}
+      </section>
+      <section className="ai-card">
+        <h2>2. O seu lado</h2>
+        <div className="ai-tiles">
+          {teams.map((t) => <Tile key={t.id} on={team === t.id} onClick={() => setTeam(t.id)} sub={t.pitch}>{t.name}</Tile>)}
+        </div>
+        {legions && (
+          <div className="adv-legions">
+            <p><strong>Sua legião · {legions.me.totalCost()} pts:</strong> {legionLine(legions.me)}</p>
+            <p><strong>Legião da IA · {legions.ai.totalCost()} pts:</strong> {legionLine(legions.ai)}</p>
+            <p className="ai-more"><button type="button" className="text-link" onClick={() => setSeed((v) => v + 7919)}>Sortear outras legiões</button> · <Link className="text-link" to={`/aventuras/${slug}`}>Ler a aventura completa</Link></p>
+          </div>
+        )}
+        <details className="adv-sim-notes">
+          <summary>Como o simulador joga esta aventura</summary>
+          <ul>{scenarioNotes(slug).map((n) => <li key={n}>{n}</li>)}</ul>
+        </details>
+      </section>
+      <p className="muted">As legiões seguem os pontos e as cartas obrigatórias da aventura, sem artefatos. A iniciativa fica com quem gastou menos pontos.</p>
+      <button className="btn btn-primary ai-go" onClick={start} disabled={!legions?.me.creatures.length}>Começar a aventura</button>
+    </>
+  );
+}
+
 function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): void }) {
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<'livre' | 'aventura'>(params.get('aventura') ? 'aventura' : 'livre');
+  return (
+    <div className="ai-setup">
+      <div className="ai-tiles ai-tiles-row ai-mode" role="tablist">
+        <Tile on={mode === 'livre'} onClick={() => setMode('livre')} sub="duas legiões, vence quem destruir a outra">Partida livre</Tile>
+        <Tile on={mode === 'aventura'} onClick={() => setMode('aventura')} sub="Caixa básica e Onda 1, com as regras de cada uma">Aventura</Tile>
+      </div>
+      {mode === 'aventura' ? <AdventureSetup initial={params.get('aventura')} onStart={onStart} /> : <FreeSetup onStart={onStart} />}
+    </div>
+  );
+}
+
+function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>): void }) {
   const { legion, saved, code, replace, notify } = useStore();
   const [mine, setMine] = useState<string>(legion.creatures.length ? 'atual' : saved[0]?.id ?? '');
   const [style, setStyle] = useState<'equilibrada' | 'elite' | 'enxame'>('equilibrada');
@@ -199,7 +294,7 @@ function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): v
     onStart(g, costs);
   };
   return (
-    <div className="ai-setup">
+    <>
       <section className="ai-card">
         <h2>1. A sua legião</h2>
         {!legion.creatures.length && !saved.length ? (
@@ -233,7 +328,7 @@ function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): v
       </section>
       <p className="muted">A iniciativa fica com a legião de menos pontos. No empate, sorteio.</p>
       <button className="btn btn-primary ai-go" onClick={start} disabled={!myLegion?.creatures.length}>Começar a partida</button>
-    </div>
+    </>
   );
 }
 
@@ -317,13 +412,13 @@ function Stage({ ev, report, onNext, nextLabel, anim }: { ev?: GameEvent | null;
             {ev.off && <p className="st-warn">Saiu da mesa e foi derrotada.</p>}
           </div>
         </div>
-        {ev.side === 'ai' && ev.action && (
+        {ev.action && (
           <div className="st-action">
             {ev.actionKey && ICON_OF[ev.actionKey] && <img src={`/icons/${ICON_OF[ev.actionKey]}.png`} alt="" width={40} height={40} />}
             <p><span className="st-kicker">Ação</span><br /><strong>{ev.action.replace(/^ação:? ?/, '').replace(/^\w/, (c) => c.toUpperCase())}</strong></p>
           </div>
         )}
-        {ev.side === 'me' && !ev.off && <p className="st-next">Agora escolha a ação de {ev.name}.</p>}
+        {ev.side === 'me' && !ev.off && !ev.action && <p className="st-next">Agora escolha a ação de {ev.name}.</p>}
       </div>
     );
   }
@@ -345,7 +440,7 @@ function Reveal({ g, onDone, onBack }: { g: Game; onDone(): void; onBack(): void
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onDone, onBack]);
-  const row = (side: 'me' | 'ai') => g.units.filter((u) => u.side === side && u.alive).map((u, i) => {
+  const row = (side: 'me' | 'ai') => g.units.filter((u) => u.side === side && u.alive && !u.fixed).map((u, i) => {
     const m = side === 'me' ? g.myPlans[u.id] ?? undefined : u.plan;
     return (
       <div key={u.id} className="rv-disc" style={{ animationDelay: `${0.5 + i * 0.12}s` }}>
@@ -375,10 +470,10 @@ const ACT_DESC: Record<string, string> = {
 
 /* ---------- disco ---------- */
 
-function Dial({ u, value, onPick }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void }) {
+function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void; allow?(m: Maneuver): boolean }) {
   const all = availableManeuvers(u);
   const speeds = [...new Set(all.map((m) => m.speed))].sort((a, b) => b - a);
-  const blocked = (m: Maneuver) => u.tokens.exhausted && m.color === 'r' && u.uid !== 5701;
+  const blocked = (m: Maneuver) => (u.tokens.exhausted && m.color === 'r' && u.uid !== 5701) || (!!allow && !allow(m));
   return (
     <div className="gm-dial">
       <table className="tb-dial">
@@ -401,6 +496,7 @@ function Dial({ u, value, onPick }: { u: Unit; value: Maneuver | null | undefine
       </table>
       {value && <p className="gm-pick">{maneuverLabel(value)} · {COLOR_NAME[value.color]}</p>}
       {u.tokens.exhausted && <p className="muted">Exausta: manobras vermelhas bloqueadas.</p>}
+      {!!allow && !u.tokens.exhausted && availableManeuvers(u).some((m) => !allow(m)) && <p className="muted">Regra da aventura: algumas manobras estão bloqueadas nesta posição.</p>}
     </div>
   );
 }
@@ -457,6 +553,8 @@ export function GamePage() {
 
   const nextAttack = () => update((x) => {
     x.report = null;
+    if (x.phase !== 'combate') return;
+    if (x.extraTurn) { x.extraTurn = null; return; }
     if (x.step + 1 < combatOrder(x).length) x.step += 1;
     else endRound(x);
   });
@@ -496,7 +594,7 @@ export function GamePage() {
       </section>
     );
   } else if (g.phase === 'planejar') {
-    const live = mine.filter((u) => u.alive);
+    const live = mine.filter((u) => u.alive && !u.fixed);
     const pick = selU && selU.side === 'me' && selU.alive ? selU : live.find((u) => g.myPlans[u.id] === undefined) ?? live[0];
     const idx = pick ? live.findIndex((u) => u.id === pick.id) : -1;
     const done = live.filter((u) => g.myPlans[u.id]).length;
@@ -517,7 +615,7 @@ export function GamePage() {
           <span className="pl-count">{done} de {live.length} discos</span>
         </div>
         <div className="ai-sealed">
-          {theirs.filter((u) => u.alive).map((u) => <div key={u.id} className="ai-disc" title="Disco da IA, fechado"><span>?</span><small>{u.name}</small></div>)}
+          {theirs.filter((u) => u.alive && !u.fixed).map((u) => <div key={u.id} className="ai-disc" title="Disco da IA, fechado"><span>?</span><small>{u.name}</small></div>)}
         </div>
         {pick && (
           <div className="pl-now">
@@ -530,7 +628,7 @@ export function GamePage() {
                 <button type="button" className={!pick.air ? 'is-on' : ''} onClick={() => update((x) => { x.units.find((z) => z.id === pick.id)!.air = false; delete x.myPlans[pick.id]; })}>No solo</button>
               </div>
             )}
-            <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => m && choose(m)} />
+            <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => m && choose(m)} allow={g.sc ? (m) => scAllows(g, pick, m) : undefined} />
             <p className="muted">O gabarito e a posição final aparecem na mesa. Toque em outra manobra para trocar.</p>
           </div>
         )}
@@ -562,6 +660,7 @@ export function GamePage() {
           <div className="ai-tiles ai-tiles-sm">
             {bar.map((a) => <Tile key={a} onClick={() => setPend({ a: { kind: 'bar', action: a }, title: ACTION_NAME[a], desc: ACT_DESC[a] ?? '', icon: a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate' })}><img src={`/icons/${a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={26} height={26} /> {ACTION_NAME[a]}</Tile>)}
             {creatureActions(awaiting).map((c) => <Tile key={c.id} onClick={() => setPend({ a: { kind: 'creature', id: c.id }, title: c.label, desc: 'Ação especial da criatura. Usando ela, a criatura não ataca nesta rodada.' })} sub="ela não ataca nesta rodada">{c.label}</Tile>)}
+            {scActions(g, awaiting).map((c) => <Tile key={c.id} sub="regra da aventura" onClick={() => setPend({ a: { kind: 'sc', id: c.id }, title: c.label, desc: c.desc })}>{c.label}</Tile>)}
             {cardActions(awaiting).map((c) => <Tile key={c.key} onClick={() => setPend({ a: { kind: 'card', key: c.key }, title: c.label, desc: c.roll ? 'Usa a ação para tentar se livrar da carta de dano: rola um dado e, se der certo, a carta vira para baixo.' : 'Usa a ação para virar esta carta de dano para baixo. O efeito dela acaba, mas o dano continua contando.' })}>{c.label}</Tile>)}
           </div>
         )}
@@ -593,12 +692,27 @@ export function GamePage() {
     );
   } else if (g.phase === 'acabou') {
     const pts = destroyedPoints(g, costs);
+    const res = g.sc?.result;
+    const adv = g.sc ? adventureBySlug(g.sc.slug) : undefined;
+    const out = res?.outcome ? adv?.outcomes.find((o) => o.id === res.outcome) : undefined;
     panel = (
       <section className="ai-card ai-ask">
-        <p className="ai-kicker">Fim da partida · {g.round} rodada(s)</p>
+        <p className="ai-kicker">Fim {g.sc ? 'da aventura' : 'da partida'} · {g.round} rodada(s)</p>
+        {res && <p className={`adv-verdict is-${res.win}`}>{res.win === 'me' ? 'Você venceu' : res.win === 'ai' ? 'A IA venceu' : 'Empate'}</p>}
         <h2>{winner(g)}</h2>
+        {out && (
+          <div className="adv-outcome-card">
+            <p className="ai-kicker">Depois da batalha {out.id}</p>
+            <h3>{out.title}</h3>
+            <p>{out.summary}</p>
+            <ul className="adv-rewards">{out.rewards.map((r) => <li key={r}>{r}</li>)}</ul>
+          </div>
+        )}
         <p>Pontos destruídos: você <strong>{pts.byMe}</strong>, a IA <strong>{pts.byAi}</strong>.</p>
-        <div className="ai-actions"><button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>Nova partida</button></div>
+        <div className="ai-actions">
+          <button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>Nova partida</button>
+          {adv && <Link className="btn btn-ghost" to={`/aventuras/${adv.slug}`}>Ler a aventura</Link>}
+        </div>
       </section>
     );
   }
@@ -618,7 +732,8 @@ export function GamePage() {
               poses={g.poses}
               setPoses={(p) => update((x) => { x.poses = p; })}
               mode={g.phase === 'posicionar' ? 'place' : 'view'}
-              movable={(id) => id.startsWith('me')}
+              movable={(id) => id.startsWith('me') && !g.units.find((u) => u.id === id)?.fixed}
+              scene={g.sc}
               selected={sel}
               onSelect={setSel}
               ghosts={ghosts}
@@ -629,6 +744,7 @@ export function GamePage() {
           </div>
           <div className="gm-side">
             {panel}
+            {g.sc && <ScenarioCard g={g} />}
             <div className="gm-units">
               <p className="ai-kicker">Sua legião</p>
               {mine.map((u) => <UnitRow key={u.id} u={u} active={sel === u.id} onClick={() => setSel(u.id)} />)}
@@ -644,7 +760,7 @@ export function GamePage() {
             report={g.report}
             anim={settings.diceAnim !== false}
             onNext={g.report ? nextAttack : dismiss}
-            nextLabel={g.report ? (g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada') : g.event?.kind === 'move' && g.event.side === 'me' ? 'Escolher a ação' : 'Continuar'}
+            nextLabel={g.report ? (g.phase === 'acabou' ? 'Ver o resultado' : g.extraTurn ? 'Continuar o combate' : g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada') : g.event?.kind === 'move' && g.awaitingAction ? 'Escolher a ação' : 'Continuar'}
           />
         )}
         <details className="ai-log"><summary>Histórico da partida</summary><ol>{g.log.map((l, i) => <li key={i}>{l}</li>)}</ol></details>
@@ -660,5 +776,41 @@ function Feed({ lines }: { lines: string[] }) {
       <p className="ai-kicker">O que aconteceu na mesa</p>
       <ul>{lines.map((f, i) => <li key={i}>{f}</li>)}</ul>
     </div>
+  );
+}
+
+/** Aventura em jogo: lados, contadores, objetivos e regras especiais. */
+function ScenarioCard({ g }: { g: Game }) {
+  const sc = g.sc!;
+  const adv = adventureBySlug(sc.slug);
+  if (!adv) return null;
+  const counters: string[] = [];
+  if (sc.count.time !== undefined) counters.push(`Fichas de tempo: ${sc.count.time} de 9`);
+  if (sc.count.pts !== undefined) counters.push(`Fichas do Mal: ${sc.count.pts} de 5${sc.flags.breach ? ' · há brecha' : ''}`);
+  if (sc.count.geysers !== undefined) counters.push(`Gêiseres na mesa: ${sc.count.geysers} (a ajuda chega com 1)`);
+  if (sc.count.clues !== undefined) counters.push(`Pistas levadas para fora: ${sc.count.clues} de 2`);
+  if (sc.slug === 'atras-das-linhas-inimigas') counters.push(sc.flags.revealed ? 'A tropa foi vista pelo Inimigo.' : 'A tropa ainda está escondida.');
+  if (sc.slug === 'baronato-inferior') counters.push(sc.flags.passed ? 'Maximilian já usou a passagem pela parede.' : 'Maximilian ainda pode atravessar uma parede.');
+  const w = g.units.find((u) => u.obj === 'wagon');
+  if (w) counters.push(`Carroça: ${left(w)} de 6${left(w) <= 3 ? ' · imóvel' : ''}`);
+  return (
+    <section className="ai-card gm-adv">
+      <p className="ai-kicker">Aventura {adv.number}</p>
+      <h3>{adv.title}</h3>
+      <p className="muted">Você: <strong>{sc.names.me}</strong> · IA: <strong>{sc.names.ai}</strong></p>
+      {counters.length > 0 && <ul className="gm-adv-count">{counters.map((c) => <li key={c}>{c}</li>)}</ul>}
+      <details open>
+        <summary>Objetivos</summary>
+        {adv.objectives.map((o) => <div key={o.side} className="gm-adv-obj"><strong>{o.side}</strong><ul>{o.text.map((t) => <li key={t}>{t}</li>)}</ul></div>)}
+      </details>
+      <details>
+        <summary>Regras especiais</summary>
+        <dl className="gm-adv-rules">{adv.specialRules.map((r) => <div key={r.title}><dt>{r.title}</dt><dd>{r.text}</dd></div>)}</dl>
+      </details>
+      <details>
+        <summary>No simulador</summary>
+        <ul>{scenarioNotes(sc.slug).map((n) => <li key={n}>{n}</li>)}</ul>
+      </details>
+    </section>
   );
 }

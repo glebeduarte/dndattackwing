@@ -1,0 +1,5 @@
+// Aventuras que dá para jogar contra a IA no simulador (/jogar?aventura=slug).
+export const PLAYABLE_ADVENTURES = [
+  'roubo-no-covil', 'emboscada-no-vale',
+  'dominio-da-rainha-verde', 'baronato-inferior', 'o-toque-do-alarme-terrivel', 'cacada-grossa', 'proteja-o-prototipo', 'batalha-ladeira-acima', 'atras-das-linhas-inimigas',
+];

@@ -1863,3 +1863,26 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .ocard-toggle button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; color: inherit; opacity: .7; }
 .ocard-toggle button[aria-pressed="true"] { background: var(--accent, #b8322a); color: #fff; opacity: 1; }
 .ocard-img { width: 100%; max-width: 340px; height: auto; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.28); display: block; }
+
+/* ---------- aventuras no simulador ---------- */
+.ai-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 620px; }
+.adv-pick { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 6px 0 12px; }
+.adv-pick-tile { padding: 0 0 10px; overflow: hidden; justify-content: flex-start; font-size: 14px; }
+.adv-pick-tile img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; display: block; margin-bottom: 6px; }
+.adv-pick-tile .ai-tile-main { padding: 0 8px; line-height: 1.25; }
+.adv-legions { background: var(--bg, #faf7f2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.adv-sim-notes summary, .gm-adv summary { cursor: pointer; font-weight: 600; }
+.adv-sim-notes ul, .gm-adv ul { margin: 6px 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.adv-verdict { display: inline-block; align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; background: #eee6d8; }
+.adv-verdict.is-me { background: #dcefdc; color: #24552c; }
+.adv-verdict.is-ai { background: #f4dcd8; color: #7a241c; }
+.adv-outcome-card { border-left: 4px solid var(--accent, #8c2b22); padding: 8px 12px; background: var(--bg, #faf7f2); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.adv-outcome-card h3 { margin: 0; }
+.gm-adv { gap: 8px; }
+.gm-adv h3 { margin: 0; font-size: 18px; }
+.gm-adv-count { list-style: none; margin: 0 !important; padding: 0; font-size: 14px; font-weight: 600; }
+.gm-adv-obj { margin-top: 6px; font-size: 14px; }
+.gm-adv-rules { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; font-size: 14px; }
+.gm-adv-rules dt { font-weight: 700; }
+.gm-adv-rules dd { margin: 0; }
+.adv-play .btn { align-self: flex-start; }
