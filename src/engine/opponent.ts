@@ -53,7 +53,7 @@ export interface Unit {
   usedOnce?: boolean;
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
-  obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage';
+  obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk';
   /** Rodada em que a criatura não planeja, não se move, não age e não ataca (ataque surpresa). */
   frozenRound?: number;
   /** Não se move e não faz ações. */

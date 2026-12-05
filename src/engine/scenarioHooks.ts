@@ -19,8 +19,9 @@ export interface ScToken {
   gone?: boolean;
   /** Obstáculo para quem: solo, ar ou os dois. Sem valor, não é obstáculo. */
   level?: 'ground' | 'air' | 'both';
-  /** Obstáculo sólido (ninguém entra) em vez de obstáculo que se atravessa com penalidade. */
   label?: string;
+  /** Direção da ficha (fichas que se movem, como as de pulso). */
+  a?: number;
 }
 
 export interface ScZone { x: number; y: number; w: number; h: number; side: 'me' | 'ai'; label: string }
@@ -77,6 +78,8 @@ export interface ScenarioHooks {
   aiExtra?(g: Game, u: Unit): AttackOption | null;
   /** Depois de um ataque causar dano a um alvo. */
   afterHit?(g: Game, att: Unit, def: Unit, normal: number, crit: number, o: AttackOption): string[];
+  /** Fim da Ativação, antes do Combate (basiliscos). */
+  beforeCombat?(g: Game, rng: Rng): string[];
   /** Fase Final do cenário (tempo, gêiseres). */
   endPhase?(g: Game, rng: Rng): string[];
   /** Confere os objetivos. Devolve o resultado quando a aventura acaba. */

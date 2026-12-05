@@ -45,7 +45,7 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
 
 const TOKEN_STYLE: Record<string, { fill: string; stroke: string }> = {
   tesouro: { fill: '#e7c15a', stroke: '#8a6a12' }, geiser: { fill: '#c9c2b6', stroke: '#6c645a' }, arvore: { fill: '#5d8a4e', stroke: '#2f5426' },
-  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, fogueira: { fill: '#f08a24', stroke: '#9a3d0c' }, coluna: { fill: '#7d7468', stroke: '#3d362f' }, corpo: { fill: '#e9dcc4', stroke: '#6b5a3c' }, agulha: { fill: '#8f9aa6', stroke: '#3d4652' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
+  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, fogueira: { fill: '#f08a24', stroke: '#9a3d0c' }, coluna: { fill: '#7d7468', stroke: '#3d362f' }, corpo: { fill: '#e9dcc4', stroke: '#6b5a3c' }, agulha: { fill: '#8f9aa6', stroke: '#3d4652' }, pulso: { fill: '#f4e9a8', stroke: '#8a7a2a' }, arco: { fill: '#55505a', stroke: '#1d1815' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
 };
 const ZONE_COLOR = { ai: '#8c2b22', me: '#2f6b3a' } as const;
 const RECT_TONE: Record<string, { fill: string; stroke: string; op: number }> = {
@@ -66,6 +66,8 @@ function Token({ t, showNum }: { t: ScToken; showNum: boolean }) {
         <>
           {t.level && <circle cx={t.x} cy={t.y} r={t.r + 6} fill="none" stroke={active ? '#c0392b' : st.stroke} strokeOpacity={0.35} strokeWidth={2} strokeDasharray="4 3" />}
           <circle cx={t.x} cy={t.y} r={t.r} fill={active ? '#e0612c' : st.fill} stroke={active ? '#8c2b22' : st.stroke} strokeWidth={2} />
+          {t.a !== undefined && <line x1={t.x} y1={t.y} x2={t.x + Math.sin((t.a * Math.PI) / 180) * t.r} y2={t.y - Math.cos((t.a * Math.PI) / 180) * t.r} stroke={st.stroke} strokeWidth={3} />}
+          {t.label && t.kind === 'pulso' && <text x={t.x} y={t.y + t.r + 12} textAnchor="middle" fontSize={11} fill="#3d362f">{t.label}</text>}
           {num && <text x={t.x} y={t.y + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill="#1d1815">{t.num}</text>}
           {!num && t.kind === 'tesouro' && <text x={t.x} y={t.y + 5} textAnchor="middle" fontSize={13} fontWeight={700} fill="#5b4610">?</text>}
         </>

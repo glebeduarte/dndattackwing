@@ -8,7 +8,7 @@ import type { CreatureData } from './types';
 import { aiAttackRoll, aiDefenseRoll, resolveDamage, type Rng, type Unit } from './opponent';
 import { effAgility, effArmor, effAttack } from './damage';
 import { applyDamage, left, newGame, scCheck, type AttackOption, type AttackReport, type Game } from './match';
-import { band, baseDistance, BOARD, fwd, inArc, offBoard, RANGE_BAND, sizeOf, TEMPLATE_W, type PlanHints, type Pose, type Pt } from './table';
+import { applyManeuver, band, baseDistance, BOARD, fwd, inArc, offBoard, RANGE_BAND, sizeOf, TEMPLATE_W, type PlanHints, type Pose, type Pt } from './table';
 import { PLAYABLE_ADVENTURES } from '../data/playable';
 import { registerScenario, type ScenarioHooks, type ScResult, type ScState, type ScToken } from './scenarioHooks';
 
@@ -1553,6 +1553,254 @@ def({
       const s = sizeOf(u);
       return { score: (q) => (inEye(q, s) ? 0 : -30) + (baseDistance(q, s, { x: NEEDLE.x, y: NEEDLE.y, a: 0 }, NEEDLE.r * 2) === 0 ? -20 : 0) };
     },
+  },
+});
+
+/* =====================================================================
+   6.1 O Portão Pulsante
+   ===================================================================== */
+
+const FORK = 1209, CLOAK = 1108;
+const hasUp = (u: Unit, uid: number) => !!u.upgradeUids?.includes(uid);
+const PULSE_MOVES: { speed: number; col: number; back: boolean }[] = [1, 2].flatMap((speed) => [0, 1, 2, 3, 4].flatMap((col) => [false, true].map((back) => ({ speed, col, back }))));
+
+function pulseMove(t: ScToken, m: { speed: number; col: number; back: boolean }): Pose | null {
+  const p: Pose = { x: t.x, y: t.y, a: (t.a ?? 0) + (m.back ? 180 : 0) };
+  const q = applyManeuver(p, m, t.r * 2).pose;
+  return offBoard(q, t.r * 2) ? null : q;
+}
+const nearTok = (g: Game, x: Pt, r: number) => g.units.filter((u) => u.alive && !u.obj && g.poses[u.id] && baseDistance(g.poses[u.id], sizeOf(u), { x: x.x, y: x.y, a: 0 }, r * 2) <= RANGE_BAND);
+
+/** Valor de um movimento de pulso para um lado: dano no adversário menos dano nos amigos. */
+function pulseValue(g: Game, side: 'me' | 'ai', t: ScToken, other: ScToken, q: Pose) {
+  const clash = Math.hypot(q.x - other.x, q.y - other.y) <= t.r + other.r;
+  const hit = clash ? [...nearTok(g, q, t.r), ...nearTok(g, other, other.r)] : nearTok(g, q, t.r).filter((u) => u.element !== t.label?.split(' ')[1] && !hasUp(u, FORK));
+  return hit.reduce((n, u) => n + (u.side === side ? -1 : 1) * (clash ? 2 : 1), 0);
+}
+
+function pulseDamage(g: Game, t: ScToken, other: ScToken, rng: Rng): string[] {
+  const out: string[] = [];
+  const clash = Math.hypot(t.x - other.x, t.y - other.y) <= t.r + other.r;
+  if (clash) {
+    const seen = new Set<string>();
+    for (const u of [...nearTok(g, t, t.r), ...nearTok(g, other, other.r)]) {
+      if (seen.has(u.id)) continue; seen.add(u.id);
+      const f = aiAttackRoll(5, {}, rng).final;
+      let hits = f.filter((x) => x === 'hit').length, crits = f.filter((x) => x === 'crit').length;
+      let ignore = hasUp(u, FORK) ? 2 : u.element === 'Positive' || u.element === 'Negative' ? 1 : 0;
+      while (ignore-- > 0 && hits + crits) { if (crits) crits--; else hits--; }
+      applyDamage(g, u, hits, crits, [], rng);
+      out.push(`${u.name} é pega no choque entre as sentinelas: ${hits} de dano${crits ? ` e ${crits} crítico(s)` : ''}.`);
+    }
+    return out;
+  }
+  const kind = t.kind === 'pulso' && t.num === 1 ? 'Positive' : 'Negative';
+  for (const u of nearTok(g, t, t.r)) {
+    if (u.element === kind || hasUp(u, FORK)) { out.push(`${u.name} ignora o pulso ${kind === 'Positive' ? 'positivo' : 'negativo'}.`); continue; }
+    applyDamage(g, u, 1, 0, [], rng);
+    out.push(`O pulso ${kind === 'Positive' ? 'positivo' : 'negativo'} causa 1 de dano em ${u.name}.`);
+  }
+  return out;
+}
+
+def({
+  slug: 'o-portao-pulsante',
+  teams: [
+    { id: 'guardioes', name: 'Guardiões do Portão', sides: ['guardioes'], pitch: 'Elimine os Mestres da Chave com as duas sentinelas de energia pulsando pela câmara.' },
+    { id: 'chaveiros', name: 'Mestres da Chave', sides: ['chaveiros'], pitch: 'Elimine os Guardiões do Portão. Use as sentinelas a seu favor.' },
+  ],
+  sides: [
+    { id: 'guardioes', name: 'Guardiões do Portão', points: 150, pool: () => true, zone: [0, 0, 90, 15] },
+    { id: 'chaveiros', name: 'Mestres da Chave', points: 150, pool: () => true, zone: [0, 75, 90, 15] },
+  ],
+  notes: [
+    'As fichas de pulso se movem sozinhas na Fase Final: o app escolhe, para cada lado, o movimento que mais causa dano ao adversário.',
+    'Os Mestres da Chave não começam com o Tuning Fork of Neutrality, porque as legiões das aventuras não usam artefatos.',
+  ],
+  setup(g) {
+    g.sc!.tokens = [
+      { id: 1, x: 30, y: 450, r: 25, a: 90, kind: 'pulso', num: 1, up: true, label: 'pulso Positive' },
+      { id: 2, x: 870, y: 450, r: 25, a: 270, kind: 'pulso', num: 2, up: true, label: 'pulso Negative' },
+    ];
+  },
+  hooks: {
+    endPhase(g, rng) {
+      const out: string[] = [];
+      const [a, b] = g.sc!.tokens;
+      const first = g.initiative, second = first === 'me' ? 'ai' : 'me';
+      const best = (side: 'me' | 'ai', t: ScToken, o: ScToken) => {
+        let top: { q: Pose; v: number } | null = null;
+        for (const m of PULSE_MOVES) { const q = pulseMove(t, m); if (!q) continue; const v = pulseValue(g, side, t, o, q); if (!top || v > top.v) top = { q, v }; }
+        return top;
+      };
+      const ba = best(first, a, b), bb = best(first, b, a);
+      const [t1, t2] = (ba?.v ?? -99) >= (bb?.v ?? -99) ? [a, b] : [b, a];
+      for (const [side, t, o] of [[first, t1, t2], [second, t2, t1]] as const) {
+        const mv = best(side, t, o);
+        const who = side === 'me' ? 'Seu lado' : 'A IA';
+        if (!mv) { out.push(`${who} não conseguiu mover o pulso ${t.num === 1 ? 'positivo' : 'negativo'} sem tirá-lo da área.`); continue; }
+        Object.assign(t, { x: mv.q.x, y: mv.q.y, a: mv.q.a });
+        out.push(`${who} move o pulso ${t.num === 1 ? 'positivo' : 'negativo'}.`, ...pulseDamage(g, t, o, rng));
+      }
+      for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada pelo pulso.`); }
+      return out;
+    },
+    check: (g, final) => elimination(g, final, { guardioes: ['1', 'Os Guardiões do Portão eliminaram os Mestres da Chave.'], chaveiros: ['2', 'Os Mestres da Chave eliminaram os Guardiões do Portão.'] }),
+    plan(g, u): PlanHints {
+      const s = sizeOf(u);
+      const ts = g.sc!.tokens;
+      return { score: (q) => -ts.filter((t) => baseDistance(q, s, { x: t.x, y: t.y, a: 0 }, t.r * 2) <= RANGE_BAND * 2).length * 3 };
+    },
+  },
+});
+
+/* =====================================================================
+   6.2 O Portão da Ventania
+   ===================================================================== */
+
+const petri = (u: Unit) => Number(u.sc?.petri ?? 0);
+function stoneCheck(g: Game, u: Unit): string | null {
+  if (!u.alive || !petri(u) || petri(u) + u.dmg + u.crit < u.health) return null;
+  u.alive = false; u.sc = { ...u.sc, stone: true };
+  return `${u.name} virou pedra para sempre.`;
+}
+
+def({
+  slug: 'o-portao-da-ventania',
+  teams: [
+    { id: 'invasores', name: 'Invasores do Portão', sides: ['invasores'], pitch: 'Derrube Malebolge e os dois basiliscos antes de virar pedra.' },
+    { id: 'malebolge', name: 'Malebolge', sides: ['malebolge'], pitch: 'A gárgula e dois basiliscos que petrificam com o olhar. Elimine os Invasores.' },
+  ],
+  sides: [
+    { id: 'malebolge', name: 'Malebolge', points: 50, fixed: [2401], zone: [30, 0, 30, 8] },
+    { id: 'invasores', name: 'Invasores do Portão', points: 90, pool: (c) => c.uid !== 2401, zone: [0, 78, 90, 12] },
+  ],
+  notes: [
+    'Os basiliscos se movem e olham sozinhos no fim da Ativação: giram para a criatura inimiga mais perto, andam até 3 na direção dela e petrificam quem estiver a alcance 1 a 3 no arco frontal.',
+    'No fim de cada Fase Final sem basiliscos, os Invasores tiram 1 ficha de petrificação da criatura mais petrificada.',
+  ],
+  setup(g) {
+    const team = g.sc!.me === 'malebolge' ? 'me' : 'ai';
+    [[250, 70], [650, 70]].forEach(([x, y], i) => {
+      const b = objUnit(`${team}s${i}`, team, `Basilisco ${i + 1}`, { obj: 'basilisk', health: 5, noCrit: true, sizeMm: 40 });
+      b.sc = { side: 'malebolge' };
+      g.units.push(b);
+      g.poses[b.id] = { x, y, a: 180 };
+    });
+    const M = firstOf(g, 'malebolge');
+    if (M) g.poses[M.id] = { x: 450, y: 50, a: 180 };
+    settle(g);
+  },
+  hooks: {
+    mods(_g, att, d) {
+      const out: { atk?: number; def?: number; notes: string[] } = { notes: [] };
+      if (petri(att)) { out.atk = -petri(att); out.notes.push(`${att.name} está petrificando: -${petri(att)} dado(s) de ataque (sempre rola pelo menos 1).`); }
+      if (petri(d)) { out.def = -petri(d); out.notes.push(`${d.name} está petrificando: -${petri(d)} dado(s) de defesa.`); }
+      return out;
+    },
+    afterHit(g, _att, d) {
+      const out: string[] = [];
+      if (d.obj === 'basilisk' && left(d) <= 0 && d.alive) { d.alive = false; out.push(`${d.name} foi derrotado e sai da área na hora.`); }
+      const st = stoneCheck(g, d); if (st) out.push(st);
+      return out;
+    },
+    beforeCombat(g) {
+      const out: string[] = [];
+      for (const b of g.units.filter((u) => u.obj === 'basilisk' && u.alive)) {
+        const foes = g.units.filter((u) => u.alive && !u.obj && u.side !== b.side && g.poses[u.id]);
+        if (!foes.length) break;
+        const p = g.poses[b.id];
+        const dist = (f: Unit, q: Pose) => baseDistance(q, 40, g.poses[f.id], sizeOf(f));
+        const tgt = [...foes].sort((x, y) => dist(x, p) - dist(y, p))[0];
+        const tp = g.poses[tgt.id];
+        let q: Pose = { ...p, a: facingTo(p, tp) };
+        for (const sp of [3, 2, 1]) {
+          if (bandOf(dist(tgt, q)) <= 3) break;
+          const n = applyManeuver(q, { speed: sp, col: 2 }, 40).pose;
+          if (!offBoard(n, 40) && !g.units.some((o) => o.id !== b.id && o.alive && g.poses[o.id] && baseDistance(n, 40, g.poses[o.id], sizeOf(o)) === 0)) { q = n; break; }
+        }
+        g.poses[b.id] = q;
+        const seen = foes.filter((f) => { const r = bandOf(dist(f, q)); return r >= 1 && r <= 3 && inArc(q, g.poses[f.id], sizeOf(f), 'F'); })
+          .sort((x, y) => dist(x, q) - dist(y, q));
+        if (!seen.length) { out.push(`${b.name} se move, mas não encara ninguém.`); continue; }
+        const v = seen[0];
+        v.sc = { ...v.sc, petri: petri(v) + 1 };
+        out.push(`${b.name} encara ${v.name}: 1 ficha de petrificação (${petri(v)} no total).`);
+        const st = stoneCheck(g, v); if (st) out.push(st);
+      }
+      return out;
+    },
+    endPhase(g) {
+      if (g.units.some((u) => u.obj === 'basilisk' && u.alive)) return [];
+      const v = unitsOfSide(g, 'invasores').filter((u) => u.alive && petri(u)).sort((a, b) => petri(b) - petri(a))[0];
+      if (!v) return [];
+      v.sc = { ...v.sc, petri: petri(v) - 1 };
+      return [`Sem os basiliscos, ${v.name} perde 1 ficha de petrificação.`];
+    },
+    check(g) {
+      const inv = unitsOfSide(g, 'invasores'), mal = unitsOfSide(g, 'malebolge');
+      const iDown = inv.every((u) => dead(u)), mDown = mal.every((u) => dead(u));
+      if (iDown && mDown) return { win: 'draw', text: 'Os dois lados foram eliminados na mesma rodada. Joguem de novo.' };
+      if (iDown) return result(g, 'malebolge', '1', 'Os Invasores do Portão foram eliminados ou viraram pedra.');
+      if (mDown) return result(g, 'invasores', '2', 'Os Invasores derrubaram Malebolge e os dois basiliscos.');
+      return null;
+    },
+  },
+});
+
+/* =====================================================================
+   6.3 O Portão Sussurrante
+   ===================================================================== */
+
+const ARCH: Pt = { x: 450, y: 12 };
+const UMBRA_R = RANGE_BAND * 4 + 60;
+function inCone(g: Game, u: Unit, dir: number) {
+  const p = g.poses[u.id];
+  if (!p) return false;
+  const s = sizeOf(u);
+  return [p, ...corners(p, s)].some((q) => {
+    const d = Math.hypot(q.x - ARCH.x, q.y - ARCH.y);
+    if (d > UMBRA_R) return false;
+    return Math.abs(((facingTo(ARCH, q) - dir) % 360 + 540) % 360 - 180) <= 30;
+  });
+}
+
+def({
+  slug: 'o-portao-sussurrante',
+  teams: [
+    { id: 'despertadores', name: 'Os que o acordaram', sides: ['despertadores'], pitch: 'Derrube o gigante Ancoram enquanto as ondas da Umbra varrem a câmara.' },
+    { id: 'ancoram', name: 'Ancoram', sides: ['ancoram'], pitch: 'O gigante aponta as ondas de sombra. Elimine quem o acordou.' },
+  ],
+  sides: [
+    { id: 'ancoram', name: 'Ancoram', points: 50, fixed: [2501], zone: [0, 0, 90, 12] },
+    { id: 'despertadores', name: 'Os que o acordaram', points: 90, pool: (c) => c.uid !== 2501, zone: [0, 78, 90, 12] },
+  ],
+  notes: [
+    'O cone da Umbra é apontado automaticamente na Fase Final para atingir o maior número de inimigos de Ancoram, evitando o próprio gigante.',
+    'O cone sai do centro do arco, na borda norte, com 60 graus e alcance de cerca de 36 cm.',
+  ],
+  setup(g) {
+    g.sc!.tokens = [{ id: 1, x: ARCH.x, y: ARCH.y, r: 14, kind: 'arco', up: true, label: 'Arco selado' }];
+    g.sc!.rects = [{ x: 375, y: 0, w: 150, h: 25, label: 'Arco', tone: 'fort' }];
+  },
+  hooks: {
+    endPhase(g) {
+      const targets = g.units.filter((u) => u.alive && !u.obj);
+      let best = 180, bestV = -99;
+      for (let dir = 90; dir <= 270; dir += 5) {
+        const v = targets.reduce((n, u) => n + (inCone(g, u, dir) ? (sideOf(u) === 'ancoram' ? -2 : 1) : 0), 0);
+        if (v > bestV) { bestV = v; best = dir; }
+      }
+      g.sc!.flags.umbra = best;
+      const out = [`Ancoram aponta a Umbra (${best === 180 ? 'para o sul' : best < 180 ? 'para sudeste' : 'para sudoeste'}).`];
+      for (const u of targets.filter((x) => inCone(g, x, best))) {
+        if (isShadow(u) || hasUp(u, CLOAK)) { applyDamage(g, u, 1, 0, [], Math.random); out.push(`${u.name}, criatura de sombra, sofre 1 de dano normal.`); }
+        else { applyDamage(g, u, 0, 1, [], Math.random); out.push(`${u.name} sofre 1 de dano crítico.`); }
+      }
+      for (const u of targets) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada pela Umbra.`); }
+      return out;
+    },
+    check: (g, final) => elimination(g, final, { ancoram: ['1', 'Ancoram eliminou todos os que o acordaram.'], despertadores: ['2', 'Ancoram foi eliminado.'] }),
   },
 });
 

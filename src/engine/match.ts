@@ -242,6 +242,8 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random) {
 
 export function startCombat(g: Game, rng: Rng = Math.random) {
   g.phase = 'combate'; g.step = 0; g.report = null;
+  for (const l of hooksFor(g)?.beforeCombat?.(g, rng) ?? []) { g.log.push(l); g.feed.push(l); }
+  if (scCheck(g)) return;
   announce(g, { kind: 'phase', title: `Rodada ${g.round} · Combate`, sub: 'Do nível mais alto para o mais baixo, cada criatura ataca uma vez.' });
   for (const u of g.units) {
     u.usedOnce = false;
