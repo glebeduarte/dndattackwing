@@ -6,7 +6,5 @@ export const PLAYABLE_ADVENTURES = [
   'um-erro-fatal', 'reconquista', 'uma-agulha-no-olho',
   'o-portao-pulsante', 'o-portao-da-ventania', 'o-portao-sussurrante',
   'combate-de-perto', 'o-salao-de-luminos', 'aniquilacao-e-vitoria',
-  'um-erro-fatal', 'reconquista', 'uma-agulha-no-olho',
-  'o-portao-pulsante', 'o-portao-da-ventania', 'o-portao-sussurrante',
-  'combate-de-perto', 'o-salao-de-luminos', 'aniquilacao-e-vitoria',
+  'fortaleza-rivergard', 'mosteiro-da-pedra-sagrada', 'sociedade-feathergale', 'fortaleza-da-lua-escarlate',
 ];

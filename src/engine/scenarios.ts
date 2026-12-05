@@ -1953,6 +1953,249 @@ def({
   },
 });
 
+/* =====================================================================
+   8 A fortaleza Rivergard
+   ===================================================================== */
+
+def({
+  slug: 'fortaleza-rivergard',
+  teams: [
+    { id: 'ulfgar', name: 'Companhia de Ulfgar', sides: ['ulfgar'], pitch: 'Atravesse a areia sob as flechas de gelo e elimine os defensores da fortaleza.' },
+    { id: 'defensores', name: 'Defensores da fortaleza', sides: ['defensores'], pitch: 'Os arqueiros da fortaleza ajudam. Elimine a Companhia de Ulfgar.' },
+  ],
+  sides: [
+    { id: 'defensores', name: 'Defensores da fortaleza', points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 0, 90, 15] },
+    { id: 'ulfgar', name: 'Companhia de Ulfgar', points: 150, fixed: [3101], pool: (c) => c.uid !== 3101 && c.uid !== 2201 && c.alignment !== 'Evil', zone: [0, 75, 90, 15] },
+  ],
+  notes: ['As flechas de gelo chegam no começo da Fase Final: cada criatura da Companhia longe dos inimigos rola defesa contra 1 acerto, sem Armadura.'],
+  setup(g) {
+    for (const u of g.units) u.sc = { ...u.sc, sand: true };
+    g.sc!.edges = [{ edge: 'N', label: 'Fortaleza Rivergard', tone: 'wall' }];
+  },
+  hooks: {
+    endPhase(g, rng) {
+      const out: string[] = [];
+      for (const u of unitsOfSide(g, 'ulfgar').filter((x) => x.alive && g.poses[x.id])) {
+        const close = g.units.some((e) => e.alive && !e.obj && e.side !== u.side && g.poses[e.id] && baseDistance(g.poses[u.id], sizeOf(u), g.poses[e.id], sizeOf(e)) <= RANGE_BAND);
+        if (close) continue;
+        const d = aiDefenseRoll(effAgility(u), 3, {}, rng);
+        const dodge = d.dodges + (u.element === 'Cold' ? 1 : 0);
+        if (dodge >= 1) { out.push(`${u.name} se defende da flecha de gelo.`); continue; }
+        applyDamage(g, u, 1, 0, [], rng);
+        out.push(`Uma flecha de gelo acerta ${u.name}: 1 de dano.`);
+      }
+      for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada.`); }
+      return out;
+    },
+    check: (g, final) => elimination(g, final, { defensores: ['1', 'Os Defensores eliminaram a Companhia de Ulfgar.'], ulfgar: ['2', 'A Companhia de Ulfgar eliminou os Defensores da fortaleza.'] }),
+  },
+});
+
+/* =====================================================================
+   9 O mosteiro da Pedra Sagrada
+   ===================================================================== */
+
+const MON = { x: 270, y: 0, w: 360, h: 175 };
+const inMon = (p: Pt) => inRect(p, MON);
+const PARAPETS: Pt[] = [{ x: 300, y: 90 }, { x: 380, y: 170 }, { x: 520, y: 170 }, { x: 600, y: 90 }];
+
+def({
+  slug: 'mosteiro-da-pedra-sagrada',
+  teams: [
+    { id: 'enclave', name: 'Enclave Esmeralda', sides: ['enclave'], pitch: 'Bellatoris e aliados atacam o mosteiro. Cuidado com os espelhos dos monges.' },
+    { id: 'terra', name: 'Cultistas da Terra', sides: ['terra'], pitch: 'Defenda a muralha do mosteiro e elimine o Enclave Esmeralda.' },
+  ],
+  sides: [
+    { id: 'terra', name: 'Cultistas da Terra', points: 100, pool: (c) => c.alignment === 'Evil', zone: [28, 0, 34, 15] },
+    { id: 'enclave', name: 'Enclave Esmeralda', points: 120, fixed: [3501], must: 3506, pool: (c) => c.uid !== 3501 && c.alignment !== 'Evil', zone: [0, 78, 90, 12] },
+  ],
+  notes: [
+    'A muralha do mosteiro é desenhada como um retângulo de 36 x 17,5 cm encostado na borda norte; os parapeitos marcam a frente dela.',
+    'Quem está sobre a muralha conta como num nível diferente de quem está no solo do lado de fora: corpo a corpo entre os dois não vale.',
+    'Diante dos espelhos, a criatura voadora do Enclave sempre fica no ar e perde o ataque da rodada.',
+  ],
+  setup(g) {
+    const rocks: [number, number][] = [[18, 32], [52, 37], [74, 30], [33, 52], [68, 55], [15, 68]];
+    g.sc!.tokens = [
+      ...PARAPETS.map((p, i) => ({ id: 20 + i, ...p, r: 12, kind: 'parapeito', up: true, label: 'Parapeito' })),
+      ...rocks.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 20, kind: 'rocha', up: true, level: 'ground' as const, label: 'Formação de rocha' })),
+    ];
+    g.sc!.rects = [{ ...MON, label: 'Mosteiro', tone: 'fort' }];
+    for (const u of unitsOfSide(g, 'terra')) if (!u.flyer) { u.air = true; u.sc = { ...u.sc, wall: true }; }
+    settle(g);
+  },
+  hooks: {
+    solids(_g, u) {
+      if (sideOf(u) === 'terra' || flying(u)) return [];
+      return [{ p: { x: 360, y: 87, a: 0 }, s: 175, air: false }, { p: { x: 540, y: 87, a: 0 }, s: 175, air: false }];
+    },
+    offBoard: (_g, _u, p) => (exitEdge(p) === 'N' && inMon({ x: p.x, y: 0 }) ? 'recoil' : 'defeat'),
+    afterMove(g, u, path, rng) {
+      const out = crossedTokens(g, u, path, (t) => t.kind !== 'rocha').map((t) => hitObstacle(g, u, t, false, rng, 'uma formação de rocha'));
+      const p = g.poses[u.id], s = sizeOf(u);
+      if (u.sc?.wall && !u.flyer && !corners(p, s).some(inMon)) {
+        const f = aiAttackRoll(3, {}, rng).final;
+        const n = f.filter((x) => x === 'hit').length, c = f.filter((x) => x === 'crit').length;
+        applyDamage(g, u, n, c, [], rng);
+        u.air = false; u.sc = { ...u.sc, wall: false };
+        out.push(`caiu da muralha: ${n} de dano${c ? ` e ${c} crítico(s)` : ''}`);
+      }
+      if (sideOf(u) === 'enclave' && flying(u)) {
+        const r = Math.min(...PARAPETS.map((q) => toPt(p, s, q)));
+        const b = bandOf(r);
+        if (b >= 2 && b <= 4 && PARAPETS.some((q) => inArc(p, { x: q.x, y: q.y, a: 0 }, 24, 'F'))) {
+          u.sc = { ...u.sc, atkRound: g.round };
+          out.push('os espelhos dos monges a ofuscam: sem ataque nesta rodada');
+        }
+      }
+      return out;
+    },
+    mods: (g, att, d, o) => throughMods(g, att, d, o, 'formação(ões) de rocha', (t) => t.kind !== 'rocha'),
+    check: (g, final) => elimination(g, final, { terra: ['1', 'Os Cultistas da Terra eliminaram o Enclave Esmeralda.'], enclave: ['2', 'O Enclave Esmeralda eliminou os Cultistas da Terra.'] }),
+    plan(g, u): PlanHints {
+      const s = sizeOf(u);
+      if (u.sc?.wall) return { offOk: true, score: (q, _m, off) => (off ? -50 : corners(q, s).some(inMon) ? 4 : -25) };
+      return {};
+    },
+  },
+});
+
+/* =====================================================================
+   10 A Sociedade Feathergale
+   ===================================================================== */
+
+const riders = (g: Game) => g.units.filter((u) => u.obj === 'rider');
+
+function addRider(g: Game) {
+  const team = g.sc!.me === 'feathergale' ? 'me' : 'ai';
+  const n = riders(g).length;
+  const r = objUnit(`${team}h${n}`, team, `Cavaleiro de hipogrifo ${n + 1}`, { obj: 'rider', health: 2, agility: 2, armor: 1, noCrit: true, flyer: true, air: true, sizeMm: 50 });
+  r.sc = { side: 'feathergale' };
+  g.units.push(r);
+  const x = [450, 250, 650][n];
+  g.poses[r.id] = { x, y: BOARD - 26, a: 0 };
+  return r;
+}
+
+def({
+  slug: 'sociedade-feathergale',
+  teams: [
+    { id: 'harpistas', name: 'Harpistas', sides: ['harpistas'], pitch: 'Lá no alto, derrube a Sociedade e os três cavaleiros de hipogrifo antes que um deles fuja pelo norte.' },
+    { id: 'feathergale', name: 'Sociedade Feathergale', sides: ['feathergale'], pitch: 'Proteja os cavaleiros de hipogrifo até um deles sair pela borda dos Harpistas.' },
+  ],
+  sides: [
+    { id: 'feathergale', name: 'Sociedade Feathergale', points: 90, pool: (c) => c.flyer && c.alignment !== 'Good', zone: [0, 75, 90, 15] },
+    { id: 'harpistas', name: 'Harpistas', points: 120, fixed: [3951], pool: (c) => c.flyer && c.uid !== 3951 && c.uid !== 2201 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
+  ],
+  notes: [
+    'As legiões usam só criaturas voadoras, porque no solo ninguém age nem ataca.',
+    'Os cavaleiros sempre avançam com o gabarito reto 3, e cada um entra numa posição diferente da borda sul.',
+  ],
+  setup(g) { addRider(g); g.sc!.edges = [{ edge: 'N', label: 'Fuga dos cavaleiros', tone: 'exit' }]; },
+  hooks: {
+    activationStart(g) {
+      const out: string[] = [];
+      for (const r of riders(g).filter((x) => x.alive)) {
+        const q = applyManeuver(g.poses[r.id], { speed: 3, col: 2 }, 50).pose;
+        g.poses[r.id] = q;
+        if (q.y + 25 < 0) { r.alive = false; r.escaped = true; g.sc!.flags.fled = true; out.push(`${r.name} saiu pela borda dos Harpistas!`); }
+        else out.push(`${r.name} avança.`);
+      }
+      return out;
+    },
+    afterMove(g, u) {
+      if (u.obj || flying(u)) return [];
+      u.noActionRound = true; u.sc = { ...u.sc, atkRound: g.round };
+      return ['está no solo: os ventos das proteções a impedem de agir e de atacar'];
+    },
+    afterHit(_g, _a, d) { if (d.obj === 'rider' && left(d) <= 0 && d.alive) { d.alive = false; return [`${d.name} foi derrubado.`]; } return []; },
+    endPhase(g, rng) {
+      const out: string[] = [];
+      for (const u of g.units.filter((x) => x.alive && !x.obj && !flying(x))) { applyDamage(g, u, 1, 0, [], rng); out.push(`${u.name} está no solo e sofre 1 de dano das tempestades.`); }
+      for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada.`); }
+      if (riders(g).length < 3) { const r = addRider(g); out.push(`${r.name} entra pela borda sul.`); }
+      return out;
+    },
+    check(g) {
+      if (g.sc!.flags.fled) return result(g, 'feathergale', '1', 'Um cavaleiro de hipogrifo fugiu pela borda dos Harpistas.');
+      if (unitsOfSide(g, 'harpistas').every((u) => dead(u))) return result(g, 'feathergale', '1', 'A Sociedade eliminou os Harpistas.');
+      const fg = unitsOfSide(g, 'feathergale');
+      if (riders(g).length === 3 && fg.every((u) => dead(u))) return result(g, 'harpistas', '2', 'Os Harpistas derrubaram a Sociedade e os três cavaleiros.');
+      return null;
+    },
+    plan(g, u): PlanHints {
+      if (sideOf(u) !== 'harpistas') return {};
+      const r = riders(g).filter((x) => x.alive).sort((a, b) => g.poses[a.id].y - g.poses[b.id].y)[0];
+      const s = sizeOf(u);
+      return r ? { score: (q) => near(q, s, g.poses[r.id], 1.5) } : {};
+    },
+  },
+});
+
+/* =====================================================================
+   11 A fortaleza da Lua Escarlate
+   ===================================================================== */
+
+function fireAttack(g: Game, u: Unit, dice: number, rng: Rng): string {
+  const f = aiAttackRoll(dice, {}, rng).final;
+  const d = aiDefenseRoll(effAgility(u), 1, {}, rng);
+  const resist = u.element === 'Fire' || sideOf(u) === 'chama' || (sideOf(u) === 'alianca' && g.round <= 3);
+  const res = resolveDamage(f.filter((x) => x === 'hit').length, f.filter((x) => x === 'crit').length, d.dodges + (resist ? 1 : 0), 0);
+  applyDamage(g, u, res.normal, res.crit, [], rng);
+  return `${u.name}: ${res.normal} de dano${res.crit ? ` e ${res.crit} crítico(s)` : ''}${resist ? ' (resistência a fogo: +1 esquiva)' : ''}`;
+}
+
+def({
+  slug: 'fortaleza-da-lua-escarlate',
+  teams: [
+    { id: 'alianca', name: 'Aliança dos Lordes', sides: ['alianca'], pitch: 'Borion e aliados invadem a fortaleza cheia de armadilhas de fogo.' },
+    { id: 'chama', name: 'Chama Eterna', sides: ['chama'], pitch: 'Dispare as armadilhas de fogo na hora certa e elimine a Aliança.' },
+  ],
+  sides: [
+    { id: 'chama', name: 'Chama Eterna', points: 170, pool: (c) => c.alignment === 'Evil', zone: [0, 0, 90, 15] },
+    { id: 'alianca', name: 'Aliança dos Lordes', points: 200, fixed: [4301], must: 4306, pool: (c) => c.uid !== 4301 && c.alignment !== 'Evil', zone: [0, 75, 90, 15] },
+  ],
+  notes: [
+    'As armadilhas ficam onde o mapa do livreto sugere, e a armadilha especial é sorteada.',
+    'O app dispara as armadilhas pela Chama Eterna quando atingem mais inimigos que aliados.',
+  ],
+  setup(g, rng) {
+    const pts: [number, number][] = [[26, 28], [64, 28], [44, 38], [18, 52], [70, 52], [34, 60]];
+    g.sc!.tokens = pts.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'armadilha', num: i + 1, label: 'Armadilha de fogo' }));
+    g.sc!.flags.special = 1 + Math.floor(rng() * 6);
+    g.sc!.count.ward = 3;
+    settle(g);
+  },
+  hooks: {
+    afterMove(g, u, _path, rng) {
+      if (u.obj || !g.poses[u.id]) return [];
+      const out: string[] = [];
+      for (const t of live(g)) {
+        const special = t.num === g.sc!.flags.special && t.up && Number(g.sc!.flags.firstRound ?? 99) < g.round && !g.sc!.flags.second;
+        const lvl = levelOf(u);
+        if (!t.up && toTok(g, u, t) <= RANGE_BAND) {
+          const hit = g.units.filter((x) => x.alive && !x.obj && g.poses[x.id] && levelOf(x) === lvl && toTok(g, x, t) <= RANGE_BAND);
+          if (hit.filter((x) => sideOf(x) === 'alianca').length <= hit.filter((x) => sideOf(x) === 'chama').length) continue;
+          t.up = true;
+          if (t.num === g.sc!.flags.special) g.sc!.flags.firstRound = g.round;
+          out.push(`a Chama Eterna dispara a armadilha ${t.num}: ${hit.map((x) => fireAttack(g, x, 3, rng)).join('; ')}`);
+        } else if (special && toTok(g, u, t) <= RANGE_BAND * 2 && sideOf(u) === 'alianca') {
+          const hit = g.units.filter((x) => x.alive && !x.obj && g.poses[x.id] && toTok(g, x, t) <= RANGE_BAND * 2);
+          if (hit.filter((x) => sideOf(x) === 'alianca').length <= hit.filter((x) => sideOf(x) === 'chama').length) continue;
+          g.sc!.flags.second = true;
+          out.push(`a armadilha ${t.num} era a especial e explode de novo: ${hit.map((x) => fireAttack(g, x, 5, rng)).join('; ')}`);
+        }
+      }
+      return out;
+    },
+    endPhase(g) {
+      if (g.round <= 3) { g.sc!.count.ward = Math.max(0, 3 - g.round); return [g.round < 3 ? `A proteção de Quelindritar dura mais ${3 - g.round} rodada(s).` : 'A proteção de Quelindritar contra fogo acabou.']; }
+      return [];
+    },
+    check: (g, final) => elimination(g, final, { chama: ['1', 'A Chama Eterna eliminou a Aliança dos Lordes.'], alianca: ['2', 'A Aliança dos Lordes eliminou a Chama Eterna.'] }),
+  },
+});
+
 /** Texto de regras, objetivos e diferenças do simulador para a tela. */
 export function scenarioNotes(slug: string) { return DEFS.get(slug)?.notes ?? []; }
 export function scenarioTeams(slug: string) { return DEFS.get(slug)?.teams ?? []; }

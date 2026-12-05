@@ -196,6 +196,12 @@ let lastAiAction: string | null = null;
     A criatura do jogador para esperando a ação. Cada passo vira um evento para a tela mostrar. */
 export function activateNext(g: Game, rng: Rng = Math.random) {
   if (g.phase !== 'ativar' || g.awaitingAction) return;
+  const hs = hooksFor(g);
+  if (g.step === 0 && hs?.activationStart && g.sc && g.sc.flags.actStart !== g.round) {
+    g.sc.flags.actStart = g.round;
+    for (const l of hs.activationStart(g, rng)) { g.log.push(l); g.feed.push(l); }
+    if (scCheck(g)) return;
+  }
   const order = activationOrder(g);
   if (g.step >= order.length) { startCombat(g, rng); return; }
   const u = order[g.step];

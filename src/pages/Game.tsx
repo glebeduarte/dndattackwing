@@ -183,7 +183,8 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
 
 /* ---------- preparação ---------- */
 
-const CHAPTER_GROUP = (n: number) => (n < 3 ? 'Caixa básica' : 'Onda 1');
+const CHAPTER_GROUP = (n: number) => (n < 3 ? 'Caixa básica' : n >= 8 ? 'Onda 6' : `Onda ${Math.floor(n) - 2}`);
+const GROUPS = ['Caixa básica', 'Onda 1', 'Onda 2', 'Onda 3', 'Onda 4', 'Onda 5', 'Onda 6'];
 
 function legionLine(l: ScenarioLegions['me']) {
   return l.creatures.map((c) => `${c.name}${c.equippedUpgrades().length ? ` (${c.equippedUpgrades().map((u) => u.name).join(', ')})` : ''}`).join(' · ');
@@ -215,7 +216,7 @@ function AdventureSetup({ initial, onStart }: { initial?: string | null; onStart
     <>
       <section className="ai-card">
         <h2>1. A aventura</h2>
-        {['Caixa básica', 'Onda 1'].map((grp) => (
+        {GROUPS.map((grp) => (
           <div key={grp}>
             <p className="ai-kicker">{grp}</p>
             <div className="ai-tiles adv-pick">
@@ -261,7 +262,7 @@ function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): v
     <div className="ai-setup">
       <div className="ai-tiles ai-tiles-row ai-mode" role="tablist">
         <Tile on={mode === 'livre'} onClick={() => setMode('livre')} sub="duas legiões, vence quem destruir a outra">Partida livre</Tile>
-        <Tile on={mode === 'aventura'} onClick={() => setMode('aventura')} sub="Caixa básica e Onda 1, com as regras de cada uma">Aventura</Tile>
+        <Tile on={mode === 'aventura'} onClick={() => setMode('aventura')} sub="Caixa básica e Ondas 1 a 6, com as regras de cada uma">Aventura</Tile>
       </div>
       {mode === 'aventura' ? <AdventureSetup initial={params.get('aventura')} onStart={onStart} /> : <FreeSetup onStart={onStart} />}
     </div>

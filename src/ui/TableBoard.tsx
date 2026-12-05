@@ -45,7 +45,7 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
 
 const TOKEN_STYLE: Record<string, { fill: string; stroke: string }> = {
   tesouro: { fill: '#e7c15a', stroke: '#8a6a12' }, geiser: { fill: '#c9c2b6', stroke: '#6c645a' }, arvore: { fill: '#5d8a4e', stroke: '#2f5426' },
-  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, fogueira: { fill: '#f08a24', stroke: '#9a3d0c' }, coluna: { fill: '#7d7468', stroke: '#3d362f' }, corpo: { fill: '#e9dcc4', stroke: '#6b5a3c' }, agulha: { fill: '#8f9aa6', stroke: '#3d4652' }, pulso: { fill: '#f4e9a8', stroke: '#8a7a2a' }, protecao: { fill: '#c9b8e8', stroke: '#5b3a8a' }, arco: { fill: '#55505a', stroke: '#1d1815' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
+  escombro: { fill: '#9b8a74', stroke: '#5b4c3a' }, fogueira: { fill: '#f08a24', stroke: '#9a3d0c' }, coluna: { fill: '#7d7468', stroke: '#3d362f' }, corpo: { fill: '#e9dcc4', stroke: '#6b5a3c' }, agulha: { fill: '#8f9aa6', stroke: '#3d4652' }, pulso: { fill: '#f4e9a8', stroke: '#8a7a2a' }, protecao: { fill: '#c9b8e8', stroke: '#5b3a8a' }, parapeito: { fill: '#b7ab97', stroke: '#5d554c' }, rocha: { fill: '#8a7a64', stroke: '#4a3e2e' }, armadilha: { fill: '#e9a27a', stroke: '#8a2b22' }, arco: { fill: '#55505a', stroke: '#1d1815' }, pico: { fill: '#c7d3de', stroke: '#566a80' }, pista: { fill: '#f3e08a', stroke: '#8a7a2a' }, centro: { fill: '#1d1815', stroke: '#1d1815' },
 };
 const ZONE_COLOR = { ai: '#8c2b22', me: '#2f6b3a' } as const;
 const RECT_TONE: Record<string, { fill: string; stroke: string; op: number }> = {

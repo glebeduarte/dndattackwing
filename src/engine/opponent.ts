@@ -53,7 +53,7 @@ export interface Unit {
   usedOnce?: boolean;
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
-  obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk';
+  obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk' | 'rider';
   /** Rodada em que a criatura não planeja, não se move, não age e não ataca (ataque surpresa). */
   frozenRound?: number;
   /** Não se move e não faz ações. */
@@ -98,6 +98,8 @@ export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> &
   let list = baseManeuvers(u);
   // Aerobat Amulet pego no covil de Balagos: as manobras vermelhas de voo contam como brancas
   if (u.sc?.amulet) list = list.map((m) => (m.grid === 'flight' && m.color === 'r' ? { ...m, color: 'w' as const } : m));
+  // Areia da praia (aventura 8): no solo, velocidade maior que 1 conta como vermelha
+  if (u.sc?.sand) list = list.map((m) => (m.grid === 'ground' && m.speed > 1 ? { ...m, color: 'r' as const } : m));
   return adjustManeuvers(u as Unit, list);
 }
 

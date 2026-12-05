@@ -78,6 +78,8 @@ export interface ScenarioHooks {
   aiExtra?(g: Game, u: Unit): AttackOption | null;
   /** Depois de um ataque causar dano a um alvo. */
   afterHit?(g: Game, att: Unit, def: Unit, normal: number, crit: number, o: AttackOption): string[];
+  /** Começo da Ativação, antes de qualquer criatura se mover (cavaleiros de hipogrifo). */
+  activationStart?(g: Game, rng: Rng): string[];
   /** Fim da Ativação, antes do Combate (basiliscos). */
   beforeCombat?(g: Game, rng: Rng): string[];
   /** Fase Final do cenário (tempo, gêiseres). */

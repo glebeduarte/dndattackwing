@@ -89,3 +89,7 @@ describe('aventuras no simulador', () => {
     expect(combatOrder(g).slice(-1)[0].obj).toBe('ballista');
   });
 });
+
+describe('lista de aventuras jogáveis', () => {
+  it('não repete aventura', () => { expect(new Set(PLAYABLE).size).toBe(PLAYABLE.length); });
+});
