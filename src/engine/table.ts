@@ -198,7 +198,7 @@ export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, 
   const p = poses[u.id];
   const s = sizeOf(u);
   const res = applyManeuver(p, m, s);
-  const list = [...units.filter((x) => x.alive && x.id !== u.id && poses[x.id]).map((x) => ({ p: poses[x.id], s: sizeOf(x), air: flying(x) })), ...solids];
+  const list = [...units.filter((x) => x.alive && x.id !== u.id && poses[x.id] && !(x.obj === 'tent' && x.side === u.side)).map((x) => ({ p: poses[x.id], s: sizeOf(x), air: flying(x) })), ...solids];
   if (!overlaps(res.pose, s, list)) return { pose: res.pose, bumped: false, over: false, path: res.path };
   const air = list.filter((o) => o.air);
   if (flying(u) && !overlaps(res.pose, s, air)) {

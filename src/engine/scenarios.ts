@@ -1149,6 +1149,194 @@ def({
   },
 });
 
+/* ---------- utilidades comuns das Ondas 2 a 6 ---------- */
+
+/** Vitória por eliminação: vence quem ainda tem criaturas (peças do cenário não contam). */
+function elimination(g: Game, final: boolean, outs: Record<string, [string, string]>): ScResult | null {
+  const me = creaturesOf(g, 'me').some((u) => u.alive || u.escaped), ai = creaturesOf(g, 'ai').some((u) => u.alive || u.escaped);
+  if (!final && me && ai) return null;
+  if (!me && !ai) return { win: 'draw', text: 'Os dois lados foram eliminados no mesmo turno. Joguem de novo.' };
+  const team = me ? g.sc!.me : g.sc!.ai;
+  const [id, text] = outs[team];
+  return result(g, team, id, text);
+}
+
+/** Cantos da base na mesa: frente-esquerda, frente-direita, trás-direita, trás-esquerda. */
+function corners(p: Pose, s: number): Pt[] {
+  const f = fwd(p.a), r = { x: -f.y, y: f.x }, h = s / 2;
+  return [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: p.x + f.x * h * a + r.x * h * b, y: p.y + f.y * h * a + r.y * h * b }));
+}
+const inRect = (q: Pt, r: { x: number; y: number; w: number; h: number }) => q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h;
+/** Flanco esquerdo ou direito inteiro dentro de uma área retangular. */
+function flankIn(p: Pose, s: number, r: { x: number; y: number; w: number; h: number }) {
+  const c = corners(p, s).map((q) => inRect(q, r));
+  return (c[0] && c[3]) || (c[1] && c[2]);
+}
+
+const SHADOW = new Set([1101, 1102, 5701, 6001]);
+const isShadow = (u: Unit) => SHADOW.has(u.uid);
+const highest = (g: Game, side: 'me' | 'ai') => Math.max(0, ...creaturesOf(g, side).filter((u) => u.alive).map((u) => u.level));
+
+/* =====================================================================
+   4.1 O abismo uivante
+   ===================================================================== */
+
+const CHASM = { x: 360, y: 360, w: 180, h: 180 };
+const isAarakocra = (u: Unit) => u.uid >= 1001 && u.uid <= 1012;
+const isSquadronData = (c: CreatureData) => c.uid >= 1007 && c.uid <= 1012;
+const toChasm = (p: Pose, s: number) => baseDistance(p, s, { x: 450, y: 450, a: 0 }, CHASM.w);
+
+def({
+  slug: 'o-abismo-uivante',
+  teams: [
+    { id: 'parlamentares', name: 'Força parlamentar', sides: ['parlamentares'], pitch: 'A tropa Aarakocra guarda a Chave na beira do abismo. Elimine o Culto sem perder a tropa.' },
+    { id: 'culto', name: 'Força do Culto', sides: ['culto'], pitch: 'Derrube a tropa Aarakocra. O vento do abismo atrapalha quem voa, menos os aarakocras.' },
+  ],
+  sides: [
+    { id: 'parlamentares', name: 'Força parlamentar', points: 120, fixed: [1009], pool: (c) => !isSquadronData(c) && c.alignment !== 'Evil', zone: [0, 0, 90, 10] },
+    { id: 'culto', name: 'Força do Culto', points: 120, pool: (c) => !(c.uid >= 1001 && c.uid <= 1012) && c.alignment !== 'Good', zone: [0, 80, 90, 10] },
+  ],
+  notes: [
+    'O abismo tem 18 cm no centro. Cair nele vale quando o flanco esquerdo ou direito inteiro da base termina dentro dele.',
+    'A distância da tropa ao abismo é medida da base inteira, não só do soldado da ponta, e passa a valer a partir da Fase Final da rodada 2, para dar tempo de a tropa sair da área inicial.',
+  ],
+  setup(g) {
+    g.sc!.rects = [{ ...CHASM, label: 'Abismo', tone: 'chasm' }];
+  },
+  hooks: {
+    afterMove(g, u) {
+      const out: string[] = [];
+      const p = g.poses[u.id], s = sizeOf(u), inside = flankIn(p, s, CHASM);
+      if (!flying(u) && inside) { u.dmg = u.health + 9; u.alive = false; out.push('caiu no abismo e foi derrotada'); return out; }
+      if (flying(u) && !isAarakocra(u)) {
+        u.noActionRound = true; out.push('o vento do abismo impede a ação de quem está no ar');
+        if (inside) { u.tokens.exhausted = true; out.push('voou por cima do abismo e recebe Exaustão'); }
+      }
+      return out;
+    },
+    endPhase(g) {
+      const out: string[] = [];
+      if (g.round < 2) return out;
+      for (const u of g.units.filter((x) => x.alive && isAarakocra(x) && sideOf(x) === 'parlamentares')) {
+        if (bandOf(toChasm(g.poses[u.id], sizeOf(u))) > 3) { u.alive = false; out.push(`${u.name} se afastou demais do abismo e perdeu o controle dele: está derrotada.`); }
+      }
+      return out;
+    },
+    check(g) {
+      const tropa = unitsOfSide(g, 'parlamentares').filter(isAarakocra);
+      const tDown = tropa.every((u) => dead(u)), cDown = unitsOfSide(g, 'culto').every((u) => dead(u));
+      if (tDown && cDown) return { win: 'draw', text: 'Os dois objetivos foram cumpridos ao mesmo tempo. Joguem de novo.' };
+      if (tDown) return result(g, 'culto', '2', 'A tropa Aarakocra caiu. O Culto toma a Chave.');
+      if (cDown) return result(g, 'parlamentares', '1', 'A Força do Culto foi eliminada.');
+      return null;
+    },
+    plan(g, u): PlanHints {
+      const s = sizeOf(u);
+      if (isAarakocra(u) && sideOf(u) === 'parlamentares') return { score: (q) => (bandOf(toChasm(q, s)) > 2 ? -25 : 0) };
+      if (!flying(u)) return { score: (q) => (flankIn(q, s, CHASM) ? -2000 : 0) };
+      return { score: (q) => (flankIn(q, s, CHASM) && !isAarakocra(u) ? -6 : 0) };
+    },
+  },
+});
+
+/* =====================================================================
+   4.2 Uma noite de sombras
+   ===================================================================== */
+
+const FIRE = { x: 450, y: 600 };
+/** Com qualquer parte a alcance 2 do clarão (que já é o alcance 2 em volta da fogueira). */
+const lit = (g: Game, u: Unit) => !!g.poses[u.id] && toPt(g.poses[u.id], sizeOf(u), FIRE) <= RANGE_BAND * 4;
+
+def({
+  slug: 'uma-noite-de-sombras',
+  teams: [
+    { id: 'umberlis', name: 'Umberlis', sides: ['umberlis'], pitch: 'Ataque o acampamento no escuro e deixe só um sobrevivente, ferido, para interrogar.' },
+    { id: 'campistas', name: 'Campistas', sides: ['campistas'], pitch: 'Sobreviva ao ataque surpresa e derrube o dragão de sombras perto da fogueira.' },
+  ],
+  sides: [
+    { id: 'umberlis', name: 'Umberlis', points: 60, fixed: [1101], zone: [0, 0, 90, 15] },
+    { id: 'campistas', name: 'Campistas', points: 80, pool: (c) => !c.flyer, zone: [32, 47, 26, 26] },
+  ],
+  notes: [
+    'Fica no escuro a criatura que está a mais de alcance 4 da fogueira (alcance 2 do clarão, que já ocupa o alcance 2 em volta dela).',
+    'Feitiços de Escuridão ainda não mudam a luz da fogueira.',
+    'Na rodada 1 os Campistas não planejam, não se movem, não fazem ação e não atacam.',
+  ],
+  setup(g) {
+    g.sc!.tokens = [{ id: 1, x: FIRE.x, y: FIRE.y, r: 12, kind: 'fogueira', up: true, label: 'Fogueira' }];
+    g.sc!.rects = [{ x: FIRE.x - 300, y: FIRE.y - 300, w: 600, h: 600, label: 'Luz da fogueira', tone: 'light' }];
+    for (const u of unitsOfSide(g, 'campistas')) u.frozenRound = 1;
+    settle(g);
+  },
+  hooks: {
+    mods(g, _att, d) {
+      return isShadow(d) && !lit(g, d) ? { eyeToDodge: 1 } : {};
+    },
+    check(g) {
+      const U = firstOf(g, 'umberlis'), camp = unitsOfSide(g, 'campistas');
+      if (dead(U)) return result(g, 'campistas', '1', 'Os Campistas eliminaram Umberlis.');
+      const live = camp.filter((u) => u.alive);
+      if (!live.length) return result(g, 'umberlis', '3', 'Umberlis eliminou todos os Campistas e ficou sem ninguém para interrogar. Vitória parcial.');
+      if (live.length === 1 && camp.length > 1 && left(live[0]) <= 2) return result(g, 'umberlis', '2', `Sobrou só ${live[0].name}, com ${left(live[0])} de Vida. Umberlis tem um prisioneiro para interrogar.`);
+      return null;
+    },
+    plan(g, u): PlanHints {
+      if (!isShadow(u)) return {};
+      const s = sizeOf(u);
+      return { score: (q) => (toPt(q, s, FIRE) > RANGE_BAND * 4 ? 3 : 0) };
+    },
+  },
+});
+
+/* =====================================================================
+   4.3 Os olhos sempre atentos
+   ===================================================================== */
+
+const tentOf = (g: Game, side: string) => g.units.find((u) => u.obj === 'tent' && sideOf(u) === side);
+
+def({
+  slug: 'os-olhos-sempre-atentos',
+  teams: [
+    { id: 'sarpiel', name: 'Força de Sarpiel', sides: ['sarpiel'], pitch: 'O anjo guardião e os aliados Bons e Neutros contra o Culto, aos pés da estátua.' },
+    { id: 'culto', name: 'Força do Culto', sides: ['culto'], pitch: 'Criaturas Malignas e Neutras contra o anjo que atrapalhou a obra.' },
+  ],
+  sides: [
+    { id: 'sarpiel', name: 'Força de Sarpiel', points: 150, fixed: [1201], pool: (c) => c.uid !== 1201 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
+    { id: 'culto', name: 'Força do Culto', points: 150, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
+  ],
+  notes: [
+    'As barracas são peças de 5 cm. Para o lado adversário elas param o movimento no solo como uma base; o próprio lado passa por elas.',
+    'Atacar através da barraca adversária dá +1 dado de defesa ao alvo.',
+  ],
+  setup(g) {
+    for (const [side, y] of [['sarpiel', 275], ['culto', 625]] as const) {
+      const team = g.sc!.me === side ? 'me' : 'ai';
+      const t = objUnit(`${team}t0`, team, side === 'sarpiel' ? 'Barraca de Sarpiel' : 'Barraca do Culto', { obj: 'tent', health: 3, noCrit: true, sizeMm: 50 });
+      t.sc = { side };
+      g.units.push(t);
+      g.poses[t.id] = { x: 450, y, a: side === 'sarpiel' ? 180 : 0 };
+    }
+    settle(g);
+  },
+  hooks: {
+    mods(g, att, d, o) {
+      const out: { atk?: number; def?: number; notes: string[] } = { notes: [] };
+      if (!d.obj && d.level === highest(g, d.side)) { out.atk = 1; out.notes.push(`Bravura: ${d.name} é a criatura de Nível mais alto do lado dela, +1 dado de ataque.`); }
+      const tent = g.units.find((u) => u.obj === 'tent' && u.alive && u.side !== att.side);
+      if (tent && !o.area && d.id !== tent.id && segPt(g.poses[att.id], g.poses[d.id], g.poses[tent.id]) <= 25) { out.def = 1; out.notes.push('O ataque passa pela barraca adversária: +1 dado de defesa.'); }
+      return out;
+    },
+    actions(g, u) {
+      const t = tentOf(g, sideOf(u));
+      if (!t || !t.alive || u.obj || u.dmg <= 0 || baseDistance(g.poses[u.id], sizeOf(u), g.poses[t.id], sizeOf(t)) > RANGE_BAND) return [];
+      return [{ id: 'descansar', label: 'Descansar na barraca', desc: 'Remove 1 Carta de Dano virada para baixo. A criatura não ataca nesta rodada.' }];
+    },
+    doAction(g, u) { u.dmg -= 1; u.sc = { ...u.sc, atkRound: g.round }; return 'descansou na barraca e tirou 1 carta de dano virada para baixo'; },
+    aiAction(g, u) { return this.actions!(g, u).length && left(u) <= 2 ? this.doAction!(g, u, 'descansar', Math.random) : null; },
+    check: (g, final) => elimination(g, final, { sarpiel: ['1', 'A Força de Sarpiel eliminou o Culto.'], culto: ['2', 'A Força do Culto eliminou os defensores do anjo.'] }),
+  },
+});
+
 /** Texto de regras, objetivos e diferenças do simulador para a tela. */
 export function scenarioNotes(slug: string) { return DEFS.get(slug)?.notes ?? []; }
 export function scenarioTeams(slug: string) { return DEFS.get(slug)?.teams ?? []; }

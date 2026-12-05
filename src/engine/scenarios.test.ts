@@ -42,8 +42,8 @@ function autoplay(g: Game, rng: () => number, rounds = 14) {
 }
 
 describe('aventuras no simulador', () => {
-  it('as 9 aventuras da Caixa básica e da Onda 1 existem nos dados', () => {
-    expect(PLAYABLE).toHaveLength(9);
+  it('as aventuras jogáveis existem nos dados', () => {
+    expect(PLAYABLE.length).toBeGreaterThanOrEqual(9);
     for (const s of PLAYABLE) expect(adventureBySlug(s), s).toBeTruthy();
   });
 

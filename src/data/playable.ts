@@ -2,4 +2,5 @@
 export const PLAYABLE_ADVENTURES = [
   'roubo-no-covil', 'emboscada-no-vale',
   'dominio-da-rainha-verde', 'baronato-inferior', 'o-toque-do-alarme-terrivel', 'cacada-grossa', 'proteja-o-prototipo', 'batalha-ladeira-acima', 'atras-das-linhas-inimigas',
+  'o-abismo-uivante', 'uma-noite-de-sombras', 'os-olhos-sempre-atentos',
 ];

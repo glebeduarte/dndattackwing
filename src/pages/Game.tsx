@@ -594,8 +594,8 @@ export function GamePage() {
       </section>
     );
   } else if (g.phase === 'planejar') {
-    const live = mine.filter((u) => u.alive && !u.fixed);
-    const pick = selU && selU.side === 'me' && selU.alive ? selU : live.find((u) => g.myPlans[u.id] === undefined) ?? live[0];
+    const live = mine.filter((u) => u.alive && !u.fixed && u.frozenRound !== g.round);
+    const pick = selU && live.some((u) => u.id === selU.id) ? selU : live.find((u) => g.myPlans[u.id] === undefined) ?? live[0];
     const idx = pick ? live.findIndex((u) => u.id === pick.id) : -1;
     const done = live.filter((u) => g.myPlans[u.id]).length;
     const choose = (m: Maneuver) => {
@@ -617,6 +617,7 @@ export function GamePage() {
         <div className="ai-sealed">
           {theirs.filter((u) => u.alive && !u.fixed).map((u) => <div key={u.id} className="ai-disc" title="Disco da IA, fechado"><span>?</span><small>{u.name}</small></div>)}
         </div>
+        {!live.length && <p className="muted">Nenhuma criatura sua planeja nesta rodada (regra da aventura). Revele os discos para seguir.</p>}
         {pick && (
           <div className="pl-now">
             <p className="st-kicker">Disco {idx + 1} de {live.length}</p>

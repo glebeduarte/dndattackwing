@@ -86,6 +86,8 @@ const enemiesOf = (g: Game, u: Unit) => {
   return g.units.filter((x) => x.alive && left(x) > 0 && x.side !== u.side && g.poses[x.id] && (!h?.targetable || h.targetable(g, u, x)));
 };
 export const isActive = (u: Unit) => u.alive && !u.fixed;
+/** Parada nesta rodada pelo cenário (ataque surpresa). */
+export const isFrozen = (g: Game, u: Unit) => u.frozenRound === g.round;
 
 /** Confere os objetivos da aventura; quando alguém cumpre o seu, a partida acaba. */
 export function scCheck(g: Game, final = false) {
@@ -107,6 +109,7 @@ export function startPlanning(g: Game, rng: Rng = Math.random) {
 
 /** A manobra que a IA escolheria para esta criatura, com as dicas do cenário. */
 export function autoPlan(g: Game, u: Unit, rng: Rng = Math.random) {
+  if (isFrozen(g, u)) return null;
   const h = hooksFor(g);
   const hint = h?.plan?.(g, u) ?? {};
   return planOnTable(u, g.units, g.poses, rng, {
@@ -119,7 +122,7 @@ export const scActions = (g: Game, u: Unit) => (u.noActionRound ? [] : hooksFor(
 /** A manobra é permitida pelo cenário nesta posição? */
 export const scAllows = (g: Game, u: Unit, m: Maneuver) => hooksFor(g)?.allow?.(g, u, m) ?? true;
 
-export const allPlanned = (g: Game) => alive(g, 'me').filter(isActive).every((u) => g.myPlans[u.id] !== undefined);
+export const allPlanned = (g: Game) => alive(g, 'me').filter((u) => isActive(u) && !isFrozen(g, u)).every((u) => g.myPlans[u.id] !== undefined);
 
 /* ---------- ativação ---------- */
 
@@ -139,7 +142,7 @@ export function bounceBack(p: Pose, s: number): Pose {
 }
 
 function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over: boolean; off: boolean } {
-  const plan = u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
+  const plan = isFrozen(g, u) ? undefined : u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
   let line = `${u.name}: `;
   const from = g.poses[u.id];
   let path: Pt[] = [], bumped = false, over = false;
@@ -169,7 +172,7 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
 function aiAction(g: Game, u: Unit, rng: Rng): string {
   const a = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
-  if (u.noActionRound) return 'sem ação nesta rodada (regra da aventura)';
+  if (u.noActionRound || isFrozen(g, u)) return 'sem ação nesta rodada (regra da aventura)';
   if (u.tokens.exhausted) return 'sem ação: está exausta';
   const sa = hooksFor(g)?.aiAction?.(g, u);
   if (sa) return `ação da aventura: ${sa}`;
@@ -195,7 +198,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   const u = order[g.step];
   const mv = moveUnit(g, u, rng);
   let action: string | undefined, actionKey: string | undefined;
-  if (u.side === 'me' && u.alive && !u.noActionRound && !scCheck(g)) {
+  if (u.side === 'me' && u.alive && !u.noActionRound && !isFrozen(g, u) && !scCheck(g)) {
     g.awaitingAction = u.id;
     g.feed.push(mv.line + '.'); g.log.push(mv.line + '.');
   } else {
@@ -256,7 +259,7 @@ const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'e
 
 /** Todos os ataques possíveis daqui, com alvos já no arco e no alcance. */
 export function attackOptions(g: Game, u: Unit): AttackOption[] {
-  if (!u.alive || u.escaped || !g.poses[u.id]) return [];
+  if (!u.alive || u.escaped || !g.poses[u.id] || isFrozen(g, u)) return [];
   const extra = hooksFor(g)?.extraAttacks?.(g, u) ?? [];
   if (!canAttack(u) || u.sc?.atkRound === g.round) return extra;
   const foes = enemiesOf(g, u);
@@ -345,9 +348,11 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const notes = [...r.notes, ...mods.notes, ...(sm.notes ?? [])];
     if (t.defMinus) notes.push(`${t.name} rola ${t.defMinus} dado(s) de defesa a menos nesta rodada.`);
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
+    let eyesLeft = eyes;
+    if (sm.eyeToDodge && eyes) { const k = Math.min(sm.eyeToDodge, eyes); dodges += k; eyesLeft -= k; notes.push(`${t.name} é Sombra no escuro: ${k} olho(s) viram esquiva.`); }
     if (resist) notes.push(`${t.name} resiste a ${o.element}: +1 esquiva.`);
     const hc = applyCritToHit(atk.filter((f) => f === 'hit').length, atk.filter((f) => f === 'crit').length, mods);
-    if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyes) { dodges += eyes; t.tokens.concentrate = false; notes.push(`${t.name} gastou Concentração: ${eyes} olho(s) viraram esquiva.`); }
+    if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyesLeft) { dodges += eyesLeft; t.tokens.concentrate = false; notes.push(`${t.name} gastou Concentração: ${eyesLeft} olho(s) viraram esquiva.`); }
     if (hc.hits + hc.crits > dodges && t.tokens.dodge) { dodges += 1; t.tokens.dodge = false; notes.push(`${t.name} gastou a ficha de Esquiva.`); }
     if (mods.usesOnce) t.usedOnce = true;
     const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : o.penetrates && !mods.noPenetrate ? 0 : effArmor(t);
