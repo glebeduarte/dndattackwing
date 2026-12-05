@@ -1804,6 +1804,155 @@ def({
   },
 });
 
+/* =====================================================================
+   7.1 Combate de perto
+   ===================================================================== */
+
+const allWalls = (label: string) => (['N', 'S', 'E', 'W'] as const).map((e) => ({ edge: e, label, tone: 'wall' }));
+
+def({
+  slug: 'combate-de-perto',
+  teams: [
+    { id: 'drizzt', name: 'Forças de Drizzt', sides: ['drizzt'], pitch: 'Drizzt e aliados Bons e Neutros num pátio murado onde ninguém voa alto.' },
+    { id: 'culto', name: 'Forças do Culto do Dragão', sides: ['culto'], pitch: 'Criaturas Neutras e Malignas. Elimine as Forças de Drizzt no pátio.' },
+  ],
+  sides: [
+    { id: 'drizzt', name: 'Forças de Drizzt', points: 120, fixed: [2701], pool: (c) => c.uid !== 2701 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
+    { id: 'culto', name: 'Forças do Culto do Dragão', points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
+  ],
+  notes: ['Toda criatura voadora fica em rasante o jogo inteiro: ataca e é atacada corpo a corpo por quem está no solo. Pousar por vontade própria ainda não está disponível.'],
+  setup(g) {
+    for (const u of g.units) if (u.flyer) u.sc = { ...u.sc, swoop: true };
+    g.sc!.edges = allWalls('Muros do pátio');
+  },
+  hooks: {
+    offBoard: () => 'recoil',
+    check: (g, final) => elimination(g, final, { drizzt: ['1', 'As Forças de Drizzt eliminaram o Culto.'], culto: ['2', 'As Forças do Culto eliminaram as de Drizzt.'] }),
+    plan: () => ({ offOk: true, score: (_q, _m, off) => (off ? -30 : 0) }),
+  },
+});
+
+/* =====================================================================
+   7.2 O salão de Luminos, o Poderoso
+   ===================================================================== */
+
+def({
+  slug: 'o-salao-de-luminos',
+  teams: [
+    { id: 'eyruaad', name: 'Forças de Eyruaad', sides: ['eyruaad'], pitch: 'Eyruaad e aliados pequenos, Bons e Neutros, no salão escuro do trono.' },
+    { id: 'culto', name: 'Forças do Culto do Dragão', sides: ['culto'], pitch: 'Criaturas pequenas, Neutras e Malignas. Elimine as Forças de Eyruaad.' },
+  ],
+  sides: [
+    { id: 'eyruaad', name: 'Forças de Eyruaad', points: 120, fixed: [2801], pool: (c) => c.uid !== 2801 && c.alignment !== 'Evil' && c.base === 'Small', zone: [0, 0, 90, 15] },
+    { id: 'culto', name: 'Forças do Culto do Dragão', points: 120, pool: (c) => c.alignment !== 'Good' && c.base === 'Small', zone: [0, 75, 90, 15] },
+  ],
+  notes: ['No salão escuro, as criaturas de Sombra convertem 1 olho em esquiva ao se defender.'],
+  setup(g) { g.sc!.edges = allWalls('Paredes do salão'); },
+  hooks: {
+    offBoard: () => 'recoil',
+    mods: (_g, _a, d) => (isShadow(d) ? { eyeToDodge: 1 } : {}),
+    check: (g, final) => elimination(g, final, { eyruaad: ['1', 'As Forças de Eyruaad eliminaram o Culto.'], culto: ['1', 'As Forças do Culto eliminaram as de Eyruaad.'] }),
+    plan: () => ({ offOk: true, score: (_q, _m, off) => (off ? -30 : 0) }),
+  },
+});
+
+/* =====================================================================
+   7.3 Aniquilação e vitória
+   ===================================================================== */
+
+const isMaurg = (u: Unit) => u.uid === 2901;
+
+function ward(g: Game, n: number, rng: Rng): string[] {
+  const all = g.units.filter((u) => u.alive && !u.obj);
+  const out: string[] = [];
+  switch (n) {
+    case 1:
+      for (const u of all) { if (u.element === 'Negative') applyDamage(g, u, 1, 0, [], rng); else if (u.dmg > 0) u.dmg -= 1; }
+      out.push('Energia positiva: cada criatura tira 1 carta de dano virada para baixo; as de energia negativa recebem 1.'); break;
+    case 2:
+      for (const u of all.filter((x) => x.element !== 'Acid')) { if (u.armor > 0) u.armor -= 1; else applyDamage(g, u, 1, 0, [], rng); }
+      out.push('Chuva ácida: cada criatura que não é de ácido perde 1 de Armadura, ou recebe 1 dano se não tiver Armadura.'); break;
+    case 3:
+      for (const u of all.filter((x) => x.element !== 'Negative' && x.dmg > 0)) { u.dmg -= 1; applyDamage(g, u, 0, 1, [], rng); }
+      out.push('Energia vampírica: uma carta virada para baixo de cada criatura ferida vira para cima.'); break;
+    case 4:
+      for (const u of all.filter((x) => x.element !== 'Cold')) u.noActionRound = true;
+      out.push('Ventos gelados: ninguém, menos as criaturas de frio, faz Ações pelo resto da rodada.'); break;
+    case 5:
+      g.sc!.flags.wild = g.round; out.push('Magia selvagem: ataques de feitiço rolam +1 dado nesta rodada.'); break;
+    case 6:
+      g.sc!.flags.hero = g.round; out.push('Música de heroísmo: todas as criaturas rolam +1 dado de ataque nesta rodada.'); break;
+    case 7:
+      for (const u of all) if (u.upgrades?.length) u.upgrades = u.upgrades.slice(0, -1);
+      out.push('Esfera de aniquilação: cada criatura descarta 1 melhoria.'); break;
+  }
+  return out;
+}
+
+def({
+  slug: 'aniquilacao-e-vitoria',
+  teams: [
+    { id: 'bem', name: 'Dragões bons', sides: ['bem'], pitch: 'Ative as sete proteções antigas antes que Maurghoros destrua vocês.' },
+    { id: 'mal', name: 'Dragões malignos', sides: ['mal'], pitch: 'Maurghoros não pode cair enquanto houver proteções na área. Elimine os dragões bons.' },
+  ],
+  sides: [
+    { id: 'mal', name: 'Dragões malignos', points: 200, fixed: [2901], pool: (c) => c.uid !== 2901 && c.uid !== 101 && c.alignment !== 'Good', zone: [0, 0, 90, 12] },
+    { id: 'bem', name: 'Dragões bons', points: 200, pool: (c) => c.alignment !== 'Evil', zone: [0, 78, 90, 12] },
+  ],
+  notes: [
+    'A ordem dos números das proteções é sorteada pelo app.',
+    'Magia selvagem dá +1 dado aos ataques de feitiço em vez de rolar duas vezes; na esfera de aniquilação, cada criatura perde a última melhoria da lista.',
+  ],
+  setup(g, rng) {
+    const nums = shuffle([1, 2, 3, 4, 5, 6, 7], rng);
+    const spots: [number, number][] = [[45, 45], [14, 45], [76, 45], [30, 23], [62, 18], [33, 68], [62, 67]];
+    g.sc!.tokens = spots.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'protecao', num: nums[i], label: 'Proteção' }));
+    const M = g.units.find(isMaurg);
+    if (M) M.sc = { ...M.sc, floor: true };
+    g.sc!.count.wards = 7;
+    settle(g);
+  },
+  hooks: {
+    actions(g, u) {
+      if (sideOf(u) !== 'bem' || live(g).some((t) => t.up)) return [];
+      const t = live(g).find((x) => !x.up && toTok(g, u, x) <= RANGE_BAND);
+      return t ? [{ id: `w${t.id}`, label: 'Ativar a proteção', desc: 'Revela a ficha e aplica o efeito dela. Na próxima Fase Final ela sai da área; quando a última sair, Maurghoros é aniquilado.' }] : [];
+    },
+    doAction(g, _u, id, rng) {
+      const t = g.sc!.tokens.find((x) => `w${x.id}` === id)!;
+      t.up = true;
+      const out = ward(g, t.num!, rng);
+      return `ativou a proteção ${t.num}. ${out.join(' ')}`;
+    },
+    aiAction(g, u) { const a = this.actions!(g, u); return a.length ? this.doAction!(g, u, a[0].id, Math.random) : null; },
+    mods(g, _att, _d, o) {
+      const out: { atk?: number; notes: string[] } = { notes: [] };
+      if (g.sc!.flags.hero === g.round) { out.atk = 1; out.notes.push('Música de heroísmo: +1 dado de ataque.'); }
+      if (g.sc!.flags.wild === g.round && /spell|feiti/i.test(o.sub + o.label)) { out.atk = (out.atk ?? 0) + 1; out.notes.push('Magia selvagem: +1 dado no feitiço.'); }
+      return out;
+    },
+    endPhase(g) {
+      const t = live(g).find((x) => x.up);
+      if (!t) return [];
+      t.gone = true;
+      g.sc!.count.wards = live(g).length;
+      if (!g.sc!.count.wards) { g.sc!.flags.annihilated = true; return ['A última proteção sai da área: Maurghoros é aniquilado.']; }
+      return [`A proteção ${t.num} se apaga. Restam ${g.sc!.count.wards}.`];
+    },
+    check(g) {
+      if (g.sc!.flags.annihilated) return result(g, 'bem', '2', 'As sete proteções foram ativadas e Maurghoros foi aniquilado.');
+      if (unitsOfSide(g, 'bem').every((u) => dead(u) || left(u) <= 0)) return result(g, 'mal', '1', 'Os Dragões malignos eliminaram os Dragões bons.');
+      return null;
+    },
+    plan(g, u): PlanHints {
+      if (sideOf(u) !== 'bem') return {};
+      const s = sizeOf(u);
+      const ts = live(g).filter((t) => !t.up);
+      return ts.length ? { score: (q) => Math.max(...ts.map((t) => near(q, s, t, 2))) } : {};
+    },
+  },
+});
+
 /** Texto de regras, objetivos e diferenças do simulador para a tela. */
 export function scenarioNotes(slug: string) { return DEFS.get(slug)?.notes ?? []; }
 export function scenarioTeams(slug: string) { return DEFS.get(slug)?.teams ?? []; }

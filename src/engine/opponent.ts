@@ -229,7 +229,7 @@ export function chooseTarget(u: Unit, enemies: Unit[], answers: Record<string, A
     for (const w of u.attacks) {
       const arcOk = (w.arc === 'Rear' ? 'B' : 'F') === a.arc;
       if (!arcOk || w.range < a.range) continue;
-      if (w.type === 'Melee' && e.air !== u.air) continue;
+      if (w.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop) continue;
       const left = e.health - e.dmg - e.crit;
       const score = -left * 2 - a.range + (w.arc === 'Forward' ? 0.5 : 0);
       if (score > bestScore) { bestScore = score; best = { target: e, weapon: w, range: a.range as Dist }; }
@@ -369,7 +369,7 @@ export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, Arc
   for (const w of u.attacks) {
     for (const e of enemies) {
       const r = inReach(e, 1, w.range, w.arc === 'Rear' ? 'B' : w.arc === '360' ? '360' : 'F');
-      if (!r || (w.type === 'Melee' && e.air !== u.air)) continue;
+      if (!r || (w.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop)) continue;
       const exp = expectedDamage(u.attack, e, false, false);
       const kill = exp >= e.health - e.dmg - e.crit ? 1.5 : 0;
       plans.push({ label: w.description, dice: u.attack, fixed: 0, penetrates: false, element: null, area: null, targets: [e], range: r, score: exp + kill + (r === 4 ? -0.2 : 0), effectOnly: false });

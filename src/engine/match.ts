@@ -274,7 +274,7 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
     for (const e of foes) {
       const r = arcs[e.id];
       if (!r?.range || r.range > a.range || (a.arc !== '360' && r.arc !== (a.arc === 'Rear' ? 'B' : 'F'))) continue;
-      if (a.type === 'Melee' && e.air !== u.air) continue;
+      if (a.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop) continue;
       out.push({
         key: `p${i}-${e.id}`, label: a.description, sub: `contra ${e.name} · Alcance ${r.range} · ${effAttack(u)} dados`, dice: effAttack(u), fixed: 0,
         penetrates: false, element: null, area: null, effectOnly: false, targets: [e], ranges: { [e.id]: r.range as Dist }, kind: a.type === 'Melee' ? 'Melee' : 'Ranged', primary: true,

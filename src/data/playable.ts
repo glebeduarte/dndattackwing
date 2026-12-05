@@ -5,6 +5,8 @@ export const PLAYABLE_ADVENTURES = [
   'o-abismo-uivante', 'uma-noite-de-sombras', 'os-olhos-sempre-atentos',
   'um-erro-fatal', 'reconquista', 'uma-agulha-no-olho',
   'o-portao-pulsante', 'o-portao-da-ventania', 'o-portao-sussurrante',
+  'combate-de-perto', 'o-salao-de-luminos', 'aniquilacao-e-vitoria',
   'um-erro-fatal', 'reconquista', 'uma-agulha-no-olho',
   'o-portao-pulsante', 'o-portao-da-ventania', 'o-portao-sussurrante',
+  'combate-de-perto', 'o-salao-de-luminos', 'aniquilacao-e-vitoria',
 ];
