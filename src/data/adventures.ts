@@ -2097,7 +2097,7 @@ export const CHAPTER_COVER: Record<string, string> = {
   '3.2': 'maximilian',
   '3.3': 'nymmestra',
   '3.4': 'jarl-horn',
-  '3.5': 'balagos',
+  '3.5': 'balista',
   '3.6': 'zhentarim',
   '3.7': 'harper-elfo',
   '4.1': 'aarakocra',

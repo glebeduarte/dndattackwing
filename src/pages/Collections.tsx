@@ -71,7 +71,7 @@ const SET_PT: Record<string, string> = { Starter: 'Caixa básica' };
 /* Capas que já existem no portal, ligadas à miniatura de cada caixa. */
 const COVER: Record<string, string> = {
   Starter: '/aventuras/galadaeros.svg', 'Green Dragon': '/aventuras/claugiyliamatar.svg', Wraith: '/aventuras/maximilian.svg',
-  'Sun Elf Wizard': '/aventuras/nymmestra.svg', 'Frost Giant': '/aventuras/jarl-horn.svg', Hobgoblin: '/aventuras/zhentarim.svg',
+  'Sun Elf Wizard': '/aventuras/nymmestra.svg', 'Frost Giant': '/aventuras/jarl-horn.svg', 'Dwarven Ballista': '/aventuras/balista.svg', Hobgoblin: '/aventuras/zhentarim.svg',
   'Sun Elf Troop': '/aventuras/harper-elfo.svg', 'Aarakocra Troop': '/aventuras/aarakocra.svg', 'Black Shadow Dragon': '/aventuras/umberlis.svg',
   'Movanic Deva': '/aventuras/sarpiel.svg', Wyvern: '/aventuras/blackthorn.svg', Harpy: '/aventuras/sycorax.svg', 'Silver Dragon': '/aventuras/vakka.svg',
   'Gold Dragon': '/aventuras/pacatus.svg', Gargoyle: '/aventuras/malebolge.svg', 'Stone Giant': '/aventuras/ancoram.svg',
