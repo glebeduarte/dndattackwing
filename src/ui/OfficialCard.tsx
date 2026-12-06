@@ -23,11 +23,11 @@ export function WithOfficialCard({ kind, uid, name, children }: { kind: 'creatur
   return (
     <div className="ocard">
       <div className="ocard-toggle" role="group" aria-label="Versão da carta">
-        <button type="button" aria-pressed={mode === 'original'} onClick={() => setMode('original')}>Carta original</button>
+        <button type="button" aria-pressed={mode === 'original'} onClick={() => setMode('original')}>{uid >= 9900 ? 'Carta custom' : 'Carta original'}</button>
         <button type="button" aria-pressed={mode === 'recriada'} onClick={() => setMode('recriada')}>Texto em português</button>
       </div>
       {mode === 'original'
-        ? <img key={src} className="ocard-img" src={src} alt={`Carta oficial de ${name}`} width={375} height={525} decoding="async" />
+        ? <img key={src} className="ocard-img" src={src} alt={`Carta ${uid >= 9900 ? 'custom' : 'oficial'} de ${name}`} width={375} height={525} decoding="async" />
         : children}
     </div>
   );

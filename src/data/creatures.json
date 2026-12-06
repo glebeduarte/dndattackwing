@@ -18366,5 +18366,296 @@
    "Heroic",
    "Heroic"
   ]
+ },
+ {
+  "classtype": "Ancient White Dracolich (Undead White Dragon)",
+  "alignment": "Evil",
+  "elements": [
+   "Cold",
+   "Negative"
+  ],
+  "flyer": true,
+  "base": "Huge",
+  "set": "Ancient White Dracolich (Custom)",
+  "wave": "Custom",
+  "custom": true,
+  "movement": {
+   "flight": {
+    "1": [
+     null,
+     "g",
+     "g",
+     "g",
+     null,
+     null
+    ],
+    "2": [
+     "r",
+     "w",
+     "g",
+     "w",
+     "r",
+     null
+    ],
+    "3": [
+     "r",
+     "w",
+     "w",
+     "w",
+     "r",
+     "r"
+    ],
+    "4": [
+     null,
+     null,
+     "r",
+     null,
+     null,
+     null
+    ],
+    "reds": 6,
+    "reverse": 0,
+    "wingover": 1
+   },
+   "ground": {
+    "0": [
+     null,
+     null,
+     "w",
+     null,
+     null,
+     null
+    ],
+    "1": [
+     null,
+     "w",
+     "g",
+     "w",
+     null,
+     null
+    ],
+    "2": [
+     "r",
+     "w",
+     "w",
+     "w",
+     "r",
+     null
+    ],
+    "3": [
+     null,
+     null,
+     "r",
+     null,
+     null,
+     null
+    ],
+    "-1": [
+     null,
+     null,
+     "r",
+     null,
+     null,
+     null
+    ],
+    "reds": 4,
+    "reverse": 1,
+    "wingover": 0
+   }
+  },
+  "primary_attacks": [
+   {
+    "type": "Melee",
+    "range": 2,
+    "description": "Bite",
+    "arc": "Forward"
+   },
+   {
+    "type": "Melee",
+    "range": 2,
+    "description": "Tail",
+    "arc": "Rear"
+   }
+  ],
+  "actions": [
+   "Dodge",
+   "Target",
+   "Concentrate"
+  ],
+  "_id": "custom-9901",
+  "uid": 9901,
+  "name": "Kaelvyrax",
+  "identifiers": [
+   "Kaelvyrax",
+   "Undead",
+   "Dracolich",
+   "Dragon",
+   "Huge",
+   "Undead Dragon",
+   "White Dracolich",
+   "Undead White Dragon",
+   "White Dragon",
+   "Ancient Dragon",
+   "White",
+   "Ancient White Dracolich"
+  ],
+  "level": 17,
+  "cost": 58,
+  "unique": true,
+  "attack": 5,
+  "agility": 0,
+  "health": 8,
+  "armor": 3,
+  "special": "When Kaelvyrax inflicts damage with a Bite attack, the target receives an Exhaustion Token. If the target already has an Exhaustion Token, it suffers 1 additional normal damage instead.",
+  "upgrades": [
+   "Dragon",
+   "Dragon",
+   "Dragon",
+   "Arcane"
+  ]
+ },
+ {
+  "classtype": "Ancient White Dracolich (Undead White Dragon)",
+  "alignment": "Evil",
+  "elements": [
+   "Cold",
+   "Negative"
+  ],
+  "flyer": true,
+  "base": "Huge",
+  "set": "Ancient White Dracolich (Custom)",
+  "wave": "Custom",
+  "custom": true,
+  "movement": {
+   "flight": {
+    "1": [
+     null,
+     "g",
+     "g",
+     "g",
+     null,
+     null
+    ],
+    "2": [
+     "r",
+     "w",
+     "g",
+     "w",
+     "r",
+     null
+    ],
+    "3": [
+     "r",
+     "w",
+     "w",
+     "w",
+     "r",
+     "r"
+    ],
+    "4": [
+     null,
+     null,
+     "r",
+     null,
+     null,
+     null
+    ],
+    "reds": 6,
+    "reverse": 0,
+    "wingover": 1
+   },
+   "ground": {
+    "0": [
+     null,
+     null,
+     "w",
+     null,
+     null,
+     null
+    ],
+    "1": [
+     null,
+     "w",
+     "g",
+     "w",
+     null,
+     null
+    ],
+    "2": [
+     "r",
+     "w",
+     "w",
+     "w",
+     "r",
+     null
+    ],
+    "3": [
+     null,
+     null,
+     "r",
+     null,
+     null,
+     null
+    ],
+    "-1": [
+     null,
+     null,
+     "r",
+     null,
+     null,
+     null
+    ],
+    "reds": 4,
+    "reverse": 1,
+    "wingover": 0
+   }
+  },
+  "primary_attacks": [
+   {
+    "type": "Melee",
+    "range": 2,
+    "description": "Bite",
+    "arc": "Forward"
+   },
+   {
+    "type": "Melee",
+    "range": 2,
+    "description": "Tail",
+    "arc": "Rear"
+   }
+  ],
+  "actions": [
+   "Dodge",
+   "Target",
+   "Concentrate"
+  ],
+  "_id": "custom-9902",
+  "uid": 9902,
+  "name": "Ancient White Dracolich",
+  "identifiers": [
+   "Undead",
+   "Dracolich",
+   "Dragon",
+   "Huge",
+   "Undead Dragon",
+   "White Dracolich",
+   "Undead White Dragon",
+   "White Dragon",
+   "Ancient Dragon",
+   "White",
+   "Ancient White Dracolich"
+  ],
+  "level": 13,
+  "cost": 42,
+  "unique": false,
+  "attack": 5,
+  "agility": 0,
+  "health": 7,
+  "armor": 2,
+  "special": null,
+  "upgrades": [
+   "Dragon",
+   "Dragon"
+  ]
  }
 ]

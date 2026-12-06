@@ -15915,5 +15915,111 @@
   ],
   "cost_penalty": [],
   "cost_special": null
+ },
+ {
+  "element": "Cold",
+  "area": "Cone",
+  "arc": "Forward",
+  "range": 2,
+  "dts": 3,
+  "disables": false,
+  "discards": false,
+  "exhausts": false,
+  "action": false,
+  "attack": true,
+  "penetrates": true,
+  "set": "Ancient White Dracolich (Custom)",
+  "wave": "Custom",
+  "unique": false,
+  "hitlevel": "Either",
+  "restriction": [
+   {
+    "func": "identifier",
+    "params": {
+     "required": "Dracolich"
+    }
+   }
+  ],
+  "cost_penalty": [],
+  "cost_special": null,
+  "custom": true,
+  "_id": "custom-9903",
+  "uid": 9903,
+  "name": "Necrotic Frost Breath",
+  "classtype": "Breath Weapon (Ranged Cone)",
+  "upgrade": "Dragon",
+  "cost": "6",
+  "text": "*Attack:* Make a *5-Dice Attack* against each Creature in a Range 2 Cone (ground or air) in your forward arc. This attack penetrates Armor. Each Creature that suffers at least 1 damage receives an Exhaustion Token.\n\nAfterwards, place 3 [DT] on this Upgrade.\n\n*Must be a Dracolich to equip.*"
+ },
+ {
+  "element": null,
+  "area": null,
+  "arc": null,
+  "range": null,
+  "dts": null,
+  "disables": false,
+  "discards": true,
+  "exhausts": false,
+  "action": false,
+  "attack": false,
+  "penetrates": false,
+  "set": "Ancient White Dracolich (Custom)",
+  "wave": "Custom",
+  "unique": true,
+  "hitlevel": "Either",
+  "restriction": [
+   {
+    "func": "identifier",
+    "params": {
+     "required": "Dracolich"
+    }
+   }
+  ],
+  "cost_penalty": [],
+  "cost_special": null,
+  "custom": true,
+  "_id": "custom-9904",
+  "uid": 9904,
+  "name": "Frozen Phylactery",
+  "classtype": "Artifact",
+  "upgrade": "Dragon",
+  "cost": "4",
+  "artifact": true,
+  "text": "The first time you would be destroyed, discard this Upgrade instead. Remove all your Damage Cards, then take Damage Cards face down until you have 2 Health remaining. You stay in play.\n\n*Must be a Dracolich to equip.*"
+ },
+ {
+  "element": null,
+  "area": null,
+  "arc": null,
+  "range": null,
+  "dts": null,
+  "disables": false,
+  "discards": false,
+  "exhausts": false,
+  "action": false,
+  "attack": false,
+  "penetrates": false,
+  "set": "Ancient White Dracolich (Custom)",
+  "wave": "Custom",
+  "unique": false,
+  "hitlevel": "Either",
+  "restriction": [
+   {
+    "func": "identifier",
+    "params": {
+     "required": "Undead Dragon"
+    }
+   }
+  ],
+  "cost_penalty": [],
+  "cost_special": null,
+  "custom": true,
+  "_id": "custom-9905",
+  "uid": 9905,
+  "name": "Aura of Cold",
+  "classtype": "Special",
+  "upgrade": "Dragon",
+  "cost": "3",
+  "text": "Enemy Creatures within Range 1 of you at the start of the Activation Phase cannot perform Red Maneuvers this round.\n\n*Must be an Undead Dragon to equip.*"
  }
 ]

@@ -99,6 +99,8 @@ const BY_UID: Record<number, string> = {
   5002: 'young-green-dragon',
   5601: 'red-dracolich',
   5701: 'shadow-black-dragon',
+  9901: 'ancient-white-dracolich',
+  9902: 'ancient-white-dracolich',
 };
 
 export function avatarFor(uid: number): string | undefined {
