@@ -2033,6 +2033,6 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .st-unit-text { display: grid; place-items: center; aspect-ratio: 375/525; background: var(--surface); font-size: 11px; font-weight: 600; padding: 6px; text-align: center; color: inherit; }
 .st-unit-text small { display: block; font-weight: 400; color: var(--muted); }
 .st-zoom { position: fixed; inset: 0; z-index: 1000; background: rgba(20,16,12,.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
-.st-zoom img { max-width: min(380px, 90vw); max-height: 78vh; width: auto; height: auto; border-radius: 14px; }
+.st-zoom > img { max-width: min(380px, 90vw); max-height: 78vh; width: auto; height: auto; border-radius: 14px; }
 .st-zoom-card { width: min(380px, 92vw); max-height: 80vh; overflow: auto; background: #fffaf1; color: #1d1710; border-radius: 14px; padding: 12px; }
 @media (min-width: 900px) { .st-unit { width: 110px; } }
