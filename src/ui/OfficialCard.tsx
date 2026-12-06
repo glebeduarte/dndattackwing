@@ -3,8 +3,14 @@ import official from '../data/officialCards.json';
 
 const CREATURES = new Set<number>(official.creature);
 const UPGRADES = new Set<number>(official.upgrade);
+// Cartas escaneadas pelo Scanner de Cartas: chegam como SVG com a imagem embutida.
+const scanned = (official as { scanned?: { creature?: number[]; upgrade?: number[] } }).scanned ?? {};
+const SCANNED_C = new Set<number>(scanned.creature ?? []);
+const SCANNED_U = new Set<number>(scanned.upgrade ?? []);
 
 export function officialCardSrc(kind: 'creature' | 'upgrade', uid: number): string | null {
+  const isScanned = kind === 'creature' ? SCANNED_C.has(uid) : SCANNED_U.has(uid);
+  if (isScanned) return `/cards/${kind[0]}-${uid}.svg`;
   const has = kind === 'creature' ? CREATURES.has(uid) : UPGRADES.has(uid);
   return has ? `/cards/${kind[0]}-${uid}.webp` : null;
 }
