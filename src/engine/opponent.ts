@@ -55,6 +55,8 @@ export interface Unit {
   feinted?: boolean;
   onceCombat?: boolean;
   zenoBlock?: number;
+  /** Filactéria Congelada (custom) já usada. */
+  phylactery?: boolean;
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
   obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk' | 'rider';

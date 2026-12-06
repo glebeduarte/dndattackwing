@@ -416,6 +416,19 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const wasUp = left(t) > 0;
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
     if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(`${t.name} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.`); }
+    // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão
+    if (res.normal + res.crit > 0 && t.alive) {
+      if (att.uid === 9901 && o.primary && /Bite/i.test(o.label)) {
+        if (t.tokens.exhausted) { applyDamage(g, t, 1, 0, report.drawn, rng); notes.push(`Kaelvyrax: ${t.name} já estava exausta e sofreu 1 de dano a mais.`); }
+        else { t.tokens.exhausted = true; notes.push(`Kaelvyrax: ${t.name} recebeu uma ficha de Exaustão.`); }
+      }
+      if (o.special?.uid === 9903) { t.tokens.exhausted = true; notes.push(`Sopro de Gelo Necrótico: ${t.name} recebeu uma ficha de Exaustão.`); }
+    }
+    // Filactéria Congelada: na primeira vez que seria destruída, volta com 2 de Vida
+    if (wasUp && left(t) <= 0 && t.alive && (t.upgradeUids ?? []).includes(9904) && !t.phylactery) {
+      t.phylactery = true; t.crit = 0; t.dmg = Math.max(0, t.health - 2); if (t.cards) t.cards = [];
+      notes.push(`Filactéria Congelada: ${t.name} não caiu e voltou com 2 de Vida.`); g.log.push(`${t.name} usou a Filactéria Congelada.`);
+    }
     if (wasUp && left(t) <= 0 && t.alive) {
       if (att.uid === 2901 && !t.sc?.floor) { t.alive = false; att.dmg += 1; notes.push(`Maurghoros tirou ${t.name} da mesa na hora e recebeu 1 carta de dano virada para baixo.`); g.log.push(`${t.name} foi derrotada.`); }
       if (att.uid === 3701 && att.dmg > 0) { att.dmg -= 1; notes.push('Ulharos tirou 1 carta de dano virada para baixo de si.'); }
