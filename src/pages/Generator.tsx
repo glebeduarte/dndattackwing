@@ -329,7 +329,7 @@ export function Generator() {
           ))}
         </section>
       </div>
-      {dialog && <PrintDialog onClose={() => setDialog(false)} />}
+      {dialog && results && printIdx !== null && results[printIdx] && <PrintDialog onClose={() => setDialog(false)} legion={results[printIdx].legion} name={`Legião gerada ${limit} pts (opção ${printIdx + 1})`} subtitle="D&D Attack Wing · legião do gerador" />}
       {results && printIdx !== null && results[printIdx] && <PrintSheet legion={results[printIdx].legion} name={`Legião gerada ${limit} pts (opção ${printIdx + 1})`} subtitle="D&D Attack Wing · legião do gerador" />}
     </Shell>
   );

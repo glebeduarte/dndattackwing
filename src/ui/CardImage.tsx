@@ -4,10 +4,10 @@ import { ALIGN_LABEL, CardText, GameIcon, SLOT_LABEL } from './bits';
 import { useCardLang } from '../i18n/cards';
 
 /** A carta como imagem (oficial ou custom). Sem digitalização, desenha uma carta de texto do mesmo tamanho. */
-export function CreatureImage({ c, legion, className = '' }: { c: Creature; legion?: Legion; className?: string }) {
+export function CreatureImage({ c, legion, className = '', eager = false }: { c: Creature; legion?: Legion; className?: string; eager?: boolean }) {
   const tr = useCardLang();
   const src = officialCardSrc('creature', c.uid);
-  if (src) return <img className={`cimg ${className}`} src={src} alt={`Carta de ${c.name}`} width={375} height={525} loading="lazy" decoding="async" />;
+  if (src) return <img className={`cimg ${className}`} src={src} alt={`Carta de ${c.name}`} width={375} height={525} loading={eager ? "eager" : "lazy"} decoding="async" />;
   return (
     <div className={`cimg cimg-text cimg-creature ${className}`} role="img" aria-label={`Carta de ${c.name}`}>
       <div className="cimg-head">
@@ -28,10 +28,10 @@ export function CreatureImage({ c, legion, className = '' }: { c: Creature; legi
   );
 }
 
-export function UpgradeImage({ u, c, legion, className = '' }: { u: Upgrade; c?: Creature; legion?: Legion; className?: string }) {
+export function UpgradeImage({ u, c, legion, className = '', eager = false }: { u: Upgrade; c?: Creature; legion?: Legion; className?: string; eager?: boolean }) {
   const tr = useCardLang();
   const src = officialCardSrc('upgrade', u.uid);
-  if (src) return <img className={`cimg ${className}`} src={src} alt={`Carta de ${u.name}`} width={375} height={525} loading="lazy" decoding="async" />;
+  if (src) return <img className={`cimg ${className}`} src={src} alt={`Carta de ${u.name}`} width={375} height={525} loading={eager ? "eager" : "lazy"} decoding="async" />;
   const slot = u.data.upgrade as string;
   return (
     <div className={`cimg cimg-text cimg-upgrade ${className}`} role="img" aria-label={`Carta de ${u.name}`}>

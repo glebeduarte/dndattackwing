@@ -26,16 +26,46 @@ const readPlayer = (): Player => {
   }
 };
 
-export function PrintDialog({ onClose }: { onClose(): void }) {
+export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClose(): void; legion?: Legion; name?: string; subtitle?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const store = useStore();
+  const legion = lg ?? store.legion;
+  const name = nm ?? store.name;
   const [p, setP] = useState<Player>(readPlayer);
+  const [step, setStep] = useState<'form' | 'preview'>('form');
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   const set = (k: keyof Player) => (e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, [k]: e.target.value });
 
   return (
-    <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="print-title">
+    <dialog ref={ref} className={step === 'preview' ? 'dialog ps-preview-dlg' : 'dialog'} onClose={onClose} aria-labelledby="print-title">
+      {step === 'preview' ? (
+        <div className="dialog-body">
+          <header className="dialog-head">
+            <h2 id="print-title">Prévia da folha · {p.mode === 'cartas' ? 'cartas completas' : 'só a lista'}</h2>
+            <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => ref.current?.close()}>×</button>
+          </header>
+          <div className="ps-preview-wrap">
+            <div className="print-sheet is-preview">
+              <SheetBody legion={legion} name={name} subtitle={subtitle} p={p} />
+            </div>
+          </div>
+          <footer className="dialog-foot">
+            <button type="button" className="btn btn-secondary" onClick={() => setStep('form')}>Voltar</button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                (window as any).__awPlayer = p;
+                window.dispatchEvent(new Event('aw-player'));
+                ref.current?.close();
+                void printWhenReady();
+              }}
+            >Imprimir</button>
+          </footer>
+        </div>
+      ) : (
       <form
         className="dialog-body"
         onSubmit={(e) => {
@@ -45,10 +75,7 @@ export function PrintDialog({ onClose }: { onClose(): void }) {
           } catch {
             /* sem armazenamento */
           }
-          (window as any).__awPlayer = p;
-          window.dispatchEvent(new Event('aw-player'));
-          ref.current?.close();
-          setTimeout(() => window.print(), 60);
+          setStep('preview');
         }}
       >
         <header className="dialog-head">
@@ -76,9 +103,10 @@ export function PrintDialog({ onClose }: { onClose(): void }) {
         </div>
         <footer className="dialog-foot">
           <button type="button" className="btn btn-secondary" onClick={() => ref.current?.close()}>Cancelar</button>
-          <button className="btn btn-primary">Imprimir</button>
+          <button className="btn btn-primary">Ver prévia</button>
         </footer>
       </form>
+      )}
     </dialog>
   );
 }
@@ -95,14 +123,22 @@ export function PrintSheet(props: { legion?: import('../engine/engine').Legion; 
     window.addEventListener('aw-player', on);
     return () => window.removeEventListener('aw-player', on);
   }, []);
-  const arts = legion.legionArtifacts();
-
   // Vai direto no body: a moldura do app inteira é escondida na impressão.
   return createPortal(
     <div className="print-sheet" aria-hidden>
+      <SheetBody legion={legion} name={name} subtitle={props.subtitle} p={p} />
+    </div>,
+    document.body,
+  );
+}
+
+function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string; subtitle?: string; p: Player }) {
+  const arts = legion.legionArtifacts();
+  return (
+    <>
       <header>
         <h1>{name}</h1>
-        <p>{props.subtitle ?? 'D&D Attack Wing · folha de legião'}</p>
+        <p>{subtitle ?? 'D&D Attack Wing · folha de legião'}</p>
         <dl>
           <div><dt>Jogador</dt><dd>{p.name || ' '}</dd></div>
           <div><dt>E-mail</dt><dd>{p.email || ' '}</dd></div>
@@ -131,9 +167,19 @@ export function PrintSheet(props: { legion?: import('../engine/engine').Legion; 
       </table>
       )}
       {p.mode === 'completa' && <FullReference legion={legion} />}
-    </div>,
-    document.body,
+    </>
   );
+}
+
+/** Espera as imagens da folha carregarem antes de abrir a impressão. */
+async function printWhenReady() {
+  await new Promise((r) => setTimeout(r, 80));
+  const imgs = [...document.querySelectorAll<HTMLImageElement>('.print-sheet:not(.is-preview) img')];
+  await Promise.race([
+    Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : i.decode().catch(() => undefined)))),
+    new Promise((r) => setTimeout(r, 8000)),
+  ]);
+  window.print();
 }
 
 /* Cartas completas: cada carta no tamanho real (63 x 88 mm), criatura e depois as melhorias dela. */
@@ -143,8 +189,8 @@ function CardsSheet({ legion }: { legion: Legion }) {
       <p className="ps-cards-total">{legion.creatures.length} criaturas · {legion.totalCards()} cartas · <strong>{legion.totalCost()} pts</strong></p>
       <div className="ps-cards-grid">
         {legion.creatures.flatMap((c) => [
-          <CreatureImage key={c.key} c={c} legion={legion} className="ps-cardimg" />,
-          ...c.equippedUpgrades().map((u) => <UpgradeImage key={`${c.key}-${u.key}`} u={u} c={c} legion={legion} className="ps-cardimg" />),
+          <CreatureImage key={c.key} c={c} legion={legion} className="ps-cardimg" eager />,
+          ...c.equippedUpgrades().map((u) => <UpgradeImage key={`${c.key}-${u.key}`} u={u} c={c} legion={legion} className="ps-cardimg" eager />),
         ])}
       </div>
     </section>

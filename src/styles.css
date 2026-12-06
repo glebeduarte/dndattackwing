@@ -1949,13 +1949,67 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .ins-eff { color: var(--muted); }
 .ins-card ul { padding-left: 16px; display: flex; flex-direction: column; gap: 3px; margin: 4px 0 0; line-height: 18px; }
 @media (max-width: 600px) { .gen-cimg { width: 150px; } .gen-ufig, .gen-uimg { width: 112px; } .gen-metrics li { grid-template-columns: 120px 1fr 28px; } }
-@media print {
-  .ps-cards-total { margin: 0 0 6mm; }
-  .ps-cards-grid { display: grid; grid-template-columns: repeat(3, 63mm); gap: 2mm; }
-  .ps-cardimg { width: 63mm; height: 88mm; border-radius: 3mm; break-inside: avoid; box-shadow: none; }
-  .ps-cardimg.cimg-text { border: 0.3mm solid #000; padding: 3mm; font-size: 8pt; }
-  .ps-cardimg .cardtext { font-size: 7.5pt; }
-}
+/* Folha de impressão: os mesmos estilos valem para a prévia na tela */
+.print-sheet h1 { font-size: 18pt; }
+.print-sheet header p { color: #444; margin: 2pt 0 10pt; }
+.print-sheet header dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 18pt; margin: 0 0 14pt; }
+.print-sheet header dl div { border-bottom: 1px solid #999; display: flex; gap: 8pt; padding-bottom: 2pt; }
+.print-sheet dt { color: #444; min-width: 50pt; }
+.print-sheet dd { margin: 0; }
+.print-sheet table { width: 100%; border-collapse: collapse; }
+.print-sheet th { text-align: left; font-weight: 400; color: #444; border-bottom: 1px solid #000; padding: 4pt 6pt 4pt 0; }
+.print-sheet td { padding: 3pt 6pt 3pt 0; border-bottom: 1px solid #ddd; }
+.print-sheet .pu td:nth-child(2) { padding-left: 12pt; }
+.print-sheet .num { text-align: right; }
+.print-sheet tfoot td { border-top: 1px solid #000; border-bottom: 0; padding-top: 6pt; }
+.print-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ps-full { break-before: page; }
+.ps-full-title { font-size: 15pt; margin-bottom: 8pt; }
+.ps-creature { border-top: 2px solid #000; padding: 8pt 0 10pt; margin-bottom: 4pt; }
+.ps-c-head { break-after: avoid; }
+.ps-c-body { break-inside: avoid; }
+.ps-attacks { display: block !important; }
+.ps-c-head { display: flex; align-items: flex-start; gap: 8pt; }
+.ps-n { width: 18pt; height: 18pt; border-radius: 50%; background: #1d1815; color: #fff; display: grid; place-items: center; font-size: 9pt; flex: none; }
+.ps-c-head > div:nth-child(2) { flex: 1; }
+.ps-c-head h3 { font-size: 13pt; line-height: 1.2; }
+.ps-c-head p { color: #444; font-size: 9pt; }
+.ps-c-cost { text-align: right; }
+.ps-c-cost strong { display: block; font-size: 15pt; line-height: 1; color: #8c2b22; }
+.ps-c-cost span { font-size: 8.5pt; color: #444; }
+.ps-c-body { display: grid; grid-template-columns: 1fr auto; gap: 12pt; margin-top: 6pt; }
+.ps-facts, .ps-stats, .ps-line { font-size: 9.5pt; display: flex; flex-wrap: wrap; gap: 2pt 10pt; align-items: center; margin: 0 0 3pt; }
+.ps-facts span, .ps-stats span, .ps-icons span { display: inline-flex; align-items: center; gap: 3pt; }
+.ps-text { font-size: 9.5pt; line-height: 1.4; margin-top: 4pt; }
+.ps-text .cardtext { font-size: 9.5pt; line-height: 1.4; gap: 3pt; }
+.ps-dials { display: flex; gap: 8pt; }
+.ps-dials .dial figcaption { font-size: 8.5pt; margin-bottom: 2pt; }
+.ps-dials .dial th { font-size: 7.5pt; width: 9pt; }
+.ps-dials .mv { width: 13pt; height: 13pt; font-size: 8pt; border-radius: 2pt; }
+.ps-ups { margin: 8pt 0 0 26pt; display: flex; flex-direction: column; gap: 6pt; }
+.ps-up { break-inside: avoid; border-left: 2px solid #b9a57b; padding-left: 8pt; }
+.ps-up-head { display: flex; align-items: center; gap: 6pt; }
+.ps-up-head h4 { margin: 0; font-size: 10.5pt; }
+.ps-up-class { color: #444; font-size: 8.5pt; flex: 1; }
+.ps-up-cost { font-size: 11pt; }
+.ps-up-facts { font-size: 8.5pt; color: #444; margin: 1pt 0 0; }
+
+.ps-cards-total { margin: 0 0 4mm; }
+.ps-cards-grid { display: block; font-size: 0; line-height: 0; }
+.ps-cardimg { display: inline-block; vertical-align: top; width: 63mm; height: 88mm; margin: 0 1mm 1mm 0; border-radius: 3mm; break-inside: avoid; box-shadow: none; overflow: hidden; }
+.ps-cardimg:nth-child(3n) { margin-right: 0; }
+.ps-cardimg.cimg-text { border: 0.3mm solid #000; padding: 3mm; font-size: 8pt; line-height: 1.3; display: inline-flex; background: #fff; color: #000; }
+.ps-cardimg .cardtext { font-size: 7.5pt; line-height: 1.3; }
+.ps-cardimg .cimg-body { overflow: hidden; }
+@media print { @page { margin: 9mm; } }
+
+/* Prévia da folha antes de imprimir */
+.ps-preview-dlg { width: min(980px, 96vw); max-height: 94vh; }
+.ps-preview-dlg .dialog-body { max-height: 94vh; display: flex; flex-direction: column; }
+.ps-preview-wrap { flex: 1; overflow: auto; background: #6d655c; padding: 16px; border-radius: 8px; }
+.print-sheet.is-preview { display: block; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 9mm; background: #fff; color: #000; font: 11pt/1.4 var(--font); box-shadow: 0 6px 24px rgba(0,0,0,.35); zoom: var(--ps-zoom, 1); }
+.print-sheet.is-preview * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media (max-width: 860px) { .print-sheet.is-preview { --ps-zoom: .45; } .ps-preview-wrap { padding: 8px; } }
 .gen-cards { align-items: flex-start; }
 .gen-cards .cimg, .gen-ufig .cimg { height: auto; }
 .cimg-text { height: auto; }
