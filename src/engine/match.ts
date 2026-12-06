@@ -142,9 +142,15 @@ export function bounceBack(p: Pose, s: number): Pose {
 }
 
 function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over: boolean; off: boolean } {
-  const plan = isFrozen(g, u) ? undefined : u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
+  let plan = isFrozen(g, u) ? undefined : u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
   let line = `${u.name}: `;
   const from = g.poses[u.id];
+  // Drizzt soma +1 à velocidade de manobra que não é Pivô; Chuth soma +1 à Ré. Só quando não tira a criatura da mesa.
+  if (plan && from && ((u.uid === 2701 && plan.speed >= 1) || (u.uid === 5001 && plan.speed < 0))) {
+    const up = { ...plan, speed: plan.speed + (plan.speed < 0 ? -1 : 1) };
+    const test = moveOnTable(u, up, g.poses, g.units, hooksFor(g)?.solids?.(g, u));
+    if (!offBoard(test.pose, sizeOf(u))) { plan = up; line += `${u.uid === 2701 ? 'Drizzt' : 'Chuth'} somou +1 à velocidade; `; }
+  }
   let path: Pt[] = [], bumped = false, over = false;
   if (plan && from) {
     const h = hooksFor(g);
@@ -168,8 +174,25 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
       } else line += ', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão';
     }
     if (u.alive && h?.afterMove) for (const n of h.afterMove(g, u, path, rng)) line += `; ${n}`;
+    if (u.alive && u.uid === 2101) line += vakkaHelp(g, u);
   } else line += 'ficou parada';
   return { line, plan, from, path, to: g.poses[u.id], bumped, over, off: !u.alive };
+}
+
+/** Vakka: depois de mover, 1 aliada a Alcance 1-2 faz uma ação da barra de graça. */
+function vakkaHelp(g: Game, u: Unit): string {
+  const p = g.poses[u.id];
+  if (!p) return '';
+  for (const x of g.units) {
+    if (!x.alive || x.side !== u.side || x.id === u.id || !g.poses[x.id] || isFrozen(g, x)) continue;
+    if ((band(baseDistance(p, sizeOf(u), g.poses[x.id], sizeOf(x))) || 9) > 2) continue;
+    const ahead = Object.values(arcsFromTable(x, enemiesOf(g, x), g.poses)).some((v) => v.arc === 'F' && v.range && v.range <= 3);
+    const act = chooseAction(x, ahead);
+    if (!act) continue;
+    applyAction(x, act);
+    return `; Vakka deu a ${x.name} uma ação grátis: ${ACTION_NAME[act] ?? act}`;
+  }
+  return '';
 }
 
 function aiAction(g: Game, u: Unit, rng: Rng): string {
@@ -436,7 +459,9 @@ export function endRound(g: Game, rng: Rng = Math.random) {
     if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(`${u.name} foi derrotada.`); }
   }
   for (const u of g.units) {
+    const keep = u.uid === 1501 && u.alive ? (['dodge', 'target', 'concentrate'] as const).find((k) => u.tokens[k]) : undefined;
     u.tokens = { exhausted: u.tokens.exhausted };
+    if (keep) { u.tokens[keep] = true; g.log.push(`Talon Everhale guardou 1 ficha de ação para a próxima rodada.`); }
     tickSpecials(u);
     u.lastSpeed = 0;
     u.noActionRound = false; u.defMinus = 0; u.feinted = false;

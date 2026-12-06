@@ -35,9 +35,10 @@ export function applyManeuver(p: Pose, m: Pick<Maneuver, 'speed' | 'col'>, s: nu
   const f = fwd(p.a);
   const front = add(p, f, s / 2);
   if (m.speed === 0) return { pose: { ...p }, path: [] };
-  if (m.speed === -1) {
+  if (m.speed < 0) {
+    // Ré: Chuth pode recuar 2
     const rear = add(p, f, -s / 2);
-    const end = add(rear, f, -SPEED_LEN);
+    const end = add(rear, f, -SPEED_LEN * -m.speed);
     return { pose: { ...add(end, f, -s / 2), a: p.a }, path: [rear, end] };
   }
   const col = m.col;

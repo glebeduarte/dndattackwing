@@ -46,3 +46,20 @@ describe('partida digital', () => {
     expect(g.initiative).toBe('me');
   });
 });
+
+describe('habilidades de movimento e de ação', () => {
+  it('Ré 2 do Chuth anda o dobro da Ré 1', async () => {
+    const { applyManeuver } = await import('./table');
+    const p = { x: 450, y: 450, a: 0 };
+    const one = applyManeuver(p, { speed: -1, col: 2 }, 41).pose, two = applyManeuver(p, { speed: -2, col: 2 }, 41).pose;
+    expect(Math.hypot(two.x - p.x, two.y - p.y)).toBeCloseTo(Math.hypot(one.x - p.x, one.y - p.y) + 40, 0);
+  });
+  it('Talon guarda 1 ficha de ação na Fase Final', () => {
+    const g = newGame(legionOf('Talon Everhale'), legionOf('Balagos'), seeded(5));
+    const t = g.units.find((u) => u.uid === 1501)!;
+    t.tokens.dodge = true;
+    g.phase = 'combate';
+    endRound(g, seeded(5));
+    expect(t.tokens.dodge).toBe(true);
+  });
+});

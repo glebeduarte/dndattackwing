@@ -84,12 +84,12 @@ export const COLOR_NAME: Record<MoveColor, string> = { g: 'fácil (verde)', w: '
 
 export function maneuverLabel(m: Maneuver) {
   if (m.speed === 0) return 'Parada no lugar';
-  if (m.speed === -1) return 'Ré 1';
+  if (m.speed < 0) return `Ré ${-m.speed}`;
   return `${COL_NAME[m.col]} ${m.speed}`;
 }
 
 export const MOVE_GLYPH = ['↰', '↖', '↑', '↗', '↱', '⤺'];
-export const maneuverGlyph = (m: Maneuver) => (m.speed === 0 ? '●' : m.speed === -1 ? '↓' : MOVE_GLYPH[m.col]);
+export const maneuverGlyph = (m: Maneuver) => (m.speed === 0 ? '●' : m.speed < 0 ? '↓' : MOVE_GLYPH[m.col]);
 
 export function gridFor(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): { grid: MoveGrid | undefined; kind: 'flight' | 'ground' } {
   const m = u.movement as { flight?: MoveGrid; ground?: MoveGrid } | undefined;
