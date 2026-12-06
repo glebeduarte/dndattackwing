@@ -1886,3 +1886,20 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .gm-adv-rules dt { font-weight: 700; }
 .gm-adv-rules dd { margin: 0; }
 .adv-play .btn { align-self: flex-start; }
+
+/* Leitor: câmera, recorte e cantos */
+.rd-cam { position: relative; width: 100%; max-width: 420px; border-radius: 12px; overflow: hidden; background: #111; }
+.rd-cam video { display: block; width: 100%; height: auto; }
+.rd-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rd-cam-status { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(0, 0, 0, .65); color: #fff; font-size: 13px; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+.rd-crop { width: 100%; max-width: 300px; aspect-ratio: 5 / 7; border-radius: 12px; box-shadow: 0 4px 18px rgba(0, 0, 0, .18); }
+.rd-corners { position: relative; touch-action: none; flex: none; }
+.rd-corners canvas, .rd-corners svg { position: absolute; inset: 0; }
+.rd-corners polygon { fill: rgba(250, 204, 21, .12); stroke: #facc15; stroke-width: 2; }
+.rd-handle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; border: 3px solid #facc15; cursor: grab; touch-action: none; }
+.rd-handle.is-top { border-color: var(--seal); }
+.rd-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 18px; }
+.rd-check input { margin-top: 2px; accent-color: var(--seal); }
+.rd-reading { font-size: 14px; color: var(--muted); }
+.rd-sub { font-size: 13px; color: var(--muted); }
+.rd-score { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; }
