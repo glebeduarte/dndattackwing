@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { Shell } from '../ui/Shell';
+import { officialCardSrc } from '../ui/OfficialCard';
+import { CreatureCard } from '../ui/Cards';
 import { PageHead } from '../ui/PageHead';
 import { TableBoard } from '../ui/TableBoard';
 import { DamageCardView } from '../ui/DamageCard';
@@ -405,7 +408,8 @@ function BigManeuver({ m }: { m?: Maneuver }) {
 }
 
 /** O que acabou de acontecer, no centro da tela, até você continuar. */
-function Stage({ ev, report, onNext, nextLabel, anim }: { ev?: GameEvent | null; report?: AttackReport | null; onNext(): void; nextLabel: string; anim?: boolean }) {
+function Stage({ ev, report, onNext, nextLabel, anim, uidOf }: { ev?: GameEvent | null; report?: AttackReport | null; onNext(): void; nextLabel: string; anim?: boolean; uidOf?: (id: string) => number | undefined }) {
+  const [zoom, setZoom] = useState(false);
   const [ready, setReady] = useState(!anim || !report || report.hits.length === 0);
   const done = useCallback(() => setReady(true), []);
   useEffect(() => {
@@ -422,10 +426,29 @@ function Stage({ ev, report, onNext, nextLabel, anim }: { ev?: GameEvent | null;
     body = <div className="st-phase"><h2>{ev.title}</h2><p>{ev.sub}</p></div>;
   } else if (ev?.kind === 'move') {
     tone = ev.side;
+    const uid = uidOf?.(ev.unitId);
+    const src = uid != null ? officialCardSrc('creature', uid) : null;
+    const data = uid != null ? catalog.creatureByUid.get(uid) : undefined;
     body = (
       <div className="st-move">
-        <p className="st-kicker">{ev.side === 'ai' ? 'A IA revela o disco' : 'Você revela o disco'}</p>
-        <h2>{ev.name}</h2>
+        <div className="st-move-head">
+          {(src || data) && (
+            <button type="button" className="st-unit" onClick={() => setZoom(true)} aria-label={`Ver a carta de ${ev.name}`}>
+              {src ? <img src={src} alt="" width={375} height={525} /> : <span className="st-unit-text">{data!.name}<small>Ver carta</small></span>}
+            </button>
+          )}
+          <div>
+            <p className="st-kicker">{ev.side === 'ai' ? 'A IA revela o disco' : 'Você revela o disco'}</p>
+            <h2>{ev.name}</h2>
+          </div>
+        </div>
+        {zoom && (src || data) && createPortal(
+          <div className="st-zoom" role="dialog" aria-label={`Carta de ${ev.name}`} onClick={() => setZoom(false)}>
+            {src ? <img src={src} alt={`Carta de ${ev.name}`} width={375} height={525} /> : <div className="st-zoom-card" onClick={(e) => e.stopPropagation()}><CreatureCard data={data!} /></div>}
+            <button type="button" className="btn btn-secondary" onClick={() => setZoom(false)}>Fechar</button>
+          </div>,
+          document.body,
+        )}
         <div className="st-move-row">
           <BigManeuver m={ev.plan} />
           <div>
@@ -785,6 +808,7 @@ export function GamePage() {
             ev={g.report ? null : g.event}
             report={g.report}
             anim={settings.diceAnim !== false}
+            uidOf={(id) => g.units.find((u) => u.id === id)?.uid}
             onNext={g.report ? nextAttack : dismiss}
             nextLabel={g.report ? (g.phase === 'acabou' ? 'Ver o resultado' : g.extraTurn ? 'Continuar o combate' : g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada') : g.event?.kind === 'move' && g.awaitingAction ? 'Escolher a ação' : 'Continuar'}
           />
