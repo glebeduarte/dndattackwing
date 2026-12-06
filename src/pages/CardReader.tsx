@@ -5,8 +5,8 @@ import { deleteImage, exportPack, imageKey, importPack, putImage, useCardImage, 
 import { catalog, useStore } from '../store';
 import { SLOT_LABEL } from '../ui/bits';
 import { Shell } from '../ui/Shell';
-import { detectCard, scaleQuad, uprightQuad, warpCard, type Quad } from '../reader/detect';
-import { rankByText, readBand, type Candidate } from '../reader/identify';
+import { detectCard, refineQuad, scaleQuad, uprightQuad, warpCard, type Quad } from '../reader/detect';
+import { normName, rankByText, readBand, type Candidate } from '../reader/identify';
 
 const OUT_W = 600;
 const OUT_H = 840; // proporção 5:7 das cartas
@@ -44,7 +44,13 @@ function findQuad(src: Src) {
   const id = small.getContext('2d')!.getImageData(0, 0, small.width, small.height);
   const det = detectCard(id.data, small.width, small.height);
   if (!det) return null;
-  return { quad: uprightQuad(scaleQuad(det.quad, 1 / k)), score: det.score };
+  // Ajuste fino numa cópia de 960 px: acerta a borda da carta (e não a da capa plástica).
+  const RW = Math.min(960, src.width);
+  const kr = RW / src.width;
+  const mid = toCanvas(src, RW, Math.round(src.height * kr));
+  const mi = mid.getContext('2d')!.getImageData(0, 0, mid.width, mid.height);
+  const fine = refineQuad(mi.data, mid.width, mid.height, scaleQuad(det.quad, kr / k), Math.round(RW * 0.04));
+  return { quad: uprightQuad(scaleQuad(fine, 1 / kr)), score: det.score };
 }
 
 /** Quadrilátero padrão (imagem inteira com folga) quando a detecção falha. */
@@ -118,25 +124,30 @@ export function CardReaderPage() {
     setReading(true);
     setCands([]);
     try {
-      const rank = async (c: HTMLCanvasElement, from: number, to: number) =>
-        rankByText(ALL, (p) => p.name, await readBand(c, from, to));
-      let best = await rank(cropCard(src, qd), 0, 0.2);
+      // Lê a carta inteira: o nome muda de lugar entre criaturas e melhorias.
+      // O tipo (ex.: Adult Green Dragon) desempata cartas de mesmo nome.
+      const rank = async (c: HTMLCanvasElement) => {
+        const text = await readBand(c, 0, 1);
+        const t = normName(text);
+        return rankByText(ALL, (p) => p.name, text, 12)
+          .map((c) => ({ ...c, score: Math.min(1, c.score + (c.score > 0.7 && t.includes(normName(c.item.sub.split(' · ')[0])) ? 0.05 : 0)) }))
+          .sort((x, y) => y.score - x.score)
+          .slice(0, 6);
+      };
+      let best = await rank(cropCard(src, qd));
       let bestQuad = qd;
       if ((best[0]?.score ?? 0) < SURE) {
         const flipped = rot180(qd);
-        const other = await rank(cropCard(src, flipped), 0, 0.2);
+        const other = await rank(cropCard(src, flipped));
         if ((other[0]?.score ?? 0) > (best[0]?.score ?? 0)) { best = other; bestQuad = flipped; }
-      }
-      if ((best[0]?.score ?? 0) < SURE) {
-        const all = await rank(cropCard(src, bestQuad), 0, 1);
-        if ((all[0]?.score ?? 0) > (best[0]?.score ?? 0)) best = all;
       }
       if (bestQuad !== qd) setQuad(bestQuad);
       setCands(best.filter((c) => c.score >= 0.65));
       const top = best[0];
       if (top && top.score >= SURE) {
         choose(top.item);
-        return { pick: top.item, quad: bestQuad, score: top.score };
+        const runnerUp = best.find((c) => c.item !== top.item)?.score ?? 0;
+        return { pick: top.item, quad: bestQuad, score: top.score, margin: top.score - runnerUp };
       }
       return null;
     } catch {
@@ -178,7 +189,7 @@ export function CardReaderPage() {
     setAdjust(!det || det.score <= 0.45);
     const r = await identify(src, qd);
     const p = r?.pick ?? (lockedPick.current ? pick : null);
-    if (fromCam && autoSave && p && (lockedPick.current || (r && r.score >= 0.85))) {
+    if (fromCam && autoSave && p && (lockedPick.current || (r && r.score >= 0.85 && r.margin >= 0.04))) {
       if (await store(p, src, r?.quad ?? qd)) {
         if (lockedPick.current) { setCamOn(false); reset(); }
         else { reset(); setCamOn(true); } // próxima carta
@@ -435,7 +446,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
           o.height = small.height;
           const g = o.getContext('2d')!;
           g.clearRect(0, 0, o.width, o.height);
-          if (det && det.score > 0.6) {
+          if (det && det.score > 0.7) {
             const moved = last ? Math.max(...det.quad.map((p, i) => Math.hypot(p.x - last![i].x, p.y - last![i].y))) : 99;
             steady = moved < small.width * 0.015 ? steady + 1 : 0;
             last = det.quad;

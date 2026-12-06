@@ -69,7 +69,7 @@ export async function readBand(card: HTMLCanvasElement, from: number, to: number
   const w = await ocrWorker();
   const c = document.createElement('canvas');
   const sy = Math.round(card.height * from), sh = Math.round(card.height * (to - from));
-  const k = 2;
+  const k = card.height * (to - from) > 500 ? 1.4 : 2;
   c.width = card.width * k;
   c.height = sh * k;
   const g = c.getContext('2d')!;

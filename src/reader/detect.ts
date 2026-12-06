@@ -15,6 +15,240 @@ const CARD_RATIO = 7 / 5; // altura / largura
 
 /** Procura a carta. `data` é RGBA de uma imagem w x h (de preferência já reduzida, ~320 px). */
 export function detectCard(data: Uint8ClampedArray, w: number, h: number): Detection | null {
+  const byEdges = detectByLines(data, w, h);
+  if (byEdges && byEdges.score >= 0.6) return byEdges;
+  const byBlob = detectByBlob(data, w, h);
+  if (!byBlob) return byEdges;
+  return !byEdges || byBlob.score > byEdges.score ? byBlob : byEdges;
+}
+
+/* ---------- Detecção pelas retas das bordas (Hough) ---------- */
+
+function grayBlur(data: Uint8ClampedArray, w: number, h: number) {
+  const g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+  // desfoque 3x3 duas vezes, para tirar a textura do papel e o ruído da câmera
+  for (let pass = 0; pass < 2; pass++) {
+    const o = new Float32Array(w * h);
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        o[i] = (g[i - w - 1] + 2 * g[i - w] + g[i - w + 1] + 2 * g[i - 1] + 4 * g[i] + 2 * g[i + 1] + g[i + w - 1] + 2 * g[i + w] + g[i + w + 1]) / 16;
+      }
+    g.set(o);
+  }
+  return g;
+}
+
+/** Gradiente (Sobel) com magnitude e ângulo. Também olha a cor, para bordas de mesmo brilho e cor diferente. */
+export function gradients(data: Uint8ClampedArray, w: number, h: number) {
+  const L = grayBlur(data, w, h);
+  const mag = new Float32Array(w * h);
+  const ang = new Float32Array(w * h);
+  const m = 5; // ignora a borda do quadro, onde o desfoque cria bordas falsas
+  for (let y = m; y < h - m; y++)
+    for (let x = m; x < w - m; x++) {
+      const i = y * w + x;
+      const gx = L[i - w + 1] + 2 * L[i + 1] + L[i + w + 1] - L[i - w - 1] - 2 * L[i - 1] - L[i + w - 1];
+      const gy = L[i + w - 1] + 2 * L[i + w] + L[i + w + 1] - L[i - w - 1] - 2 * L[i - w] - L[i - w + 1];
+      mag[i] = Math.hypot(gx, gy);
+      ang[i] = Math.atan2(gy, gx);
+    }
+  return { mag, ang };
+}
+
+export function detectByLines(data: Uint8ClampedArray, w: number, h: number): Detection | null {
+  const { mag, ang } = gradients(data, w, h);
+  // limiar: os 22% de pixels com gradiente mais forte
+  const sorted = Float32Array.from(mag).sort();
+  const thr = Math.max(12, sorted[Math.floor(sorted.length * 0.78)]);
+
+  const NT = 180; // ângulos de 1°
+  const diag = Math.ceil(Math.hypot(w, h));
+  const NR = diag * 2 + 1;
+  const acc = new Float32Array(NT * NR);
+  const cosT = new Float32Array(NT), sinT = new Float32Array(NT);
+  for (let t = 0; t < NT; t++) { cosT[t] = Math.cos((t * Math.PI) / NT); sinT[t] = Math.sin((t * Math.PI) / NT); }
+  for (let y = 2; y < h - 2; y++)
+    for (let x = 2; x < w - 2; x++) {
+      const i = y * w + x;
+      if (mag[i] < thr) continue;
+      let t0 = Math.round(((ang[i] + Math.PI) % Math.PI) / Math.PI * NT);
+      for (let dt = -2; dt <= 2; dt++) {
+        const t = (t0 + dt + NT) % NT;
+        const r = Math.round(x * cosT[t] + y * sinT[t]) + diag;
+        acc[t * NR + r] += 1;
+      }
+    }
+
+  // picos com supressão de não-máximos
+  type HL = { t: number; r: number; v: number };
+  const peaks: HL[] = [];
+  const minV = Math.min(w, h) * 0.15;
+  // suaviza ao longo de r para juntar votos de bordas um pouco tortas
+  for (let t = 0; t < NT; t++) {
+    const row = acc.slice(t * NR, (t + 1) * NR);
+    for (let r = 1; r < NR - 1; r++) acc[t * NR + r] = (row[r - 1] + 2 * row[r] + row[r + 1]) / 4;
+  }
+  for (let t = 0; t < NT; t++)
+    for (let r = 1; r < NR - 1; r++) {
+      const v = acc[t * NR + r];
+      if (v < minV) continue;
+      let isMax = true;
+      for (let dt = -4; dt <= 4 && isMax; dt++)
+        for (let dr = -6; dr <= 6; dr++) {
+          if (!dt && !dr) continue;
+          const tt = (t + dt + NT) % NT, rr = dt + t < 0 || dt + t >= NT ? 2 * diag - r - dr : r + dr;
+          if (rr < 0 || rr >= NR) continue;
+          if (acc[tt * NR + rr] > v || (acc[tt * NR + rr] === v && (dt < 0 || (dt === 0 && dr < 0)))) { isMax = false; break; }
+        }
+      if (isMax) peaks.push({ t, r: r - diag, v });
+    }
+  peaks.sort((a, b) => b.v - a.v);
+  const lines = peaks.slice(0, 24).map((p) => ({ a: cosT[p.t], b: sinT[p.t], c: p.r, t: p.t }));
+  if (lines.length < 4) return null;
+
+  const support = (p: Pt, q: Pt) => {
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    const n = Math.max(12, Math.round(len / 3));
+    let hit = 0, tot = 0;
+    for (let k = 1; k < n; k++) {
+      const f = k / n;
+      if (f < 0.08 || f > 0.92) continue; // cantos arredondados
+      tot++;
+      const x = p.x + (q.x - p.x) * f, y = p.y + (q.y - p.y) * f;
+      let ok = false;
+      for (let dy = -2; dy <= 2 && !ok; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = Math.round(x + dx), yy = Math.round(y + dy);
+          if (xx >= 0 && yy >= 0 && xx < w && yy < h && mag[yy * w + xx] >= thr * 0.7) { ok = true; break; }
+        }
+      if (ok) hit++;
+    }
+    return tot ? hit / tot : 0;
+  };
+
+  const angDiff = (t1: number, t2: number) => { const d = Math.abs(t1 - t2) % NT; return Math.min(d, NT - d); };
+  let best: Detection | null = null;
+  let bestLines: typeof lines = [];
+  const L = lines.length;
+  for (let i = 0; i < L; i++)
+    for (let j = i + 1; j < L; j++) {
+      if (angDiff(lines[i].t, lines[j].t) > 12) continue; // par quase paralelo
+      { const sg = lines[i].a * lines[j].a + lines[i].b * lines[j].b > 0 ? 1 : -1;
+        if (Math.abs(lines[i].c - sg * lines[j].c) < Math.min(w, h) * 0.15) continue; }
+      for (let k = 0; k < L; k++) {
+        if (k === i || k === j) continue;
+        const dk = angDiff(lines[i].t, lines[k].t);
+        if (dk < 70) continue; // quase perpendicular
+        for (let m = k + 1; m < L; m++) {
+          if (m === i || m === j) continue;
+          if (angDiff(lines[k].t, lines[m].t) > 12) continue;
+          const A = lines[i], B = lines[k], C = lines[j], D = lines[m];
+          const pts = [intersect(A, B), intersect(B, C), intersect(C, D), intersect(D, A)];
+          if (pts.some((p) => !p || p.x < -w * 0.05 || p.y < -h * 0.05 || p.x > w * 1.05 || p.y > h * 1.05)) continue;
+          const q = orderQuad(pts as Pt[]);
+          const area = Math.abs(polyArea(q));
+          if (area < w * h * 0.06) continue;
+          const s = [0, 1, 2, 3].map((n) => support(q[n], q[(n + 1) % 4]));
+          const minS = Math.min(...s), avgS = s.reduce((x, y) => x + y) / 4;
+          if (minS < 0.35) continue;
+          const sd = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y);
+          const wd = (sd(q[0], q[1]) + sd(q[2], q[3])) / 2, ht = (sd(q[1], q[2]) + sd(q[3], q[0])) / 2;
+          const ratio = Math.max(wd, ht) / Math.min(wd, ht);
+          const ratioOk = Math.max(0, 1 - Math.abs(ratio - CARD_RATIO) / 0.35);
+          if (ratioOk <= 0) continue;
+          const size = Math.min(1, area / (w * h * 0.35));
+          const score = avgS * 0.45 + minS * 0.15 + ratioOk * 0.3 + size * 0.1;
+          if (!best || score > best.score) { best = { quad: q, score }; bestLines = [A, B, C, D]; }
+        }
+      }
+    }
+  if (!best) return null;
+
+  // Capa plástica (sleeve): a borda de fora pode vencer. Se houver uma reta paralela logo
+  // para dentro, com boa sustentação, usa a de dentro, que é a borda da carta.
+  const cx = best.quad.reduce((a, p) => a + p.x, 0) / 4, cy = best.quad.reduce((a, p) => a + p.y, 0) / 4;
+  const dist = (l: { a: number; b: number; c: number }) => Math.abs(l.a * cx + l.b * cy - l.c);
+  const dim = Math.sqrt(Math.abs(polyArea(best.quad)));
+  let ls = [...bestLines];
+  for (let n = 0; n < 4; n++) {
+    const cur = ls[n];
+    let pickL = cur;
+    for (const o of lines) {
+      if (o === cur || angDiff(o.t, cur.t) > 4) continue;
+      const gap = dist(cur) - dist(o);
+      if (gap <= 1 || gap > dim * 0.09) continue;
+      const trial = [...ls];
+      trial[n] = o;
+      const pts = [intersect(trial[0], trial[1]), intersect(trial[1], trial[2]), intersect(trial[2], trial[3]), intersect(trial[3], trial[0])];
+      if (pts.some((p) => !p)) continue;
+      const q = orderQuad(pts as Pt[]);
+      const s4 = [0, 1, 2, 3].map((k) => support(q[k], q[(k + 1) % 4]));
+      if (Math.min(...s4) >= 0.5 && dist(o) < dist(pickL)) pickL = o;
+    }
+    ls[n] = pickL;
+  }
+  const pts = [intersect(ls[0], ls[1]), intersect(ls[1], ls[2]), intersect(ls[2], ls[3]), intersect(ls[3], ls[0])];
+  if (!pts.some((p) => !p)) best = { quad: orderQuad(pts as Pt[]), score: best.score };
+  return best;
+}
+
+/** Ordena 4 pontos: sup-esq, sup-dir, inf-dir, inf-esq. */
+function orderQuad(p: Pt[]): Quad {
+  const cx = p.reduce((s, a) => s + a.x, 0) / 4, cy = p.reduce((s, a) => s + a.y, 0) / 4;
+  const s = [...p].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+  // começa pelo de menor x+y
+  let k = 0;
+  for (let i = 1; i < 4; i++) if (s[i].x + s[i].y < s[k].x + s[k].y) k = i;
+  return [s[k], s[(k + 1) % 4], s[(k + 2) % 4], s[(k + 3) % 4]] as Quad;
+}
+
+/**
+ * Ajusta os lados em resolução maior: procura, perpendicular a cada lado, o ponto de gradiente
+ * mais forte e refaz a reta. Corrige o erro de alguns pixels da imagem reduzida.
+ */
+export function refineQuad(data: Uint8ClampedArray, w: number, h: number, q: Quad, reach = 10): Quad {
+  const { mag } = gradients(data, w, h);
+  const lines = [0, 1, 2, 3].map((k) => {
+    const a = q[k], b = q[(k + 1) % 4];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+    // normal apontando para dentro da carta
+    const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
+    let nx = -uy, ny = ux;
+    if ((cx - a.x) * nx + (cy - a.y) * ny < 0) { nx = -nx; ny = -ny; }
+    const pts: Pt[] = [];
+    for (let f = 0.12; f <= 0.88; f += 0.02) {
+      const x0 = a.x + (b.x - a.x) * f, y0 = a.y + (b.y - a.y) * f;
+      // perfil de fora (-reach) para dentro (+reach)
+      const prof: { v: number; p: Pt }[] = [];
+      for (let d = -reach; d <= reach; d++) {
+        const x = Math.round(x0 + nx * d), y = Math.round(y0 + ny * d);
+        prof.push({ v: x < 0 || y < 0 || x >= w || y >= h ? 0 : mag[y * w + x], p: { x, y } });
+      }
+      const max = Math.max(...prof.map((e) => e.v));
+      // Fica com o pico forte mais para dentro: com capa plástica, a borda de fora é a da capa.
+      let bestV = 0, bestP: Pt | null = null;
+      for (let k = 1; k < prof.length - 1; k++) {
+        const e = prof[k];
+        if (e.v >= max * 0.5 && e.v >= prof[k - 1].v && e.v >= prof[k + 1].v) { bestV = e.v; bestP = e.p; }
+      }
+      if (bestP && bestV > 15) pts.push(bestP);
+    }
+    return pts.length >= 8 ? fitLine(pts) : null;
+  });
+  if (lines.some((l) => !l)) return q;
+  const out = [0, 1, 2, 3].map((k) => intersect(lines[(k + 3) % 4]!, lines[k]!));
+  if (out.some((p) => !p)) return q;
+  // não aceita refinamento que mexa demais
+  const moved = Math.max(...out.map((p, i) => Math.hypot(p!.x - q[i].x, p!.y - q[i].y)));
+  return moved > reach * 2 ? q : (out as Quad);
+}
+
+/* ---------- Detecção pela mancha (fundo liso e contrastante) ---------- */
+
+function detectByBlob(data: Uint8ClampedArray, w: number, h: number): Detection | null {
   const n = w * h;
   const lum = new Float32Array(n);
   for (let i = 0; i < n; i++) lum[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
