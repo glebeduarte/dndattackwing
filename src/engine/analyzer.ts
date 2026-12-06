@@ -3,6 +3,7 @@
 
 import type { Legion } from './engine';
 import { parseSpecial } from './opponent';
+import { buildInsight, type Insight } from './insight';
 
 export interface Metric { id: string; label: string; score: number; text: string }
 export interface Analysis {
@@ -14,6 +15,7 @@ export interface Analysis {
   risks: string[];
   strategy: string[];
   tips: string[];
+  insight: Insight;
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -91,7 +93,10 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
   if (troops.length && dragons.length) { syn += 4; synNotes.push('Dragões e tropas juntos: as tropas seguram objetivos no solo enquanto os dragões atacam do alto.'); }
   const sameLevelPairs = levels.length - new Set(levels).size;
   if (sameLevelPairs) synNotes.push(`${sameLevelPairs + 1} criaturas dividem o mesmo nível; a iniciativa decide quem age antes nelas.`);
-  metrics.push({ id: 'syn', label: 'Sinergia', score: clamp(syn), text: synNotes[0] ?? 'Pouca combinação entre cartas; cada criatura joga sozinha.' });
+  const insight = buildInsight(l);
+  const synScore = clamp(syn * 0.4 + insight.synergyScore * 0.6);
+  metrics.push({ id: 'syn', label: 'Sinergia', score: synScore, text: insight.combos.length ? `${insight.combos.length} combinação(ões) entre cartas${insight.conflicts.length ? ` e ${insight.conflicts.length} ponto(s) de atrito` : ''}.` : synNotes[0] ?? 'Pouca combinação entre cartas; cada criatura joga sozinha.' });
+  metrics.push({ id: 'eff', label: 'Efetividade por ponto', score: insight.efficiencyScore, text: 'Atributos que cada criatura entrega pelo custo, comparados com a média do catálogo.' });
   strengths.push(...synNotes.slice(0, 3));
 
   // 6. Mobilidade e alcance
@@ -125,9 +130,9 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
   if (left >= 1 && left <= 3) strategy.push('Com pontos sobrando, você provavelmente terá a iniciativa: nos empates de nível, mova por último e ataque primeiro.');
   if (!strategy.length) strategy.push('Avance em formação, escolha um alvo por rodada e concentre todos os ataques nele até derrubá-lo.');
 
-  const weights: Record<string, number> = { pts: 1, slots: 0.7, act: 0.8, fire: 1.2, tough: 1.1, syn: 1.2, mob: 0.8 };
+  const weights: Record<string, number> = { pts: 1, slots: 0.7, act: 0.8, fire: 1.2, tough: 1.1, syn: 1.2, mob: 0.8, eff: 1 };
   const score = clamp(metrics.reduce((t, m) => t + m.score * weights[m.id], 0) / Object.values(weights).reduce((a, b) => a + b, 0));
   const verdict = use > 1 ? 'Inválida: passa do limite de pontos' : score >= 80 ? 'Muito forte' : score >= 68 ? 'Boa' : score >= 55 ? 'Jogável, com pontos fracos' : 'Precisa de ajustes';
 
-  return { score, verdict, archetype, metrics, strengths: [...new Set(strengths)].slice(0, 5), risks: [...new Set(risks)].slice(0, 5), strategy, tips: [...new Set(tips)].slice(0, 4) };
+  return { score, verdict, archetype, metrics, strengths: [...new Set(strengths)].slice(0, 5), risks: [...new Set(risks)].slice(0, 5), strategy, tips: [...new Set(tips)].slice(0, 4), insight };
 }

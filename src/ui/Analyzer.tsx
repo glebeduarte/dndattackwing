@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { analyzeLegion } from '../engine/analyzer';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
+import { InsightView } from './InsightView';
 
 export function AnalyzerDialog({ onClose }: { onClose(): void }) {
   const { legion, settings, name } = useStore();
@@ -46,9 +47,10 @@ export function AnalyzerDialog({ onClose }: { onClose(): void }) {
               {a.strengths.length > 0 && <section><h3>Pontos fortes</h3><ul>{a.strengths.map((x) => <li key={x}>{x}</li>)}</ul></section>}
               {a.risks.length > 0 && <section className="an-risk"><h3>Riscos</h3><ul>{a.risks.map((x) => <li key={x}>{x}</li>)}</ul></section>}
             </div>
+            <InsightView insight={a.insight} />
             <section className="an-strat"><h3>Como jogar com ela</h3><ol>{a.strategy.map((x) => <li key={x}>{x}</li>)}</ol></section>
             {a.tips.length > 0 && <section><h3>Ajustes sugeridos</h3><ul>{a.tips.map((x) => <li key={x}>{x}</li>)}</ul></section>}
-            <p className="muted an-note">A análise usa os números das cartas e os princípios do jogo (pontos, ativações, iniciativa, dados esperados, ações exigidas pelas melhorias). Não conhece a legião do adversário nem o cenário.</p>
+            <p className="muted an-note">A análise usa os números das cartas e os princípios do jogo (pontos, ativações, iniciativa, dados esperados, ações exigidas pelas melhorias) e lê o texto de cada habilidade para achar combinações, atritos e o momento de usar. Não conhece a legião do adversário nem o cenário.</p>
           </>
         )}
       </form>

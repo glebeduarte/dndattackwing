@@ -9,6 +9,7 @@
 // - o jogador com o menor total de pontos decide a iniciativa, então gastar um pouco menos tem valor.
 // Toda a legalidade vem do motor (engine.ts); aqui só se escolhe o que tentar.
 
+import { readText } from './insight';
 import { Legion, Upgrade, type Catalog, type Creature } from './engine';
 import type { CreatureData, UpgradeData } from './types';
 
@@ -141,6 +142,10 @@ export function creaturePower(c: CreatureData) {
 
 function upgradeValue(u: Upgrade, c: Creature, legion: Legion) {
   const d = u.data;
+  // Leitura do texto: melhorias que não funcionariam nesta criatura ficam de fora.
+  const r = readText(d.text ?? '');
+  if (r.requires && !c.equippedUpgrades().some((e) => e.name.includes(r.requires!))) return { value: -99, cost: u.costForCreature(c, legion) };
+  if (r.needs.some((n) => n !== 'Charge' && !c.actions.includes(n))) return { value: -99, cost: u.costForCreature(c, legion) };
   const cost = u.costForCreature(c, legion);
   const base = u.baseCost();
   let v = 3;
@@ -154,6 +159,11 @@ function upgradeValue(u: Upgrade, c: Creature, legion: Legion) {
   if (penalty > 0) v -= 2.5 + penalty * 0.4;
   // Sopro do próprio elemento: o caso que o livro cita.
   if (d.element && c.isElement(d.element)) v += 1.5;
+  // Ataques especiais disputam o mesmo ataque da rodada.
+  if (r.attack && c.equippedUpgrades().some((e) => readText(e.data.text ?? '').attack)) v -= 1.5;
+  // Melhoria que completa outra já equipada (Dissolve com Acid Breath etc.).
+  if (r.refs.length) v += r.refs.some((ref) => c.equippedUpgrades().some((e) => e.name.includes(ref))) ? 2 : -4;
+  if (r.friendly) v += legion.creatures.length > 1 ? 1 : -3;
   return { value: v, cost };
 }
 
@@ -198,7 +208,7 @@ function fillUpgrades(legion: Legion, target: number, upgradesFor: (c: CreatureD
       for (const u of upgradesFor(c.data)) {
         if (!legion.canCreatureEquipUpgrade(c, u)) continue;
         const { value, cost } = upgradeValue(u, c, legion);
-        if (cost > left || cost < 0) continue;
+        if (value < -50 || cost > left || cost < 0) continue;
         const score = (value / Math.max(cost, 1)) * (0.75 + rnd() * 0.5) * fit(u);
         if (!best || score > best.score) best = { c, u, score };
       }

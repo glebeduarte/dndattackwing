@@ -6,6 +6,10 @@ import { generateLegions, storyTerms, type AlignmentPick, type Context, type Foc
 import { catalog, useStore } from '../store';
 import { ALIGN_LABEL, GameIcon, SLOT_LABEL } from '../ui/bits';
 import { Shell } from '../ui/Shell';
+import { CreatureImage, UpgradeImage } from '../ui/CardImage';
+import { InsightView } from '../ui/InsightView';
+import { PrintDialog, PrintSheet } from '../ui/Print';
+import { analyzeLegion } from '../engine/analyzer';
 
 const POINTS = [60, 90, 120, 150, 180, 200, 240, 300];
 const STYLES: [Style, string, string][] = [
@@ -61,6 +65,8 @@ export function Generator() {
   const [story, setStory] = useState(params.get('historia') ?? '');
   const [results, setResults] = useState<GeneratedLegion[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [printIdx, setPrintIdx] = useState<number | null>(null);
+  const [dialog, setDialog] = useState(false);
 
   useEffect(() => {
     document.title = 'Gerador de legião · Attack Wing';
@@ -272,37 +278,59 @@ export function Generator() {
               </header>
               <ol className="gen-list">
                 {g.legion.creatures.map((c) => (
-                  <li key={c.key}>
+                  <li key={c.key} className="gen-row">
                     <div className="gen-creature">
                       <span className="gen-cost num">{c.totalCost(g.legion)}</span>
                       <span className="gen-cname">{c.name}</span>
                       <GameIcon type={c.alignment} color size={18} title={ALIGN_LABEL[c.alignment]} />
                     </div>
-                    {c.equippedUpgrades().length > 0 && (
-                      <ul className="gen-ups">
-                        {c.equippedUpgrades().map((u) => (
-                          <li key={u.key}>
-                            <GameIcon type={c.upgrades[c.equipped.indexOf(u)]} size={16} title={SLOT_LABEL[c.upgrades[c.equipped.indexOf(u)]]} />
+                    <div className="gen-cards">
+                      <CreatureImage c={c} legion={g.legion} className="gen-cimg" />
+                      {c.equippedUpgrades().map((u) => (
+                        <figure key={u.key} className="gen-ufig">
+                          <UpgradeImage u={u} c={c} legion={g.legion} className="gen-uimg" />
+                          <figcaption>
+                            <GameIcon type={c.upgrades[c.equipped.indexOf(u)]} size={14} title={SLOT_LABEL[c.upgrades[c.equipped.indexOf(u)]]} />
                             <span>{u.name}</span>
-                            <span className="num">{u.costForCreature(c, g.legion)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                            <b className="num">{u.costForCreature(c, g.legion)}</b>
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
                   </li>
                 ))}
               </ol>
+              {(() => {
+                const a = analyzeLegion(g.legion, limit);
+                if (!a) return null;
+                return (
+                  <details className="gen-analysis" open={i === 0}>
+                    <summary>
+                      <span className={`gen-score${a.score >= 68 ? ' is-good' : a.score >= 55 ? ' is-mid' : ' is-low'}`}>{a.score}</span>
+                      <span><b>{a.verdict}</b> · {a.archetype}</span>
+                    </summary>
+                    <ul className="gen-metrics">
+                      {a.metrics.map((m) => <li key={m.id}><span>{m.label}</span><i style={{ width: `${m.score}%` }} /><b className="num">{m.score}</b></li>)}
+                    </ul>
+                    <InsightView insight={a.insight} />
+                    <section className="ins-block"><h3>Como jogar com ela</h3><ol>{a.strategy.map((x) => <li key={x}>{x}</li>)}</ol></section>
+                  </details>
+                );
+              })()}
               <ul className="gen-notes">
                 {g.notes.map((n, k) => <li key={k}>{n}</li>)}
               </ul>
               <footer className="gen-card-foot">
                 <button className="btn btn-primary" onClick={() => open(g, i)}>Abrir no construtor</button>
                 <button className="btn btn-secondary" onClick={() => copy(g)}>Copiar link</button>
+                <button className="btn btn-secondary" onClick={() => { setPrintIdx(i); setDialog(true); }}>Imprimir</button>
               </footer>
             </article>
           ))}
         </section>
       </div>
+      {dialog && <PrintDialog onClose={() => setDialog(false)} />}
+      {results && printIdx !== null && results[printIdx] && <PrintSheet legion={results[printIdx].legion} name={`Legião gerada ${limit} pts (opção ${printIdx + 1})`} subtitle="D&D Attack Wing · legião do gerador" />}
     </Shell>
   );
 }

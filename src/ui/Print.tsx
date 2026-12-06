@@ -4,8 +4,9 @@ import { PRINT_SLOT_ABBR, type Creature, type Legion, type Upgrade } from '../en
 import { ALIGN_LABEL, ARC_LABEL, BASE_LABEL, CardText, GameIcon, ManeuverDial, SLOT_LABEL } from './bits';
 import { useStore } from '../store';
 import { useCardLang } from '../i18n/cards';
+import { CreatureImage, UpgradeImage } from './CardImage';
 
-type Mode = 'simples' | 'completa';
+type Mode = 'simples' | 'cartas' | 'completa';
 interface Player {
   name: string;
   email: string;
@@ -17,7 +18,9 @@ interface Player {
 const KEY = 'aw:player';
 const readPlayer = (): Player => {
   try {
-    return { name: '', email: '', event: '', mode: 'simples', ...JSON.parse(localStorage.getItem(KEY) || '{}'), date: new Date().toLocaleDateString('sv-SE') };
+    const saved = { name: '', email: '', event: '', mode: 'simples', ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+    if (saved.mode === 'completa') saved.mode = 'cartas';
+    return { ...saved, date: new Date().toLocaleDateString('sv-SE') };
   } catch {
     return { name: '', email: '', event: '', mode: 'simples', date: new Date().toLocaleDateString('sv-SE') };
   }
@@ -54,8 +57,8 @@ export function PrintDialog({ onClose }: { onClose(): void }) {
         </header>
         <div className="print-modes" role="radiogroup" aria-label="Versão">
           {([
-            ['simples', 'Simplificada', 'Uma página com criaturas, melhorias e custos, para entregar no torneio.'],
-            ['completa', 'Completa', 'A lista e, depois, cada carta com atributos, ataques, ações, textos e cartão de manobras, para consultar na mesa.'],
+            ['simples', 'Só a lista', 'Uma página com criaturas, melhorias e custos, para entregar no torneio.'],
+            ['cartas', 'Cartas completas', 'As cartas da legião no tamanho real, criatura seguida das melhorias, prontas para recortar e levar à mesa.'],
           ] as [Mode, string, string][]).map(([v, l, d]) => (
             <label key={v} className={p.mode === v ? 'style-card is-on' : 'style-card'}>
               <input type="radio" name="print-mode" value={v} checked={p.mode === v} onChange={() => setP({ ...p, mode: v })} />
@@ -107,6 +110,9 @@ export function PrintSheet(props: { legion?: import('../engine/engine').Legion; 
           <div><dt>Evento</dt><dd>{p.event || ' '}</dd></div>
         </dl>
       </header>
+      {p.mode === 'cartas' ? (
+        <CardsSheet legion={legion} />
+      ) : (
       <table>
         <thead>
           <tr><th>#</th><th>Carta</th><th>Slot</th><th className="num">Base</th><th className="num">Custo</th></tr>
@@ -123,9 +129,25 @@ export function PrintSheet(props: { legion?: import('../engine/engine').Legion; 
           <tr><td /><td colSpan={3}><strong>Total da legião</strong> · {legion.totalCards()} cartas</td><td className="num"><strong>{legion.totalCost()}</strong></td></tr>
         </tfoot>
       </table>
+      )}
       {p.mode === 'completa' && <FullReference legion={legion} />}
     </div>,
     document.body,
+  );
+}
+
+/* Cartas completas: cada carta no tamanho real (63 x 88 mm), criatura e depois as melhorias dela. */
+function CardsSheet({ legion }: { legion: Legion }) {
+  return (
+    <section className="ps-cards">
+      <p className="ps-cards-total">{legion.creatures.length} criaturas · {legion.totalCards()} cartas · <strong>{legion.totalCost()} pts</strong></p>
+      <div className="ps-cards-grid">
+        {legion.creatures.flatMap((c) => [
+          <CreatureImage key={c.key} c={c} legion={legion} className="ps-cardimg" />,
+          ...c.equippedUpgrades().map((u) => <UpgradeImage key={`${c.key}-${u.key}`} u={u} c={c} legion={legion} className="ps-cardimg" />),
+        ])}
+      </div>
+    </section>
   );
 }
 
