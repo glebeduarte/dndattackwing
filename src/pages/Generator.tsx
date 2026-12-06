@@ -6,7 +6,8 @@ import { generateLegions, storyTerms, type AlignmentPick, type Context, type Foc
 import { catalog, useStore } from '../store';
 import { ALIGN_LABEL, GameIcon, SLOT_LABEL } from '../ui/bits';
 import { Shell } from '../ui/Shell';
-import { CreatureImage, UpgradeImage } from '../ui/CardImage';
+import { CreatureCard, UpgradeCard } from '../ui/Cards';
+import { WithOfficialCard } from '../ui/OfficialCard';
 import { InsightView } from '../ui/InsightView';
 import { PrintDialog, PrintSheet } from '../ui/Print';
 import { analyzeLegion } from '../engine/analyzer';
@@ -285,10 +286,10 @@ export function Generator() {
                       <GameIcon type={c.alignment} color size={18} title={ALIGN_LABEL[c.alignment]} />
                     </div>
                     <div className="gen-cards">
-                      <CreatureImage c={c} legion={g.legion} className="gen-cimg" />
+                      <div className="gen-cslot"><WithOfficialCard kind="creature" uid={c.uid} name={c.name}><CreatureCard data={c.data} /></WithOfficialCard></div>
                       {c.equippedUpgrades().map((u) => (
                         <figure key={u.key} className="gen-ufig">
-                          <UpgradeImage u={u} c={c} legion={g.legion} className="gen-uimg" />
+                          <WithOfficialCard kind="upgrade" uid={u.uid} name={u.name}><UpgradeCard data={u.data} /></WithOfficialCard>
                           <figcaption>
                             <GameIcon type={c.upgrades[c.equipped.indexOf(u)]} size={14} title={SLOT_LABEL[c.upgrades[c.equipped.indexOf(u)]]} />
                             <span>{u.name}</span>

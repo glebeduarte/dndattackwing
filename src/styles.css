@@ -2015,3 +2015,12 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .cimg-text { height: auto; }
 .gen-cimg.cimg-text { height: 266px; } .gen-uimg.cimg-text { height: 196px; }
 @media (max-width: 600px) { .gen-cimg.cimg-text { height: 210px; } .gen-uimg.cimg-text { height: 157px; } }
+
+/* Gerador: cartas iguais às do construtor, em faixa com rolagem lateral */
+.gen-card { min-width: 0; }
+.gen-row { min-width: 0; }
+.gen-cards { display: flex; flex-wrap: nowrap; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 2px 12px; align-items: flex-start; scrollbar-width: thin; }
+.gen-cslot, .gen-ufig { flex: 0 0 300px; width: 300px; min-width: 0; }
+.gen-cslot .card-wrap, .gen-ufig .card-wrap { width: 100%; max-width: 100%; }
+.gen-ufig .ocard-img, .gen-cslot .ocard-img { max-width: 100%; }
+@media (max-width: 600px) { .gen-cslot, .gen-ufig { flex-basis: 260px; width: 260px; } }
