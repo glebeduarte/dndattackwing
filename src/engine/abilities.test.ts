@@ -76,3 +76,25 @@ describe('melhorias passivas', () => {
     expect(staticBonus([3509, 4508])).toEqual({ agility: 1, health: 1 });
   });
 });
+
+describe('habilidades das criaturas: segunda leva', () => {
+  it('tropas numeradas usam a habilidade da carta 1', () => {
+    expect(attackMods(ctx(unit({ uid: 505 }), unit())).rerollAtkBlanks).toBe(1);
+    expect(attackMods(ctx(unit({ uid: 604 }), unit())).eyeToHit).toBe(1);
+    expect(attackMods(ctx(unit({ uid: 1003, lastSpeed: 4 }), unit())).atkDice).toBe(1);
+  });
+  it("Grixom's Raiders: +1 dado só depois da Finta", () => {
+    expect(attackMods(ctx(unit({ uid: 4803 }), unit())).atkDice).toBe(0);
+    expect(attackMods(ctx(unit({ uid: 4803, feinted: true }), unit())).atkDice).toBe(1);
+  });
+  it('Othroden limita a 3 dados quem não é Negativo', () => {
+    expect(attackMods(ctx(unit(), unit(), { nearOthroden: true })).maxAtkDice).toBe(3);
+    expect(attackMods(ctx(unit({ element: 'Negative' }), unit(), { nearOthroden: true })).maxAtkDice).toBeUndefined();
+  });
+  it('Bastian e Barsh: +1 dado uma vez por combate', () => {
+    expect(attackMods(ctx(unit({ uid: 4401 }), unit())).onceCombat).toBe('bastian');
+    expect(attackMods(ctx(unit({ uid: 4401, onceCombat: true }), unit())).atkDice).toBe(0);
+    expect(attackMods(ctx(unit({ uid: 4901 }), unit(), { spell: true })).atkDice).toBe(1);
+    expect(attackMods(ctx(unit({ uid: 4901 }), unit())).atkDice).toBe(0);
+  });
+});

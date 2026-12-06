@@ -252,7 +252,7 @@ export function startCombat(g: Game, rng: Rng = Math.random) {
   if (scCheck(g)) return;
   announce(g, { kind: 'phase', title: `Rodada ${g.round} · Combate`, sub: 'Do nível mais alto para o mais baixo, cada criatura ataca uma vez.' });
   for (const u of g.units) {
-    u.usedOnce = false;
+    u.usedOnce = false; u.onceCombat = false;
     const n = deepWoundCheck(u, rng);
     if (n) { g.log.push(n); g.feed.push(n); }
   }
@@ -273,8 +273,9 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
   if (!u.alive || u.escaped || !g.poses[u.id] || isFrozen(g, u)) return [];
   const extra = hooksFor(g)?.extraAttacks?.(g, u) ?? [];
   if (!canAttack(u) || u.sc?.atkRound === g.round) return extra;
-  const foes = enemiesOf(g, u);
-  const arcs = arcsFromTable(u, foes, g.poses);
+  // Zeno: quem levou dano dos Tentáculos não o ataca nesta rodada, nem com área que o pegue
+  const foes = enemiesOf(g, u).filter((e) => !(e.uid === 4101 && u.zenoBlock === g.round));
+  const arcs = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const out: AttackOption[] = [];
   for (const [i, a] of u.attacks.entries()) {
     for (const e of foes) {
@@ -291,13 +292,18 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
     if (s.kind !== 'attack' || !specialReady(u, s)) continue;
     const dice = s.dice === 'pwv' ? effAttack(u) : Math.max(0, (s.dice ?? 0) - (u.cards?.some((c) => c.id === 'panicked') ? 1 : 0));
     const effectOnly = !dice && !s.fixed;
-    const inReach = foes.filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); });
+    const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); });
     const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: false };
     const sub = (n: string) => `${n} · ${s.fixed ? `${s.fixed} de dano fixo` : effectOnly ? 'efeito da carta' : `${dice} dados`}${s.penetrates ? ' · atravessa Armadura' : ''}`;
+    const inReach = inReachAll.filter((e) => foes.includes(e));
     if (s.area) {
-      for (const lvl of [true, false]) {
-        const list = inReach.filter((e) => e.air === lvl);
-        if (!list.length) continue;
+      const levels: (boolean | 'both')[] = [true, false];
+      // Vargachir: o sopro pega quem está no solo e no ar, e ela recebe Exaustão
+      if (u.uid === 5301 && /Breath/i.test(s.name) && inReachAll.some((e) => e.air) && inReachAll.some((e) => !e.air)) levels.push('both');
+      for (const lvl of levels) {
+        const list = inReachAll.filter((e) => lvl === 'both' || e.air === lvl);
+        if (!list.length || list.length !== list.filter((e) => foes.includes(e)).length) continue;
+        if (lvl === 'both') { out.push({ ...base, key: `s${s.uid}-ambos`, label: s.name, sub: sub(`${AREA_PT[s.area]} no ar e no solo (Vargachir, recebe Exaustão): ${list.map((e) => e.name).join(', ')}`), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) }); continue; }
         out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(`${AREA_PT[s.area]} contra ${list.length} criatura(s) ${lvl ? 'no ar' : 'no solo'}: ${list.map((e) => e.name).join(', ')}`), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) });
       }
     } else {
@@ -315,6 +321,7 @@ function ctxFor(g: Game, att: Unit, def: Unit, range: Dist, o: AttackOption): At
     breath: !!o.special && /Breath/i.test(o.special.name), area: !!o.area,
     attInDefFront: pa && pd ? inArc(pd, pa, sizeOf(att), 'F') : undefined,
     defInAttFront: pa && pd ? inArc(pa, pd, sizeOf(def), 'F') : undefined,
+    nearOthroden: !!pa && g.units.some((x) => x.alive && x.uid === 5601 && x.id !== att.id && g.poses[x.id] && (band(baseDistance(pa, sizeOf(att), g.poses[x.id], sizeOf(x))) || 9) <= 1),
     alliesNear: (u, max) => g.units.filter((x) => x.alive && x.side === u.side && x.id !== u.id && g.poses[x.id] && g.poses[u.id] && (band(baseDistance(g.poses[u.id], sizeOf(u), g.poses[x.id], sizeOf(x))) || 9) <= max),
   };
 }
@@ -349,7 +356,19 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [`${o.fixed} de dano fixo, sem defesa.`] }); return; }
     const mods: Mods = attackMods(ctxFor(g, att, t, range, o));
     const sm = h?.mods?.(g, att, t, o) ?? {};
-    const r = aiAttackRoll(Math.max(0, o.dice + mods.atkDice + (sm.atk ?? 0)), i === 0 ? tokens : {}, rng);
+    let nDice = Math.max(0, o.dice + mods.atkDice + (sm.atk ?? 0));
+    if (mods.maxAtkDice !== undefined) nDice = Math.min(nDice, mods.maxAtkDice);
+    if (mods.onceCombat && !att.onceCombat) {
+      att.onceCombat = true;
+      if (mods.onceCombat === 'bastian') att.dmg += 1; else att.tokens.exhausted = true;
+    }
+    let r = aiAttackRoll(nDice, i === 0 ? tokens : {}, rng);
+    // Ontharr Frume: rolagem ruim, rola tudo de novo e recebe Exaustão
+    if (att.uid === 1401 && !att.tokens.exhausted && nDice >= 2 && r.final.filter((f) => f === 'hit' || f === 'crit').length * 3 < nDice) {
+      att.tokens.exhausted = true;
+      r = aiAttackRoll(nDice, i === 0 ? tokens : {}, rng);
+      r.notes.unshift('Ontharr Frume rolou todo o ataque de novo e recebeu Exaustão.');
+    }
     if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
     const atk = modifyAttack(r.final, mods, rng);
     const d0 = aiDefenseRoll(Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) - (t.defMinus ?? 0)), range, {}, rng);
@@ -371,11 +390,18 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (t.fv !== undefined) notes.push(`Valor de Fortificação ${t.fv}: segura até ${t.fv} acerto(s), mesmo de ataques que penetram Armadura.`);
     if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push('Seta de treino: os críticos viram dano normal, com a carta virada para baixo.'); }
     if (t.noCrit && res.crit) notes.push(`${t.name} é imune a efeitos críticos: o crítico conta como dano normal.`);
+    const wasUp = left(t) > 0;
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
+    if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(`${t.name} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.`); }
+    if (wasUp && left(t) <= 0 && t.alive) {
+      if (att.uid === 2901 && !t.sc?.floor) { t.alive = false; att.dmg += 1; notes.push(`Maurghoros tirou ${t.name} da mesa na hora e recebeu 1 carta de dano virada para baixo.`); g.log.push(`${t.name} foi derrotada.`); }
+      if (att.uid === 3701 && att.dmg > 0) { att.dmg -= 1; notes.push('Ulharos tirou 1 carta de dano virada para baixo de si.'); }
+    }
     if (h?.afterHit) notes.push(...h.afterHit(g, att, t, res.normal, res.crit, o));
     report.hits.push({ target: t.name, first: r.notes.length ? r.first : [], atk, def: md.faces, dodges, normal: res.normal, crit: res.crit, blocked: res.blocked, cancelled: res.cancelled, notes });
     g.log.push(`${att.name} usou ${o.label} em ${t.name}: ${res.normal} de dano e ${res.crit} crítico(s).`);
   });
+  if (att.uid === 5301 && o.key.endsWith('-ambos')) att.tokens.exhausted = true;
   if (usedT) att.tokens.target = false;
   if (usedC) att.tokens.concentrate = false;
   if (g.sc) {
@@ -413,7 +439,7 @@ export function endRound(g: Game, rng: Rng = Math.random) {
     u.tokens = { exhausted: u.tokens.exhausted };
     tickSpecials(u);
     u.lastSpeed = 0;
-    u.noActionRound = false; u.defMinus = 0;
+    u.noActionRound = false; u.defMinus = 0; u.feinted = false;
     if (u.alive) g.log.push(...endPhaseCards(u));
   }
   const h = hooksFor(g);

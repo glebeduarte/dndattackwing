@@ -19,6 +19,8 @@ export interface AttackCtx {
   /** O atacante está no arco frontal do defensor? undefined = não se sabe (mesa desligada). */
   attInDefFront?: boolean;
   defInAttFront?: boolean;
+  /** Criaturas a Alcance 1 de Othroden (de qualquer lado), quando a mesa está ligada. */
+  nearOthroden?: boolean;
   /** Aliados a Alcance 1 (e 1-2) de cada criatura, quando a mesa está ligada. */
   alliesNear?: (u: Unit, maxRange: number) => Unit[];
 }
@@ -31,6 +33,8 @@ export interface Mods {
   forceAtkReroll: number; forceDefReroll: number;
   noPenetrate: boolean;
   usesOnce: boolean; // Morblatt: vale uma vez por fase de combate
+  maxAtkDice?: number; // Othroden: no máximo 3 dados
+  onceCombat?: 'bastian' | 'barsh'; // dado extra pago com carta de dano ou Exaustão
   notes: string[];
 }
 
@@ -39,6 +43,9 @@ const has = (u: Unit, uid: number) => (u.upgradeUids ?? []).includes(uid);
 const isDragon = (u: Unit) => (u.identifiers ?? []).includes('Dragon');
 const wpn = (c: AttackCtx, w: string) => c.primary && new RegExp(w, 'i').test(c.weapon);
 const cards = (u: Unit) => u.dmg + u.crit;
+/** As tropas numeradas (Zhentarim 2 a 6, Harpistas 3 a 6...) têm a mesma habilidade da carta 1. */
+const TROOPS: Record<number, number> = { 502: 501, 503: 501, 504: 501, 505: 501, 506: 501, 601: 602, 603: 602, 604: 602, 605: 602, 606: 602, 1003: 1002, 1004: 1002, 1005: 1002, 1006: 1002, 1001: 1002, 4802: 4801, 4803: 4801, 4804: 4801, 4805: 4801, 4806: 4801 };
+export const baseUid = (uid: number) => TROOPS[uid] ?? uid;
 
 /** Regras das criaturas (pelo uid da carta) e das melhorias passivas (pelo uid da melhoria). */
 export function attackMods(c: AttackCtx): Mods {
@@ -47,7 +54,10 @@ export function attackMods(c: AttackCtx): Mods {
   const add = (k: keyof Omit<Mods, 'notes' | 'noPenetrate' | 'usesOnce'>, n: number, why: string) => { (m[k] as number) += n; m.notes.push(why); };
 
   // ---------- atacante: criatura ----------
-  switch (A.uid) {
+  switch (baseUid(A.uid)) {
+    case 4801: if (A.feinted) add('atkDice', 1, "Grixom's Raiders: +1 dado depois da Finta."); break;
+    case 4401: if (!A.onceCombat && A.health - cards(A) > 2) { add('atkDice', 1, 'Bastian Embers: +1 dado, recebe 1 carta de dano virada para baixo.'); m.onceCombat = 'bastian'; } break;
+    case 4901: if (c.spell && !A.onceCombat && !A.tokens.exhausted) { add('atkDice', 1, 'Barsh: +1 dado na magia, recebe Exaustão.'); m.onceCombat = 'barsh'; } break;
     case 101: if (cards(D) < cards(A)) add('atkDice', 1, 'Balagos: +1 dado contra quem tem menos cartas de dano.'); break;
     case 103: if (c.range >= 3) add('atkDice', 1, 'Eshaedra: +1 dado a Alcance 3 ou 4.'); break;
     case 2201: if (c.range === 1) add('atkDice', 1, 'Quelindritar: +1 dado a Alcance 1.'); break;
@@ -94,7 +104,7 @@ export function attackMods(c: AttackCtx): Mods {
   }
 
   // ---------- defensor: criatura ----------
-  switch (D.uid) {
+  switch (baseUid(D.uid)) {
     case 103: if (c.range >= 3) add('defDice', 1, 'Eshaedra: +1 dado de defesa a Alcance 3 ou 4.'); break;
     case 2201: if (c.range === 1) add('defDice', 1, 'Quelindritar: +1 dado de defesa a Alcance 1.'); break;
     case 105: if ((D.lastSpeed ?? 0) >= 4) add('defDice', 2, 'Galadaeros: +2 dados de defesa depois de manobra 4 ou 5.'); break;
@@ -122,6 +132,8 @@ export function attackMods(c: AttackCtx): Mods {
   } else if (c.attInDefFront === undefined && (has(D, 1207) || has(D, 3206) || has(D, 3106))) {
     m.notes.push(`${D.name} tem escudo: se o atacante estiver no arco frontal dela, ela rola dados de defesa a mais.`);
   }
+  // Othroden: quem não é Negativo e está a Alcance 1 dele rola no máximo 3 dados (arma primária ou sopro)
+  if (c.nearOthroden && A.element !== 'Negative' && (c.primary || c.breath)) { m.maxAtkDice = 3; m.notes.push('Othroden: a Alcance 1 dele, no máximo 3 dados de ataque.'); }
   return m;
 }
 

@@ -51,6 +51,10 @@ export interface Unit {
   identifiers?: string[];
   lastSpeed?: number;
   usedOnce?: boolean;
+  /** Habilidades impressas: Finta feita na rodada (Grixom), uso único por combate (Bastian, Barsh), bloqueio do Zeno. */
+  feinted?: boolean;
+  onceCombat?: boolean;
+  zenoBlock?: number;
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
   obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk' | 'rider';
@@ -174,6 +178,7 @@ export function applyAction(u: Unit, action: string | null) {
   if (action === 'Dodge') u.tokens.dodge = true;
   if (action === 'Target') u.tokens.target = true;
   if (action === 'Concentrate') u.tokens.concentrate = true;
+  if (action === 'Feint') u.feinted = true;
 }
 
 const ATK: AtkFace[] = ['hit', 'hit', 'hit', 'crit', 'eye', 'eye', 'blank', 'blank'];
