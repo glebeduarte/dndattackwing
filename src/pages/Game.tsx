@@ -271,13 +271,21 @@ function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): v
 
 function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>): void }) {
   const { legion, saved, code, replace, notify } = useStore();
-  const [mine, setMine] = useState<string>(legion.creatures.length ? 'atual' : saved[0]?.id ?? '');
+  const [params] = useSearchParams();
+  const incoming = params.get('legiao');
+  const incomingName = params.get('nome') || 'Legião recebida';
+  const linkLegion = useMemo(() => { if (!incoming) return null; try { const l = loadLegionFromCode(incoming, catalog).legion; return l.creatures.length ? l : null; } catch { return null; } }, [incoming]);
+  const [mine, setMine] = useState<string>(linkLegion ? 'link' : legion.creatures.length ? 'atual' : saved[0]?.id ?? '');
+  const [opp, setOpp] = useState<string>('gerar');
   const [style, setStyle] = useState<'equilibrada' | 'elite' | 'enxame'>('equilibrada');
-  const myLegion = useMemo(() => {
-    if (mine === 'atual') return loadLegionFromCode(code, catalog).legion;
-    const s = saved.find((x) => x.id === mine);
+  const pick = (id: string) => {
+    if (id === 'link') return linkLegion;
+    if (id === 'atual') return legion.creatures.length ? loadLegionFromCode(code, catalog).legion : null;
+    const s = saved.find((x) => x.id === id);
     return s ? loadLegionFromCode(s.code, catalog).legion : null;
-  }, [mine, code, saved]);
+  };
+  const myLegion = useMemo(() => pick(mine), [mine, code, saved, linkLegion]);
+  const oppLegion = useMemo(() => (opp === 'gerar' ? null : pick(opp)), [opp, code, saved, linkLegion]);
   const quick = () => {
     const g = generateLegions(catalog, { points: 120, style: 'equilibrada', alignment: 'qualquer', element: '', dragonsOnly: false, sets: null, initiative: false, seed: Date.now() % 100000 }, 40, 1)[0];
     if (!g) return notify('error', 'Não foi possível gerar uma legião agora.');
@@ -286,19 +294,26 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
   const start = () => {
     if (!myLegion?.creatures.length) return;
     const points = myLegion.totalCost();
-    const ai: Legion | undefined = generateLegions(catalog, { points, style, alignment: 'qualquer', element: '', dragonsOnly: false, sets: null, initiative: false, seed: Date.now() % 100000 }, 40, 1)[0]?.legion;
-    if (!ai) return notify('error', 'Não foi possível montar a legião da IA.');
+    const ai: Legion | undefined = opp === 'gerar'
+      ? generateLegions(catalog, { points, style, alignment: 'qualquer', element: '', dragonsOnly: false, sets: null, initiative: false, seed: Date.now() % 100000 }, 40, 1)[0]?.legion
+      : oppLegion ?? undefined;
+    if (!ai?.creatures.length) return notify('error', 'Não foi possível montar a legião da IA.');
     const g = newGame(myLegion, ai);
     const costs: Record<string, number> = {};
     myLegion.creatures.forEach((c, i) => { costs[`me${i}`] = c.totalCost(myLegion); });
     ai.creatures.forEach((c, i) => { costs[`ai${i}`] = c.totalCost(ai); });
     onStart(g, costs);
   };
+  const sources: [string, string, string][] = [
+    ...(linkLegion ? [['link', incomingName, `${linkLegion.totalCost()} pontos`] as [string, string, string]] : []),
+    ...(legion.creatures.length ? [['atual', 'Legião aberta no construtor', `${legion.totalCost()} pontos`] as [string, string, string]] : []),
+    ...saved.map((s) => [s.id, s.name, `${s.cost} pontos`] as [string, string, string]),
+  ];
   return (
     <>
       <section className="ai-card">
         <h2>1. A sua legião</h2>
-        {!legion.creatures.length && !saved.length ? (
+        {!sources.length ? (
           <div className="ai-empty">
             <p>Você ainda não tem uma legião. Escolha como começar:</p>
             <div className="ai-empty-opts">
@@ -310,8 +325,7 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
         ) : (
           <>
             <div className="ai-tiles">
-              {legion.creatures.length > 0 && <Tile on={mine === 'atual'} onClick={() => setMine('atual')} sub={`${legion.totalCost()} pontos`}>Legião aberta no construtor</Tile>}
-              {saved.map((s) => <Tile key={s.id} on={mine === s.id} onClick={() => setMine(s.id)} sub={`${s.cost} pontos`}>{s.name}</Tile>)}
+              {sources.map(([id, l, d]) => <Tile key={id} on={mine === id} onClick={() => setMine(id)} sub={d}>{l}</Tile>)}
             </div>
             {myLegion && <p className="muted">{myLegion.creatures.map((c) => c.name).join(', ')}</p>}
             <p className="ai-more"><button type="button" className="text-link" onClick={quick}>Gerar outra legião de 120 pontos</button> · <Link className="text-link" to="/construtor">Abrir o construtor</Link></p>
@@ -320,12 +334,20 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
       </section>
       <section className="ai-card">
         <h2>2. A legião da IA</h2>
-        <p className="muted">A IA monta uma legião com os mesmos pontos da sua.</p>
+        <p className="muted">A IA pode montar uma legião com os mesmos pontos da sua ou jogar com uma legião que você escolher.</p>
         <div className="ai-tiles">
-          {([['elite', 'Elite', 'poucas criaturas fortes'], ['equilibrada', 'Equilibrada', 'meio-termo'], ['enxame', 'Enxame', 'muitas criaturas']] as const).map(([v, l, d]) => (
-            <Tile key={v} on={style === v} onClick={() => setStyle(v)} sub={d}>{l}</Tile>
-          ))}
+          <Tile on={opp === 'gerar'} onClick={() => setOpp('gerar')} sub={myLegion ? `${myLegion.totalCost()} pontos, montada agora` : 'mesmos pontos da sua'}>A IA monta a legião</Tile>
+          {sources.map(([id, l, d]) => <Tile key={id} on={opp === id} onClick={() => setOpp(id)} sub={d}>{l}</Tile>)}
         </div>
+        {opp === 'gerar' ? (
+          <div className="ai-tiles">
+            {([['elite', 'Elite', 'poucas criaturas fortes'], ['equilibrada', 'Equilibrada', 'meio-termo'], ['enxame', 'Enxame', 'muitas criaturas']] as const).map(([v, l, d]) => (
+              <Tile key={v} on={style === v} onClick={() => setStyle(v)} sub={d}>{l}</Tile>
+            ))}
+          </div>
+        ) : oppLegion ? (
+          <p className="muted">{oppLegion.creatures.map((c) => c.name).join(', ')}{myLegion && Math.abs(oppLegion.totalCost() - myLegion.totalCost()) > 0 ? ` · ${oppLegion.totalCost()} pts contra ${myLegion.totalCost()} pts da sua` : ''}</p>
+        ) : null}
       </section>
       <p className="muted">A iniciativa fica com a legião de menos pontos. No empate, sorteio.</p>
       <button className="btn btn-primary ai-go" onClick={start} disabled={!myLegion?.creatures.length}>Começar a partida</button>
@@ -506,6 +528,8 @@ function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | u
 
 export function GamePage() {
   const { settings, setSettings } = useStore();
+  const [qs, setQs] = useSearchParams();
+  const incoming = qs.get('legiao');
   const [g, setG] = useState<Game | null>(load);
   const [history, setHistory] = useState<Game[]>([]);
   const [costs, setCosts] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem(COSTS_KEY) || '{}'); } catch { return {}; } });
@@ -572,8 +596,8 @@ export function GamePage() {
     </PageHead>
   );
 
-  if (!g) {
-    return <Shell><div className="ai-page">{head}<Setup onStart={(ng, c) => { setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} /></div></Shell>;
+  if (!g || incoming) {
+    return <Shell><div className="ai-page">{head}{g && incoming && <p className="ai-warn">Há uma partida em andamento. Começar esta encerra a outra. <button type="button" className="text-link" onClick={() => setQs({})}>Voltar para a partida</button></p>}<Setup onStart={(ng, c) => { if (incoming) setQs({}, { replace: true }); setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} /></div></Shell>;
   }
 
   const mine = g.units.filter((u) => u.side === 'me');

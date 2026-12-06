@@ -325,6 +325,7 @@ export function Generator() {
                 <button className="btn btn-primary" onClick={() => open(g, i)}>Abrir no construtor</button>
                 <button className="btn btn-secondary" onClick={() => copy(g)}>Copiar link</button>
                 <button className="btn btn-secondary" onClick={() => { setPrintIdx(i); setDialog(true); }}>Imprimir</button>
+                <button className="btn btn-secondary" onClick={() => navigate(`/jogar?legiao=${encodeLegion(g.legion)}&nome=${encodeURIComponent(`Legião gerada ${limit} pts (opção ${i + 1})`)}`)}>Jogar contra a IA</button>
               </footer>
             </article>
           ))}

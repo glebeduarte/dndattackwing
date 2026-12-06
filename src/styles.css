@@ -2024,3 +2024,4 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .gen-cslot .card-wrap, .gen-ufig .card-wrap { width: 100%; max-width: 100%; }
 .gen-ufig .ocard-img, .gen-cslot .ocard-img { max-width: 100%; }
 @media (max-width: 600px) { .gen-cslot, .gen-ufig { flex-basis: 260px; width: 260px; } }
+.ai-warn { background: #fbecd0; color: #5a3d0a; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
