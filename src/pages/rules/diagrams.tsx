@@ -66,7 +66,7 @@ export function ManeuverTypes() {
   const items: { t: string; d: string; path: string; end?: [number, number, number]; pivot?: boolean; back?: boolean }[] = [
     { t: tt("Reta"), d: tt("Anda para a frente sem girar."), path: 'M20 46 L20 10', end: [20, 10, 0] },
     { t: tt("Curva"), d: tt("Avança e desvia de leve; termina girada 45°."), path: 'M20 46 L20 30 Q20 14 32 10', end: [32, 10, 45] },
-    { t: 'Curva acentuada', d: tt("Vira forte para o lado; termina girada 90°."), path: 'M14 46 L14 26 Q14 16 24 16 L34 16', end: [34, 16, 90] },
+    { t: tt('Curva acentuada'), d: tt("Vira forte para o lado; termina girada 90°."), path: 'M14 46 L14 26 Q14 16 24 16 L34 16', end: [34, 16, 90] },
     { t: tt("Volta"), d: tt("Mesmo gabarito da reta, mas termina virada para trás (180°)."), path: 'M20 46 L20 12', end: [20, 12, 180] },
     { t: 'Recuo', d: tt("Anda para trás em linha reta, sem girar."), path: 'M20 18 L20 46', end: [20, 46, 0], back: true },
     { t: tt("Pivô"), d: tt("Fica no lugar e pode girar 90° ou 180°."), path: '', end: [20, 28, 90], pivot: true },
@@ -76,7 +76,7 @@ export function ManeuverTypes() {
       {items.map((m) => (
         <figure key={m.t}>
           <svg viewBox="0 0 40 54" aria-hidden>
-            {!m.pivot && !m.back && <Base x={m.t === 'Curva acentuada' ? 14 : 20} y={46} size={7} color={MUTED} />}
+            {!m.pivot && !m.back && <Base x={m.t === tt('Curva acentuada') ? 14 : 20} y={46} size={7} color={MUTED} />}
             {m.back && <Base x={20} y={18} size={7} color={MUTED} />}
             {m.path && <path d={m.path} fill="none" stroke={GOLD} strokeWidth={4} strokeLinecap="round" opacity={0.7} />}
             {m.pivot && <circle cx={20} cy={28} r={11} fill="none" stroke={GOLD} strokeWidth={1.2} strokeDasharray="2 2" />}

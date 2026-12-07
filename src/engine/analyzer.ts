@@ -135,5 +135,5 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
   const score = clamp(metrics.reduce((t, m) => t + m.score * weights[m.id], 0) / Object.values(weights).reduce((a, b) => a + b, 0));
   const verdict = use > 1 ? tt("Inválida: passa do limite de pontos") : score >= 80 ? 'Muito forte' : score >= 68 ? 'Boa' : score >= 55 ? tt("Jogável, com pontos fracos") : tt("Precisa de ajustes");
 
-  return { score, verdict, archetype, metrics, strengths: [...new Set(strengths)].slice(0, 5), risks: [...new Set(risks)].slice(0, 5), strategy, tips: [...new Set(tips)].slice(0, 4), insight };
+  return { score, verdict, archetype: tt(archetype), metrics, strengths: [...new Set(strengths)].slice(0, 5), risks: [...new Set(risks)].slice(0, 5), strategy, tips: [...new Set(tips)].slice(0, 4), insight };
 }

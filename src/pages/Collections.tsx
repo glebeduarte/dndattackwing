@@ -96,7 +96,7 @@ export function CollectionsPage() {
     const term = q.trim().toLowerCase();
     const g = new Map<string, { group: Group; boxes: Box[] }>();
     for (const b of boxes) {
-      const baseSet = b.set.startsWith('Kit de participação') ? 'OP Participation' : b.set;
+      const baseSet = b.set.startsWith(tt('Kit de participação')) ? 'OP Participation' : b.set;
       if (only === 'minhas' && settings.sets[baseSet] === false) continue;
       if (term) {
         const hay = [b.set, ...b.creatures.map((c) => c.name), ...b.upgrades.map((u) => u.name)].join(' ').toLowerCase();
@@ -169,7 +169,7 @@ export function CollectionsPage() {
                 const ids = [...b.creatures.map((c) => `c${c.uid}`), ...b.upgrades.map((u) => `u${u.uid}`)];
                 const done = ids.filter((id) => sorted[id]).length;
                 const isOpen = !!open[k] || !!q.trim();
-                const baseSet = b.set.startsWith('Kit de participação') ? 'OP Participation' : b.set;
+                const baseSet = b.set.startsWith(tt('Kit de participação')) ? 'OP Participation' : b.set;
                 const owned = settings.sets[baseSet] !== false;
                 const minis = b.creatures.filter((c) => c.unique || b.creatures.length <= 2);
                 return (

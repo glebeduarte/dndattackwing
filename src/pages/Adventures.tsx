@@ -94,7 +94,7 @@ function AdventureMap({ map, sides }: { map: MapSpec; sides: Adventure['sides'] 
               {map.terrain.some((t) => t.kind === 'grove') && <li><span className="sw sw-dot" style={{ background: '#3f7a44' }} /> Bosques</li>}
               {map.terrain.some((t) => t.kind === 'ruin') && <li><span className="sw" style={{ background: '#8a8178' }} />  {tt("Ruína da estalagem")}</li>}
               {map.terrain.some((t) => t.kind === 'lava') && <li><span className="sw" style={{ background: '#e2461d' }} />  {tt("Rio de lava")}</li>}
-              {map.terrain.some((t) => t.kind === 'bridge') && <li><span className="sw" style={{ background: '#2b2622' }} /> {map.terrain.find((t) => t.kind === 'bridge')!.label.startsWith('Ponte de B') ? tt("Ponte de Boareskyr") : tt("Pontes de obsidiana")}</li>}
+              {map.terrain.some((t) => t.kind === 'bridge') && <li><span className="sw" style={{ background: '#2b2622' }} /> {map.terrain.find((t) => t.kind === 'bridge')!.label === tt('Ponte de Boareskyr') ? tt("Ponte de Boareskyr") : tt("Pontes de obsidiana")}</li>}
               {map.terrain.some((t) => t.kind === 'pillar') && <li><span className="sw sw-dot" style={{ background: '#4a4540' }} /> {map.terrain.find((t) => t.kind === 'pillar')!.label === 'Rocha' ? tt("Rochas de basalto") : tt("Pilares de basalto")}</li>}
               {map.terrain.some((t) => t.kind === 'ash') && <li><span className="sw sw-dot" style={{ background: '#b3aca6' }} />  {tt("Nuvens de cinzas")}</li>}
             </>
