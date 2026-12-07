@@ -106,7 +106,7 @@ export function Home() {
         <div className="h-hero-mist" aria-hidden />
         <div className="h-hero-copy">
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
-          <h1 id="h-title"><span className="h-title-line"><span>{tt("Jogue D&D Attack Wing")}</span></span> <span className="h-title-line"><span>{tt("no navegador")}</span></span></h1>
+          <h1 id="h-title"><span className="h-title-line"><span>{tt("Jogue D&D Attack Wing no navegador")}</span></span></h1>
           <p className="h-lead">
             {tt("Uma mesa virtual em escala para jogar contra a IA, de graça e sem cadastro. Escolha uma partida livre ou uma das {0} aventuras das campanhas, gire os discos das suas criaturas e enfrente a legião adversária.", PLAYABLE_ADVENTURES.length)}
           </p>
