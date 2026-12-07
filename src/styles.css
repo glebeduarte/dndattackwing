@@ -1490,6 +1490,24 @@ a.trail-card:hover { transform: translateY(-3px); border-color: var(--seal); }
 .gen-form > .gen-wide, .gen-form > .gen-style, .gen-form > .gen-go { grid-column: 1 / -1 !important; }
 @media (max-width: 760px) { .gen-form { grid-template-columns: 1fr; } }
 
+/* gerador: grupos opcionais em acordeão, botão de gerar no fim */
+.gen-acc { border-radius: 12px; background: var(--raised, #f3eee6); }
+.gen-acc > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; padding: 16px 48px 16px 20px; position: relative; border-radius: 12px; }
+.gen-acc > summary::-webkit-details-marker { display: none; }
+.gen-acc > summary::after { content: ""; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg); transition: transform .15s ease; }
+.gen-acc[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
+.gen-acc > summary:hover { background: var(--active); }
+.gen-acc > summary:focus-visible { outline: 2px solid var(--seal); }
+.gen-acc-title { font-weight: 600; font-size: 15px; }
+.gen-acc-hint { font-size: 13px; color: var(--muted); }
+.gen-acc-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; padding: 4px 20px 20px; }
+.gen-acc-body > .gen-wide, .gen-acc-body > .gen-checks { grid-column: 1 / -1; }
+.gen-acc .style-card { background: var(--surface); }
+.gen-acc .style-card.is-on { background: var(--leather); }
+.gen-form > .gen-acc, .gen-form > .gen-go { grid-row: auto !important; }
+.gen-form > .gen-go { padding-top: 20px; border-top: 1px solid var(--control); }
+@media (max-width: 760px) { .gen-acc-body { grid-template-columns: 1fr; } }
+
 /* ---------- aventuras: mural de capas ---------- */
 .mv { gap: 0 !important; padding-bottom: 48px; }
 .mv-feat { position: relative; aspect-ratio: 16 / 6; min-height: 340px; color: #fff; overflow: hidden; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: #0a0807; }

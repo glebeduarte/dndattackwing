@@ -76,6 +76,10 @@ export function Generator() {
   }, []);
 
   const limit = custom.trim() ? Math.max(20, Math.min(400, Number(custom) || 0)) : points;
+  const nStrat = (play ? 1 : 0) + (focus.length ? 1 : 0) + (synergy !== 'livre' ? 1 : 0) + (context !== 'aberto' ? 1 : 0);
+  const nStory = story.trim() ? 1 : 0;
+  const nFilt = (alignment !== 'qualquer' ? 1 : 0) + (element ? 1 : 0) + (dragonsOnly ? 1 : 0) + (ownedOnly ? 1 : 0) + (initiative ? 1 : 0);
+  const [acc, setAcc] = useState(() => ({ strat: nStrat > 0, story: nStory > 0, filt: nFilt > 0 }));
   const owned = Object.values(settings.sets).filter((v) => v !== false).length;
 
   const run = (nextSeed = seed) => {
@@ -175,75 +179,99 @@ export function Generator() {
             </div>
           </fieldset>
 
-          <fieldset className="gen-field gen-wide">
-            <legend>{tt("Como você quer vencer?")}</legend>
-            <div className="style-cards style-cards-5">
-              {PLAYS.map(([v, l, d]) => (
-                <label key={v} className={play === v ? 'style-card is-on' : 'style-card'}>
-                  <input type="radio" name="play" checked={play === v} onChange={() => setPlay(v)} onClick={() => play === v && setPlay('')} />
-                  <strong>{l}</strong><span>{d}</span>
-                </label>
-              ))}
+          <details className="gen-acc gen-wide" open={acc.strat} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setAcc((a) => (a.strat === o ? a : { ...a, strat: o })); }}>
+            <summary>
+              <span className="gen-acc-title">{tt("Estratégia (opcional)")}</span>
+              <span className="gen-acc-hint">{nStrat > 0 ? tt("{0} ajuste(s) ativo(s)", nStrat) : tt("Como vencer, tipos de criatura, sinergia e cenário")}</span>
+            </summary>
+            <div className="gen-acc-body">
+              <fieldset className="gen-field gen-wide">
+                <legend>{tt("Como você quer vencer?")}</legend>
+                <div className="style-cards style-cards-5">
+                  {PLAYS.map(([v, l, d]) => (
+                    <label key={v} className={play === v ? 'style-card is-on' : 'style-card'}>
+                      <input type="radio" name="play" checked={play === v} onChange={() => setPlay(v)} onClick={() => play === v && setPlay('')} />
+                      <strong>{l}</strong><span>{d}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="gen-field">
+                <legend>{tt("Que criaturas você quer ver na mesa?")}</legend>
+                <div className="seg seg-wrap">
+                  {FOCUS.map(([v, l]) => <button type="button" key={v} className={focus.includes(v) ? 'is-on' : ''} aria-pressed={focus.includes(v)} onClick={() => setFocus((f) => (f.includes(v) ? f.filter((x) => x !== v) : [...f, v]))}>{l}</button>)}
+                </div>
+                <p className="gen-hint">{tt("Pode marcar mais de um. Sem marcar, vale qualquer tipo.")}</p>
+              </fieldset>
+
+              <fieldset className="gen-field">
+                <legend>{tt("Sinergia")}</legend>
+                <div className="seg seg-wrap">
+                  {SYN.map(([v, l, d]) => <button type="button" key={v} title={d} className={synergy === v ? 'is-on' : ''} aria-pressed={synergy === v} onClick={() => setSynergy(v)}>{l}</button>)}
+                </div>
+                <p className="gen-hint">{SYN.find((x) => x[0] === synergy)![2]}</p>
+              </fieldset>
+
+              <fieldset className="gen-field">
+                <legend>{tt("Cenário da partida")}</legend>
+                <div className="seg seg-wrap">
+                  {CTX.map(([v, l, d]) => <button type="button" key={v} title={d} className={context === v ? 'is-on' : ''} aria-pressed={context === v} onClick={() => setContext(v)}>{l}</button>)}
+                </div>
+                <p className="gen-hint">{CTX.find((x) => x[0] === context)![2]}</p>
+              </fieldset>
             </div>
-          </fieldset>
+          </details>
 
-          <fieldset className="gen-field">
-            <legend>{tt("Que criaturas você quer ver na mesa?")}</legend>
-            <div className="seg seg-wrap">
-              {FOCUS.map(([v, l]) => <button type="button" key={v} className={focus.includes(v) ? 'is-on' : ''} aria-pressed={focus.includes(v)} onClick={() => setFocus((f) => (f.includes(v) ? f.filter((x) => x !== v) : [...f, v]))}>{l}</button>)}
+          <details className="gen-acc gen-wide" open={acc.story} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setAcc((a) => (a.story === o ? a : { ...a, story: o })); }}>
+            <summary>
+              <span className="gen-acc-title">{tt("História da legião (opcional)")}</span>
+              <span className="gen-acc-hint">{nStory > 0 ? tt("{0} ajuste(s) ativo(s)", nStory) : tt("Descreva o tema e o gerador procura cartas que combinem")}</span>
+            </summary>
+            <div className="gen-acc-body">
+              <fieldset className="gen-field gen-wide">
+                <legend>{tt("A história da sua legião")}</legend>
+                <textarea className="gen-story" rows={3} value={story} onChange={(e) => setStory(e.target.value)} placeholder={tt("Conte em poucas palavras quem são e o que querem. Ex.: um bando de mortos-vivos servindo um dragão negro no pântano.")} />
+                <div className="gen-story-ex">
+                  {STORY_EX.map((x) => <button type="button" key={x} onClick={() => setStory(x)}>{x}</button>)}
+                </div>
+                {story.trim() && <p className="gen-hint">{tt("Termos reconhecidos:")} {storyTerms(story).slice(0, 10).join(', ') || tt("nenhum ainda; tente citar cores de dragão, raças, elementos ou nomes de cartas")}.</p>}
+              </fieldset>
             </div>
-            <p className="gen-hint">{tt("Pode marcar mais de um. Sem marcar, vale qualquer tipo.")}</p>
-          </fieldset>
+          </details>
 
-          <fieldset className="gen-field">
-            <legend>{tt("Sinergia")}</legend>
-            <div className="seg seg-wrap">
-              {SYN.map(([v, l, d]) => <button type="button" key={v} title={d} className={synergy === v ? 'is-on' : ''} aria-pressed={synergy === v} onClick={() => setSynergy(v)}>{l}</button>)}
+          <details className="gen-acc gen-wide" open={acc.filt} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setAcc((a) => (a.filt === o ? a : { ...a, filt: o })); }}>
+            <summary>
+              <span className="gen-acc-title">{tt("Filtros de cartas (opcional)")}</span>
+              <span className="gen-acc-hint">{nFilt > 0 ? tt("{0} ajuste(s) ativo(s)", nFilt) : tt("Alinhamento, elemento, só dragões, coleções e iniciativa")}</span>
+            </summary>
+            <div className="gen-acc-body">
+              <fieldset className="gen-field">
+                <legend>{tt("Alinhamento")}</legend>
+                <div className="seg">
+                  {ALIGNS.map(([v, l]) => (
+                    <button type="button" key={v} className={alignment === v ? 'is-on' : ''} aria-pressed={alignment === v} onClick={() => setAlignment(v)}>
+                      {v !== 'qualquer' && <GameIcon type={v} color size={18} title={ALIGN_LABEL[v]} />} {l}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="gen-field">
+                <legend>{tt("Elemento")}</legend>
+                <select value={element} onChange={(e) => setElement(e.target.value)}>
+                  <option value="">{tt("Qualquer")}</option>
+                  {ENUM_ELEMENTS.map((e) => <option key={e} value={e}>{e}</option>)}
+                </select>
+              </fieldset>
+
+              <div className="gen-checks">
+                <label className="check"><input type="checkbox" checked={dragonsOnly} onChange={(e) => setDragonsOnly(e.target.checked)} /><span>{tt("Só dragões")}</span></label>
+                <label className="check"><input type="checkbox" checked={ownedOnly} onChange={(e) => setOwnedOnly(e.target.checked)} /><span>{tt("Só as minhas coleções (")}{owned})</span></label>
+                <label className="check"><input type="checkbox" checked={initiative} onChange={(e) => setInitiative(e.target.checked)} /><span>{tt("Ficar 1 a 3 pontos abaixo para disputar a iniciativa")}</span></label>
+              </div>
             </div>
-            <p className="gen-hint">{SYN.find((x) => x[0] === synergy)![2]}</p>
-          </fieldset>
-
-          <fieldset className="gen-field">
-            <legend>{tt("Cenário da partida")}</legend>
-            <div className="seg seg-wrap">
-              {CTX.map(([v, l, d]) => <button type="button" key={v} title={d} className={context === v ? 'is-on' : ''} aria-pressed={context === v} onClick={() => setContext(v)}>{l}</button>)}
-            </div>
-            <p className="gen-hint">{CTX.find((x) => x[0] === context)![2]}</p>
-          </fieldset>
-
-          <fieldset className="gen-field gen-wide">
-            <legend>{tt("A história da sua legião")}</legend>
-            <textarea className="gen-story" rows={3} value={story} onChange={(e) => setStory(e.target.value)} placeholder={tt("Conte em poucas palavras quem são e o que querem. Ex.: um bando de mortos-vivos servindo um dragão negro no pântano.")} />
-            <div className="gen-story-ex">
-              {STORY_EX.map((x) => <button type="button" key={x} onClick={() => setStory(x)}>{x}</button>)}
-            </div>
-            {story.trim() && <p className="gen-hint">{tt("Termos reconhecidos:")} {storyTerms(story).slice(0, 10).join(', ') || tt("nenhum ainda; tente citar cores de dragão, raças, elementos ou nomes de cartas")}.</p>}
-          </fieldset>
-
-          <fieldset className="gen-field">
-            <legend>{tt("Alinhamento")}</legend>
-            <div className="seg">
-              {ALIGNS.map(([v, l]) => (
-                <button type="button" key={v} className={alignment === v ? 'is-on' : ''} aria-pressed={alignment === v} onClick={() => setAlignment(v)}>
-                  {v !== 'qualquer' && <GameIcon type={v} color size={18} title={ALIGN_LABEL[v]} />} {l}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="gen-field">
-            <legend>{tt("Elemento")}</legend>
-            <select value={element} onChange={(e) => setElement(e.target.value)}>
-              <option value="">{tt("Qualquer")}</option>
-              {ENUM_ELEMENTS.map((e) => <option key={e} value={e}>{e}</option>)}
-            </select>
-          </fieldset>
-
-          <div className="gen-checks">
-            <label className="check"><input type="checkbox" checked={dragonsOnly} onChange={(e) => setDragonsOnly(e.target.checked)} /><span>{tt("Só dragões")}</span></label>
-            <label className="check"><input type="checkbox" checked={ownedOnly} onChange={(e) => setOwnedOnly(e.target.checked)} /><span>{tt("Só as minhas coleções (")}{owned})</span></label>
-            <label className="check"><input type="checkbox" checked={initiative} onChange={(e) => setInitiative(e.target.checked)} /><span>{tt("Ficar 1 a 3 pontos abaixo para disputar a iniciativa")}</span></label>
-          </div>
+          </details>
 
           <div className="gen-go">
             <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? tt("Montando legiões…") : results ? tt("Gerar outras") : tt("Gerar legiões")}</button>
