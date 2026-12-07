@@ -126,9 +126,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado',
     theme: 'Visões de Tiamat nas ruínas de um templo perto de Luskan, na noite do afélio.',
     story: [
-      'Numa colina perto de Luskan ficam as ruínas do que todos julgam ser um anfiteatro. Era um templo de Tiamat, desmontado pedra por pedra; sobraram cinco grandes pedras redondas de mármore, cada uma com a cor de uma das cabeças da deusa.',
-      'Na noite do afélio, quem estiver junto das pedras pode receber visões que apontam onde estão as cinco Máscaras do Dragão. As duas legiões chegam ao alto da colina na mesma noite.',
+      'Numa leve depressão no alto de uma colina, não muito longe da cidade de Luskan, no norte, ficam as ruínas de um antigo anfiteatro. Pelo menos é o que a maioria das pessoas pensava que era.',
+      'A verdade sinistra é que ali havia um templo da deusa dragão Tiamat, do qual cada viga, pedra e tijolo foi retirado e destruído. Restam só algumas pedras do antigo piso do templo, entre elas cinco grandes peças redondas de mármore, gastas e lisas há muito tempo. Cada uma tem a cor de uma das cabeças de Tiamat.',
+      'Pouquíssimos sabem que, no afélio, quando o mundo está mais longe dos raios do Sol que lhe dão vida, pode ser possível receber visões da própria Tiamat perto dessas pedras, e sua legião tem alguns dos que guardam esse segredo. Trabalhando a favor ou contra o Culto do Dragão, você espera descobrir onde estão cinco itens de grande poder, as Máscaras do Dragão, que o Culto pretende usar na sua busca para libertar Tiamat dos Nove Infernos.',
+      'Esta é a noite do afélio. Ao chegar ao alto da colina em busca de saber proibido, você vê que uma legião inimiga temível teve a mesma ideia.',
     ],
+    legion: ['120 pontos por lado.'],
     components: ['5 fichas de Pedra do Templo (5 cm de diâmetro), uma de cada cor de Tiamat', '10 fichas de Visão, 2 de cada cor'],
     setup: [
       'Coloque as 5 Pedras do Templo na mesa conforme o diagrama do cenário, com o lado brilhante para cima. As fichas de Visão ficam ao lado da mesa.',
