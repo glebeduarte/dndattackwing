@@ -1,7 +1,7 @@
 // Arquivo de texto com legiões: legível por gente e lido de volta pelo construtor.
 import { encodeLegion, loadLegionFromCode, type Legion } from './engine/engine';
 import { catalog, type SavedLegion } from './store';
-import { tt } from './i18n/t';
+import { LANG, tt } from './i18n/t';
 
 export function legionText(name: string, l: Legion) {
   const lines = [tt("Legião: {0}", name), tt("Total: {0} pontos · {1} cartas", l.totalCost(), l.totalCards())];
@@ -14,7 +14,7 @@ export function legionText(name: string, l: Legion) {
 }
 
 export function savedToText(list: SavedLegion[]) {
-  const head = tt("D&D Attack Wing · legiões exportadas em {0}\nPara recuperar, use Importar arquivo em Legiões salvas ou no construtor.\n", new Date().toLocaleString('pt-BR'));
+  const head = tt("D&D Attack Wing · legiões exportadas em {0}\nPara recuperar, use Importar arquivo em Legiões salvas ou no construtor.\n", new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'pt-BR'));
   return head + '\n' + list.map((s) => legionText(s.name, loadLegionFromCode(s.code, catalog).legion)).join('\n\n') + '\n';
 }
 

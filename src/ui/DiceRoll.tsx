@@ -72,7 +72,7 @@ export function DiceRoll({ count = 2 }: { count?: number }) {
       <div className="dice-side">
         <button type="button" className="h-btn h-btn-light" onClick={roll}>{tt("Rolar dados de ataque")}</button>
         <p className="dice-result" aria-live="polite">
-          {!rolled ? tt("Dois dados de ataque prontos para rolar.") : rolling ? 'Rolando…' : results.join(' e ')}
+          {!rolled ? tt("Dois dados de ataque prontos para rolar.") : rolling ? 'Rolando…' : results.join(tt(' e '))}
           {rolled && !rolling && <span>{hits + crits ? ` · ${hits + crits} dano${hits + crits > 1 ? 's' : ''}${crits ? tt(", {0} crítico", crits) : ''}` : tt(" · nenhum dano")}</span>}
         </p>
       </div>

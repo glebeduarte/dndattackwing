@@ -123,7 +123,7 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
     strategy.push(tt("Mova as criaturas de nível baixo primeiro para bloquear o caminho e esconder as mais fortes; você ativa depois dos níveis maiores do adversário e reage ao que ele fez."));
     strategy.push(tt("Espalhe a legião para não entregar vários alvos a um mesmo cone ou linha de sopro."));
   }
-  if (breaths.length) strategy.push(tt("Guarde {0} para o turno em que o gabarito pegar duas ou mais criaturas; o sopro entra em recarga por algumas rodadas depois de usado.", breaths.map((b) => b.u.name).join(' e ')));
+  if (breaths.length) strategy.push(tt("Guarde {0} para o turno em que o gabarito pegar duas ou mais criaturas; o sopro entra em recarga por algumas rodadas depois de usado.", breaths.map((b) => b.u.name).join(tt(' e '))));
   if (specials.some((x) => x.s?.needs === 'target')) strategy.push(tt("Adquira alvo antes do turno do ataque especial: sem a ficha, a melhoria não pode ser usada."));
   if (ranged > n / 2) strategy.push(tt("Fique a Alcance 3 e use a ação de Alvo para rolar de novo; só feche a distância quando o adversário estiver ferido."));
   if (flyers === n) strategy.push(tt("Use a altitude: ataques corpo a corpo de criaturas no solo não alcançam quem está no ar."));

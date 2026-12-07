@@ -254,7 +254,7 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
         </div>
       )}
       {beat === 'done' && !target.effect && (
-        <p className="cb-sum">{afterAtk === 'impact' && target.atk.length ? tt("Nenhum acerto: não há defesa a rolar. ") : ''}{dmg === 0 ? tt("{0} não sofre dano.", target.target) : `${target.target} sofre ${[target.normal ? tt("{0} de dano normal", target.normal) : '', target.crit ? tt("{0} de dano crítico", target.crit) : ''].filter(Boolean).join(' e ')}.`}{target.blocked ? tt(" A Armadura parou {0}.", target.blocked) : ''}{target.crit > 0 ? tt(" Compra carta de dano virada para cima.") : ''}</p>
+        <p className="cb-sum">{afterAtk === 'impact' && target.atk.length ? tt("Nenhum acerto: não há defesa a rolar. ") : ''}{dmg === 0 ? tt("{0} não sofre dano.", target.target) : `${target.target} sofre ${[target.normal ? tt("{0} de dano normal", target.normal) : '', target.crit ? tt("{0} de dano crítico", target.crit) : ''].filter(Boolean).join(tt(' e '))}.`}{target.blocked ? tt(" A Armadura parou {0}.", target.blocked) : ''}{target.crit > 0 ? tt(" Compra carta de dano virada para cima.") : ''}</p>
       )}
       {beat === 'done' && h && (
         <div className="ai-actions"><button className="btn btn-primary" autoFocus onClick={next}>{idx + 1 < r.hits.length ? tt("Próximo alvo") : tt("Ver o resultado")}</button></div>

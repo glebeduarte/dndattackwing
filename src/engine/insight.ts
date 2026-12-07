@@ -113,7 +113,7 @@ function howTo(name: string, r: Read, c: Creature): string | null {
   if (r.area) parts.push(tt("atinge todos {0} de alcance {1}: espere o turno em que pegar 2 ou mais inimigos", AREA_PT[r.area] ?? r.area, r.areaRange));
   else if (r.attack) parts.push(tt("ataque especial no lugar do ataque normal"));
   else if (r.action) parts.push(tt("gasta a ação da criatura"));
-  if (r.needs.length) parts.push(tt("exige ficha de {0}, então faça essa ação no turno anterior", r.needs.map((n) => TOKEN_PT[n] ?? n).join(' e ')));
+  if (r.needs.length) parts.push(tt("exige ficha de {0}, então faça essa ação no turno anterior", r.needs.map((n) => TOKEN_PT[n] ?? n).join(tt(' e '))));
   if (r.ranges.length) {
     const lo = Math.min(...r.ranges), hi = Math.max(...r.ranges);
     parts.push(lo >= 3 ? tt("liga a alcance {0}: mantenha distância e não entre no corpo a corpo", lo === hi ? lo : `${lo} a ${hi}`) : hi <= 1 ? tt("liga a alcance 1: entre colado no alvo") : tt("liga a alcance {0} a {1}", lo, hi));
@@ -188,8 +188,8 @@ export function buildInsight(l: Legion): Insight {
     const byToken = new Map<string, string[]>();
     for (const x of mine) for (const n of x.r.needs) byToken.set(n, [...(byToken.get(n) ?? []), x.name]);
     for (const [tk, names] of byToken) {
-      if (!c.actions.includes(tk) && tk !== 'Charge') { warnings.push(tt("{0} pede ficha de {1}, e {2} não tem essa ação.", names.join(' e '), TOKEN_PT[tk] ?? tk, c.name)); syn -= 10; }
-      else if (names.length > 1) { warnings.push(tt("{0} disputam a mesma ficha de {1}: só dá para usar um por rodada.", names.join(' e '), TOKEN_PT[tk] ?? tk)); syn -= 4; }
+      if (!c.actions.includes(tk) && tk !== 'Charge') { warnings.push(tt("{0} pede ficha de {1}, e {2} não tem essa ação.", names.join(tt(' e ')), TOKEN_PT[tk] ?? tk, c.name)); syn -= 10; }
+      else if (names.length > 1) { warnings.push(tt("{0} disputam a mesma ficha de {1}: só dá para usar um por rodada.", names.join(tt(' e ')), TOKEN_PT[tk] ?? tk)); syn -= 4; }
     }
     // Vários ataques especiais na mesma criatura
     const atks = mine.filter((x) => x.r.attack);
@@ -197,8 +197,8 @@ export function buildInsight(l: Legion): Insight {
       const ar = atks.filter((x) => x.r.area).map((x) => x.name), single = atks.filter((x) => !x.r.area).map((x) => x.name);
       const free = atks.filter((x) => !x.r.dts && !x.r.disables && !x.r.discards).map((x) => x.name);
       const timed = atks.filter((x) => !free.includes(x.name)).map((x) => x.name);
-      warnings.push(tt("{0} ocupam o mesmo ataque da rodada.{1}", atks.map((x) => x.name).join(', '), free.length && timed.length ? tt(" {0} serve como ataque de todo turno; {1} entra quando a situação pedir e depois recarrega.", free.join(' e '), timed.join(' e ')) : ar.length && single.length ? tt(" Alterne: {0} contra grupos, {1} contra um alvo só, enquanto o outro recarrega.", ar.join('/'), single.join('/')) : tt(" Alterne um enquanto o outro recarrega.")));
-      if (atks.every((x) => x.r.dts || x.r.disables)) { syn += 4; combos.push(tt("{0} revezando {1}: sempre há um ataque especial pronto.", c.name, atks.map((x) => x.name).join(' e '))); }
+      warnings.push(tt("{0} ocupam o mesmo ataque da rodada.{1}", atks.map((x) => x.name).join(', '), free.length && timed.length ? tt(" {0} serve como ataque de todo turno; {1} entra quando a situação pedir e depois recarrega.", free.join(tt(' e ')), timed.join(tt(' e '))) : ar.length && single.length ? tt(" Alterne: {0} contra grupos, {1} contra um alvo só, enquanto o outro recarrega.", ar.join('/'), single.join('/')) : tt(" Alterne um enquanto o outro recarrega.")));
+      if (atks.every((x) => x.r.dts || x.r.disables)) { syn += 4; combos.push(tt("{0} revezando {1}: sempre há um ataque especial pronto.", c.name, atks.map((x) => x.name).join(tt(' e ')))); }
     }
     // Melhoria que exige outra
     for (const x of mine) if (x.r.requires && !c.equippedUpgrades().some((u) => u !== x.u && (u.name.includes(x.r.requires!) || u.classtype?.includes(x.r.requires!)))) {

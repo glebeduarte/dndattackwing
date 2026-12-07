@@ -8,7 +8,7 @@ import { GameIcon, SLOT_LABEL } from '../ui/bits';
 import { catalog, useStore } from '../store';
 import { CreatureCard, UpgradeCard } from '../ui/Cards';
 import { Shell } from '../ui/Shell';
-import { tt } from '../i18n/t';
+import { LANG, siteUrl, tt } from '../i18n/t';
 
 /* /link/:code abre uma legião compartilhada (aceita o formato do site original). */
 export function LinkRoute() {
@@ -39,7 +39,7 @@ export function SavedPage() {
     notify('ok', n ? tt("{0} legião(ões) importada(s).", n) : tt("Essas legiões já estavam salvas."));
   };
   const navigate = useNavigate();
-  const fmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const fmt = new Intl.DateTimeFormat(LANG === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <Shell>
@@ -91,7 +91,7 @@ export function SavedPage() {
                     <button
                       className="btn btn-text btn-sm"
                       onClick={async () => {
-                        const url = `${window.location.origin}/link/${s.code}`;
+                        const url = siteUrl(`/link/${s.code}`);
                         try {
                           await navigator.clipboard.writeText(url);
                           notify('ok', 'Link copiado.');

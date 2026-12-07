@@ -11,7 +11,7 @@ import { WithOfficialCard } from '../ui/OfficialCard';
 import { InsightView } from '../ui/InsightView';
 import { PrintDialog, PrintSheet } from '../ui/Print';
 import { analyzeLegion } from '../engine/analyzer';
-import { tt } from '../i18n/t';
+import { siteUrl, tt } from '../i18n/t';
 
 const POINTS = [60, 90, 120, 150, 180, 200, 240, 300];
 const STYLES: [Style, string, string][] = [
@@ -118,7 +118,7 @@ export function Generator() {
   };
 
   const copy = async (g: GeneratedLegion) => {
-    const url = `${window.location.origin}/link/${encodeLegion(g.legion)}`;
+    const url = siteUrl(`/link/${encodeLegion(g.legion)}`);
     try {
       await navigator.clipboard.writeText(url);
       notify('ok', tt("Link da legião copiado."));

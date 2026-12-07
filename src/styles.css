@@ -2148,3 +2148,8 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .ai-abil-state.is-ready{background:#e6f3e8;color:#235c2e}
 .ai-abil-foot{margin:0;font-size:.76rem}
 .ai-abil-hint{font-size:.78rem;margin:4px 0 0}
+
+/* Troca de idioma */
+.lang-switch { text-decoration: none; }
+.lang-switch > span { display: inline-grid; place-items: center; min-width: 24px; height: 18px; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .04em; opacity: .85; }
+.nav-item.lang-switch > span { margin-right: 6px; }

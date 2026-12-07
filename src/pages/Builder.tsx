@@ -13,7 +13,7 @@ import { Roster } from '../ui/Roster';
 import { Shell } from '../ui/Shell';
 import { WithOfficialCard } from '../ui/OfficialCard';
 import type { Creature } from '../engine/engine';
-import { tt } from '../i18n/t';
+import { siteUrl, tt } from '../i18n/t';
 
 
 type Pane = 'catalog' | 'roster' | 'card';
@@ -53,7 +53,7 @@ export function Builder() {
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const preview: Selection = selection ?? (list[0] ? { kind: tab === 'creatures' ? 'creature' : 'upgrade', uid: list[0].uid } : null);
-  const shareUrl = `${window.location.origin}/link/${code}`;
+  const shareUrl = siteUrl(`/link/${code}`);
 
   const copyLink = async () => {
     if (!legion.creatures.length) return notify('info', tt("Adicione criaturas antes de compartilhar."));

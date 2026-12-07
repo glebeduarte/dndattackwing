@@ -26,7 +26,8 @@
     <div id="root"></div>
     <script>
       // Capa estática enquanto o app carrega: a arte aparece com o HTML, antes do JavaScript.
-      if (location.pathname === '/') document.getElementById('root').innerHTML = '<div class="home"><section class="h-hero"><img class="h-hero-art" src="/home/keyart.webp" alt="" fetchpriority="high"></section></div>';
+      if (/^\/en(\/|$)/.test(location.pathname)) { document.documentElement.lang = 'en'; document.title = 'Attack Wing · Legion builder'; }
+      if (location.pathname === '/' || location.pathname === '/en' || location.pathname === '/en/') document.getElementById('root').innerHTML = '<div class="home"><section class="h-hero"><img class="h-hero-art" src="/home/keyart.webp" alt="" fetchpriority="high"></section></div>';
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

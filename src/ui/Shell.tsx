@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { SettingsDialog } from './Settings';
 import { Mark } from './Mark';
 import { SearchDialog, useSearchHotkey } from './Search';
+import { LangSwitch } from './LangSwitch';
 import { tt } from '../i18n/t';
 export { Mark };
 
@@ -103,6 +104,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
         <button className="nav-item" onClick={() => setSettingsOpen(true)}>
           <span className="nav-ic" title={tt("Configurações")}><NavIcon d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" /></span> <span className="nav-label">{tt("Configurações")}</span>
         </button>
+        <LangSwitch className="nav-item" />
       </div>
     </>
   );
@@ -111,8 +113,8 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
     <div className={`frame${collapsed ? ' is-collapsed' : ''}${onBuilder ? '' : ' has-tabbar'}`}>
       <aside className="sidebar">
         {nav}
-        <button className="nav-toggle" onClick={toggleNav} aria-label={collapsed ? tt("Abrir o menu") : 'Recolher o menu'} title={collapsed ? tt("Abrir o menu") : 'Recolher o menu'}>
-          <NavIcon d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} /> <span className="nav-label">Recolher</span>
+        <button className="nav-toggle" onClick={toggleNav} aria-label={collapsed ? tt("Abrir o menu") : tt('Recolher o menu')} title={collapsed ? tt("Abrir o menu") : tt('Recolher o menu')}>
+          <NavIcon d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} /> <span className="nav-label">{tt("Recolher")}</span>
         </button>
       </aside>
       <header className="topbar">
@@ -136,7 +138,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
         </div>
       )}
       {!onBuilder && (
-        <nav className="tabbar" aria-label="Atalhos">
+        <nav className="tabbar" aria-label={tt("Atalhos")}>
           {TABS.map((t) => (
             <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
               <NavIcon d={t.icon} /><span>{t.label}</span>

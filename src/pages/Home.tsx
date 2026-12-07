@@ -9,6 +9,7 @@ import { TiltCard } from '../ui/TiltCard';
 import { DiceRoll } from '../ui/DiceRoll';
 import { useScrollFx } from '../home/useScrollFx';
 import { PortalTour } from '../home/PortalTour';
+import { LangSwitch } from '../ui/LangSwitch';
 import { tt } from '../i18n/t';
 
 /* Regiões da carta de Vuthala, em porcentagem da imagem, na ordem da legenda. */
@@ -103,13 +104,14 @@ export function Home() {
         <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
         <nav aria-label={tt("Seções")} ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
           <span className="h-nav-ind" aria-hidden />
-          <a href="#jogo">O jogo</a>
-          <a href="#portal">O portal</a>
-          <Link to="/aventuras">Aventuras</Link>
+          <a href="#jogo">{tt("O jogo")}</a>
+          <a href="#portal">{tt("O portal")}</a>
+          <Link to="/aventuras">{tt("Aventuras")}</Link>
           <Link to="/jogar">{tt("Jogar contra a IA")}</Link>
-          <Link to="/regras">Regras</Link>
+          <Link to="/regras">{tt("Regras")}</Link>
         </nav>
-        <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? tt("Voltar à legião") : 'Construir'}</Link>
+        <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? tt("Voltar à legião") : tt('Construir')}</Link>
+        <LangSwitch className="h-lang" />
       </header>
 
       <section className="h-hero" aria-labelledby="h-title">
@@ -140,7 +142,7 @@ export function Home() {
         <div className="h-adv-head h-reveal">
           <h2 id="adv-title">{tt("Campanhas para jogar em sequência")}</h2>
           <p>
-            {stats.campaignTitles.join(' e ')}  {tt("estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.")}
+            {stats.campaignTitles.join(tt(' e '))}  {tt("estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.")}
           </p>
           <p className="h-adv-stats">
             <span><strong>{stats.campaignChapters}</strong>  {tt("capítulos de campanha")}</span>
