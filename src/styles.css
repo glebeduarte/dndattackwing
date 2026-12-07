@@ -1243,7 +1243,7 @@ a.trail-card:hover { transform: translateY(-3px); border-color: var(--seal); }
 .ai-bar span { display: block; height: 100%; background: var(--seal); }
 .side-me .ai-bar span { background: #2f6b3a; }
 .ai-chip-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-.ai-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #ece7e0; }
+.ai-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #ece7e0; color: #3d362f; }
 .ai-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ai-phases { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
 .ai-phases li { display: flex; gap: 6px; align-items: center; font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #ece7e0; color: var(--muted); }
@@ -2257,3 +2257,14 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .arena .cb-art{width:min(360px,34vw)}
 .arena .cb-hp{width:min(360px,34vw)}
 .arena .cb-banner span{font-size:clamp(1.6rem,3.4vw,2.6rem)}
+/* Arena: etiquetas e avisos com contraste no fundo escuro */
+.arena-main{grid-template-rows:minmax(0,1fr)}
+.arena .ai-tag{background:#3a2a1a;color:#f0dfbf;border:1px solid #6b4a26}
+.arena .ai-specials li{background:#4a1d14;color:#ffc9bc;border:1px solid #8c3a2a}
+.arena .ai-specials li.is-wait{background:#2c2219;color:#d8c7aa;border-color:#5a4632}
+.arena .ai-specials li.is-spent{background:#2c2219;color:#a8977c;border-color:#4a3a2a}
+.arena .ai-cards li{background:#4a3a12;color:#ffe6a8;border-color:#a8873c}
+.arena .ai-restrict{background:#3a2c10;border-color:#a8873c;color:#ffe6a8}
+.arena .ai-restrict strong{color:#ffd77a}
+.arena .ai-chip.is-dead .ai-tag{background:#2a2420;color:#d0c3b0}
+.arena .ai-chip-meta{color:#d8c7aa}
