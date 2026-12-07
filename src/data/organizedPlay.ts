@@ -600,8 +600,9 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '160 por lado, exatamente 4 criaturas',
     theme: 'Demogorgon olha para cada par de criaturas e as faz odiar uma à outra.',
     story: [
-      'Duas legiões encontram Demogorgon perto das margens do Lago Escuro, no Subterrâneo. Cada cabeça do demônio fixa os olhos numa criatura de uma legião diferente, e o ódio das duas pelo demônio vira ódio uma pela outra.',
-      'Par a par, todas as criaturas ganham um inimigo do outro lado, e Demogorgon vai embora rindo. Para sair atrás dele, cada uma precisa antes destruir o seu par.',
+      'Demogorgon é provavelmente o mais temível dos lordes demônios soltos há pouco no Subterrâneo, e sua legião aceitou a tarefa assustadora de enfrentá-lo e bani-lo. Você e outra legião chegam ao último paradeiro conhecido do lorde demônio e o encontram perto das margens do Lago Escuro, para a evidente diversão das suas duas cabeças, que dividem uma risada de gelar o sangue.',
+      'Uma cabeça olha para um membro da sua legião, a outra olha para um membro da outra legião, e de repente o ódio das duas criaturas pelo demônio passa a ser ódio uma pela outra. Outro par é escolhido, e depois outro, até que nenhuma criatura se importa mais com o fato de o demônio gigante estar indo embora: cada uma só quer acabar com o seu par na outra legião.',
+      'Enquanto a risada de Demogorgon ecoa pela caverna, você grita de raiva impotente e ouve o grito repetido pelas vozes de todos ali. Você vai deter aquele demônio. Vai mesmo. Mas antes, a abominação à sua frente precisa morrer.',
     ],
     components: ['8 fichas de aventura', '2 conjuntos de fichas de objetivo numeradas de 1 a 4, um por jogador'],
     legion: ['160 pontos com exatamente 4 criaturas (uma tropa conta como uma criatura).', 'Nenhuma criatura pode passar de 60 pontos, com melhorias.'],
@@ -615,7 +616,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
         'Cada criatura tem como nêmesis a criatura adversária com o mesmo número.',
         'Nenhuma criatura pode iniciar um ataque que não tenha a nêmesis como alvo. Ações em outras criaturas são permitidas. Ataque de área com outras criaturas dentro vale se a nêmesis estiver na área; sem ela, o ataque é cancelado e os custos se perdem.',
       ] },
-      { title: 'Loucura', text: ['Depois de se mover, se a criatura estiver além do alcance 4 da nêmesis e sem a nêmesis no arco frontal, ela sofre 1 de dano normal e recebe 1 Exaustão, sem dados de defesa nem armadura. Basta cumprir uma das duas condições para escapar.'] },
+      { title: 'Loucura', text: ['Depois de se mover, se a criatura estiver além do alcance 4 da nêmesis e sem a nêmesis no arco frontal, ela sofre 1 de dano normal e recebe 1 Exaustão, sem dados de defesa nem armadura. Basta cumprir uma das duas condições para escapar: não há problema em não estar de frente para a nêmesis se ela estiver a alcance 4, nem em estar além do alcance 4 se ela estiver no arco frontal.'] },
       { title: 'Campeões', text: [
         'Quando a nêmesis de uma criatura é derrotada, ela se livra da loucura e sai da mesa atrás de Demogorgon: vira campeã. Deixe a miniatura num lugar separado, fora da mesa. A ficha de objetivo de uma criatura derrotada fica virada para baixo; a de um campeão fica com o número à mostra.',
         'Se duas nêmesis se derrotam na mesma rodada, nenhuma vira campeã.',
