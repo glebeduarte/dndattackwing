@@ -4,9 +4,8 @@ import { Mark } from '../ui/Mark';
 import stats from '../data/homeStats.json';
 import '../home.css';
 import { DAMAGE_CARDS, damageById, deckSize, shuffledDeck } from '../data/damage';
-import { DamageCardView } from '../ui/DamageCard';
 import { TiltCard } from '../ui/TiltCard';
-import { DiceRoll } from '../ui/DiceRoll';
+import { ArenaMock } from '../home/ArenaMock';
 import { useScrollFx } from '../home/useScrollFx';
 import { PortalTour } from '../home/PortalTour';
 import { PLAYABLE_ADVENTURES } from '../data/playable';
@@ -61,31 +60,6 @@ export function Home() {
 
   const root = useRef<HTMLDivElement>(null);
   useScrollFx(root);
-
-  // Cartas de dano da seção de jogo: três na mesa e um monte para comprar mais.
-  const deck = useRef<string[]>([]);
-  const [slots, setSlots] = useState(['stunned', 'crushed', 'panicked']);
-  const drawn = useRef(0);
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const pileRef = useRef<HTMLDivElement>(null);
-  const [lastDraw, setLastDraw] = useState<number | null>(null);
-  const drawDamage = () => {
-    if (!deck.current.length) deck.current = shuffledDeck();
-    const id = deck.current.shift()!;
-    const slot = drawn.current++ % 3;
-    setSlots((s) => s.map((v, i) => (i === slot ? id : v)));
-    setLastDraw(slot);
-  };
-  useEffect(() => {
-    if (lastDraw === null) return;
-    const c = cardRefs.current[lastDraw];
-    const flip = c?.querySelector('.h-flip');
-    if (!c || !flip || !pileRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const p = pileRef.current.getBoundingClientRect();
-    const r = c.getBoundingClientRect();
-    const angle = [-8, 0, 8][lastDraw];
-    gsapFlip(c, flip, `${p.left + p.width / 2 - (r.left + r.width / 2)}px`, angle);
-  }, [slots, lastDraw]);
 
   // Indicador vermelho do menu e brilho que segue o mouse nos blocos do portal.
   const navRef = useRef<HTMLElement>(null);
@@ -178,25 +152,7 @@ export function Home() {
           </div>
         </div>
         <div className="h-play-table">
-          <div className="h-play-cards">
-            <div className="h-pile" ref={pileRef} aria-hidden><span /><span /><span /></div>
-            {slots.map((id, i) => {
-              const c = damageById(id);
-              return (
-                <TiltCard key={i} ref={(n) => { cardRefs.current[i] = n; }} className="h-dcard" label={`Carta de dano: ${c.pt}`} style={{ '--fr': `${[-8, 0, 8][i]}deg` } as CSSProperties}>
-                  <div className="h-flip">
-                    <div className="h-face"><DamageCardView card={c} /></div>
-                    <div className="h-face h-back" />
-                  </div>
-                </TiltCard>
-              );
-            })}
-          </div>
-          <div className="h-play-actions">
-            <button type="button" className="h-btn" onClick={drawDamage}>Comprar carta de dano</button>
-            <span className="h-play-note">{DAMAGE_CARDS.length} tipos, {deckSize()} cartas</span>
-          </div>
-          <DiceRoll />
+          <ArenaMock />
         </div>
       </section>
 
@@ -352,8 +308,3 @@ export function Home() {
 }
 
 /* Uma carta sai do monte e vira. */
-async function gsapFlip(card: HTMLElement, flip: Element, fx: string, angle: number) {
-  const { gsap } = await import('gsap');
-  gsap.fromTo(card, { '--fx': fx, '--fr': '0deg' }, { '--fx': '0px', '--fr': `${angle}deg`, duration: 0.7, ease: 'power3.out' });
-  gsap.fromTo(flip, { rotationY: 180 }, { rotationY: 0, duration: 0.7, ease: 'power2.out', delay: 0.1 });
-}
