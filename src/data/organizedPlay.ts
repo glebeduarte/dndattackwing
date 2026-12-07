@@ -641,8 +641,9 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '150 por lado, só bases pequenas',
     theme: 'Uma câmara esquecida esconde a entrada de um cofre, e o chão está cheio de armadilhas.',
     story: [
-      'Seu grupo achou uma masmorra esquecida, que dizem estar cheia de tesouro. Os túneis até a câmara central são estreitos e difíceis.',
-      'Na câmara, entre armas enferrujadas, panos rasgados e barris podres, chega outro grupo por outro caminho. Em algum ponto da sala está a entrada de um cofre.',
+      'Seu grupo topou com uma masmorra esquecida há muito tempo, que dizem estar cheia de tesouro. Os túneis que levam à câmara central são bem estreitos, e o caminho até essa sala foi trabalhoso e difícil.',
+      'As coisas nunca são tão fáceis quanto parecem. Bem quando vocês chegam à câmara central e se admiram com um chão coberto de armas enferrujadas, panos rasgados, barris podres e móveis quebrados, outro grupo encontra o lugar por outro caminho.',
+      'Escondida em algum ponto desta sala está a entrada de um cofre de tesouro. Quem vai encontrá-la, e quem vai acabar no meio do lixo espalhado pelo chão da masmorra?',
     ],
     components: ['9 fichas de objetivo numeradas de 1 a 9'],
     legion: ['150 pontos, só criaturas de base pequena (os túneis são estreitos).', 'Sem armas de cerco.'],
