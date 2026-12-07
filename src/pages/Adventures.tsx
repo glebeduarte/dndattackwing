@@ -278,7 +278,7 @@ export function AdventurePage() {
               <section className="adv-build adv-play">
                 <h2>Jogar contra a IA</h2>
                 <p className="muted">O simulador monta as duas legiões com os pontos da aventura, arma a mesa como no mapa e aplica as regras especiais e os objetivos. Você escolhe o lado; a IA fica com o outro.</p>
-                <Link className="btn btn-primary" to={`/jogar?aventura=${a.slug}`}>Jogar esta aventura</Link>
+                <Link className="btn btn-primary" to={`/arena?aventura=${a.slug}`}>Jogar esta aventura</Link>
               </section>
             )}
             <section className="adv-build">

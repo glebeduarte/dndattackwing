@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { StoreProvider } from './store';
 
 const Builder = lazy(() => import('./pages/Builder').then((m) => ({ default: m.Builder })));
@@ -11,10 +11,15 @@ const AdventuresPage = lazy(() => import('./pages/Adventures').then((m) => ({ de
 const CardPage = lazy(() => import('./pages/Other').then((m) => ({ default: m.CardPage })));
 const LinkRoute = lazy(() => import('./pages/Other').then((m) => ({ default: m.LinkRoute })));
 const SavedPage = lazy(() => import('./pages/Other').then((m) => ({ default: m.SavedPage })));
-const GamePage = lazy(() => import('./pages/Game').then((m) => ({ default: m.GamePage })));
 const ArenaPage = lazy(() => import('./pages/Game').then((m) => ({ default: () => <m.GamePage arena /> })));
 const CollectionsPage = lazy(() => import('./pages/Collections').then((m) => ({ default: m.CollectionsPage })));
 const DamagePage = lazy(() => import('./pages/Damage').then((m) => ({ default: m.DamagePage })));
+
+/** O jogo contra a IA mora na Arena; /jogar segue funcionando para links antigos. */
+function ToArena() {
+  const { search } = useLocation();
+  return <Navigate to={`/arena${search}`} replace />;
+}
 
 /* Tudo menos a capa: carrega sob demanda, com o catálogo e o estado da legião. */
 export default function AppRoutes() {
@@ -28,7 +33,7 @@ export default function AppRoutes() {
           <Route path="/gerador" element={<Generator />} />
           <Route path="/leitor" element={<CardReaderPage />} />
           <Route path="/colecoes" element={<CollectionsPage />} />
-          <Route path="/jogar" element={<GamePage />} />
+          <Route path="/jogar" element={<ToArena />} />
           <Route path="/arena" element={<ArenaPage />} />
           <Route path="/dano" element={<DamagePage />} />
           <Route path="/regras" element={<RulesPage />} />

@@ -22,7 +22,7 @@ const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: str
   {
     title: 'Jogar',
     items: [
-      { to: '/jogar', label: 'Jogar contra a IA', icon: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6m3 3-4 4m1 1-2-2' },
+      { to: '/arena', label: 'Jogar contra a IA', icon: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6m3 3-4 4m1 1-2-2' },
       { to: '/aventuras', label: 'Aventuras', icon: 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16' },
       { to: '/dano', label: 'Cartas de dano', icon: 'M7 3h10v18H7Zm5 4.5 1.2 3.3h3.3l-2.7 2 1 3.2-2.8-2-2.8 2 1-3.2-2.7-2h3.3Z' },
     ],

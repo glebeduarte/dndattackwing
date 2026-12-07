@@ -100,7 +100,7 @@ export function Builder() {
         <PageHead group="Montar" title={<span className="legion-title"><input aria-label="Nome da legião" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} /></span>} actions={<>
             <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
             <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>Analisar</button>
-            <button className="btn btn-primary" onClick={() => (legion.creatures.length ? navigate(`/jogar?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || 'Legião do construtor')}`) : notify('info', 'Monte a legião antes de jogar.'))}>Jogar contra a IA</button>
+            <button className="btn btn-primary" onClick={() => (legion.creatures.length ? navigate(`/arena?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || 'Legião do construtor')}`) : notify('info', 'Monte a legião antes de jogar.'))}>Jogar contra a IA</button>
             <details className="file-menu">
               <summary className="btn btn-secondary" aria-label="Mais ações">Mais</summary>
               <div className="file-menu-pop">

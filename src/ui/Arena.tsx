@@ -52,7 +52,7 @@ export function ArenaBar(p: {
   const { g } = p;
   return (
     <header className="arena-bar">
-      <Link className="arena-exit" to="/jogar"><Icon d="back" />Sair</Link>
+      <Link className="arena-exit" to="/"><Icon d="back" />Portal</Link>
       <span className="arena-logo">ARENA</span>
       {g && <span className="arena-round">Rodada {g.round} · iniciativa {g.initiative === 'me' ? 'sua' : 'da IA'}{g.diff && g.diff !== 'normal' ? ` · IA ${DIFFICULTY[g.diff].label}` : ''}</span>}
       {g && (
@@ -106,7 +106,7 @@ export function ArenaEnd({ g, pts, onAgain }: { g: Game; pts: { byMe: number; by
         </dl>
         <div className="arena-end-go">
           <button type="button" className="arena-cta" onClick={onAgain} autoFocus>JOGAR DE NOVO</button>
-          <Link className="btn btn-ghost" to="/jogar">Voltar ao portal</Link>
+          <Link className="btn btn-ghost" to="/">Voltar ao portal</Link>
         </div>
       </div>
     </div>
