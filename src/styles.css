@@ -2319,3 +2319,14 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .op-map { margin: 0; }
 .op-map img { display: block; max-width: min(100%, 560px); height: auto; background: #fff; border-radius: 10px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .op-map figcaption { margin-top: 8px; font-size: 13px; }
+/* Organized Play: mais respiro nas regras */
+.op-page .adv-block { margin-bottom: 40px; }
+.op-page .adv-block h2 { margin-bottom: 16px; }
+.op-page .adv-block h3 { font-size: 18px; margin: 0 0 10px; }
+.op-page .adv-block > div + div { margin-top: 30px; }
+.op-page .adv-block > div { padding-left: 14px; border-left: 3px solid rgba(0,0,0,.08); }
+.op-page .adv-block p, .op-page .adv-block li { font-size: 16px; line-height: 27px; }
+.op-page .adv-block p { margin-bottom: 14px; }
+.op-page .adv-block li { margin-bottom: 10px; }
+.op-page .adv-block ul, .op-page .adv-block ol { padding-left: 22px; margin-bottom: 16px; }
+.op-page .op-table th, .op-page .op-table td { padding: 12px 14px; line-height: 25px; }

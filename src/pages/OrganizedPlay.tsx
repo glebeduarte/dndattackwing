@@ -80,7 +80,7 @@ export function OpPage() {
   const i = sib.indexOf(a);
   return (
     <Shell>
-      <article className="adv adv-detail">
+      <article className="adv adv-detail op-page">
         <header className="adv-hero adv-hero-sm">
           <img src={a.cover ?? '/home/keyart.webp'} alt="" aria-hidden />
           <div className="adv-hero-copy">
