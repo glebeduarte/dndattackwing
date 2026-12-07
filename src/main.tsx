@@ -7,6 +7,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { Home } from './pages/Home';
 import './styles.css';
+import './arena-mobile.css';
 
 const AppRoutes = lazy(() => import('./AppRoutes'));
 
