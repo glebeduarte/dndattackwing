@@ -507,10 +507,13 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '150 por lado',
     theme: 'Um acampamento de gnolls parecia pequeno, mas o resto da horda estava escondido à espera.',
     story: [
-      'Com os lordes demônios soltos no Subterrâneo, os gnolls, que se dizem descendentes de Yeenoghu, montam acampamentos de guerra na superfície para massacrar em nome do seu senhor.',
-      'Sua legião chega ao anoitecer para destruir um desses acampamentos e vê poucos gnolls em volta de uma fogueira, atrás de uma paliçada, além de uma legião rival vindo do outro lado. Quando as duas avançam, a maior parte da horda sai do esconderijo e cerca todo mundo.',
+      'Os lordes demônios estão devastando o Subterrâneo, e o caos tomou conta. A maioria dos habitantes do reino subterrâneo está bem descontente com isso. A exceção notável são os gnolls, que traçam sua linhagem até Yeenoghu, o lorde demônio com cara de hiena. Hordas de gnolls montam acampamentos de guerra na superfície e se preparam para matança e destruição sem limite, para agradar o seu senhor demoníaco.',
+      'Sua legião recebeu a missão de derrotar um desses acampamentos. Ao se aproximar no anoitecer, você vê só uma pequena força de gnolls em volta de uma fogueira, cercada por uma paliçada simples. Vê também uma legião rival, que também caça os gnolls, chegando pela direção oposta.',
+      'Quando as duas legiões avançam contra os gnolls por lados opostos, fica claro que os gnolls, sanguinários e enlouquecidos pela batalha como são, entendem um pouco de estratégia e tática. A maioria estava escondida, deitada à espera, pronta para emboscar as duas legiões invasoras. Antes que alguém entenda direito o que está acontecendo, o caos explode por todos os lados.',
+      'Você e a legião rival estão completamente cercados por gnolls sedentos de sangue. A fúria de Yeenoghu encontrou um novo campo de batalha.',
     ],
-    components: ['7 fichas de objetivo, as posições de emboscada dos gnolls (aqui chamadas fichas de emboscada)', '30 moedas usadas como fichas de dano: 15 de um tipo para cada jogador'],
+    legion: ['150 pontos por lado.'],
+    components: ['7 fichas de objetivo, as posições de emboscada dos gnolls (aqui chamadas fichas de emboscada)', '30 moedas usadas como fichas de dano: 15 de um tipo para um jogador e 15 de outro tipo para o outro (no original, 15 pennies e 15 dimes)'],
     setup: [
       'Ponha uma ficha de emboscada no centro exato da mesa.',
       'Ponha as outras nas bordas: uma no meio da borda norte, uma no meio da borda sul, duas na borda leste e duas na borda oeste, logo fora das áreas iniciais.',
