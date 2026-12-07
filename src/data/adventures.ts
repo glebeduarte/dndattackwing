@@ -1574,6 +1574,8 @@ export const ADVENTURES: Adventure[] = [
     slug: 'altares-do-vale-das-cinzas',
     number: 5,
     title: tt("Os altares do Vale das Cinzas"),
+    cover: '/aventuras/altares-do-vale-das-cinzas.webp',
+    heroPosition: '50% 30%',
     original: tt("Aventura original do portal"),
     source: tt("Criada para este portal com as miniaturas da caixa básica e das expansões de dragões"),
     theme: tt("Dragões bons e malignos disputam três altares rúnicos que amplificam o sopro de quem os controla, num vale cortado por um rio de lava."),
