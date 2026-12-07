@@ -83,11 +83,11 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
             <div><h2 id={`c-${c.slug}`}>{c.title}</h2><p>{c.summary}</p></div>
             <span className="mv-prog">{total}  {tt("capítulos com guia")}</span>
           </div>
-          {stages.map((s, i) => (
+          {stages.map((s) => (
             <div key={s.id} className="mv-stage">
               <h3>{s.title} <span>{tt(s.wave)} · {s.list.length}  {tt("capítulo(s)")}</span></h3>
               <p>{s.summary}</p>
-              <div className={`mv-wall${i === 0 && s.list.length >= 4 ? ' is-first' : ''}`}>
+              <div className="mv-wall">
                 {s.list.map((a) => <Poster key={a.slug} a={a} code={String(a.chapter)} onOpen={onOpen} />)}
               </div>
             </div>
