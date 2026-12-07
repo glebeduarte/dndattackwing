@@ -3,7 +3,7 @@ import { PageHead } from '../ui/PageHead';
 import { download, legionText, parseLegionText, pickFile } from '../legionFile';
 import { encodeLegion, loadLegionFromCode } from '../engine/engine';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from '../ui/router';
 import { catalog, useStore } from '../store';
 import { Catalog, useFiltered, type Filters, type Selection, type Tab } from '../ui/Catalog';
 import { CreatureCard, UpgradeCard } from '../ui/Cards';

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../ui/router';
 import { Mark } from '../ui/Mark';
 import stats from '../data/homeStats.json';
 import '../home.css';

@@ -1,7 +1,7 @@
 import { download, parseLegionText, pickFile, savedToText } from '../legionFile';
 import { PageHead } from '../ui/PageHead';
 import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '../ui/router';
 import { Legion, loadLegionFromCode, Upgrade } from '../engine/engine';
 import type { CreatureData, UpgradeData } from '../engine/types';
 import { GameIcon, SLOT_LABEL } from '../ui/bits';

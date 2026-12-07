@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../ui/router';
 import { damageById } from '../data/damage';
 import { DamageCardView } from '../ui/DamageCard';
 

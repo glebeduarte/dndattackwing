@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Creature, Upgrade } from '../engine/engine';
 import { catalog, useStore } from '../store';
 import { ALIGN_LABEL, GameIcon, SLOT_LABEL } from './bits';

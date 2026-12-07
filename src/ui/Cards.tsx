@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useCardImage, type CardKind } from '../cardImages';
 import { useCardLang } from '../i18n/cards';
 import { translateArea } from '../i18n/classtypes';

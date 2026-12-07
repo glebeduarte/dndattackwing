@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PrintSheet } from '../ui/Print';
 import { AdvDrawer, AdvFeature, AdvMural } from './AdventuresMural';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '../ui/router';
 import { PLAYABLE_ADVENTURES } from '../data/playable';
 import { CAMPAIGN_RULES, coverFor, adventureBySlug, campaignBySlug, campaignChapters, type Adventure, type MapSpec } from '../data/adventures';
 import { Legion, loadLegionFromCode } from '../engine/engine';

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { analyzeLegion } from '../engine/analyzer';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useStore } from '../store';
 import { InsightView } from './InsightView';
 

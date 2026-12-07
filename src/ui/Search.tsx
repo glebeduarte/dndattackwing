@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from './router';
 import { catalog, useStore } from '../store';
 
 /* Busca de cartas em qualquer página. Abre com Ctrl+K, Cmd+K ou a tecla /.

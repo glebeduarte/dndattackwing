@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { PageHead } from '../../ui/PageHead';
-import { Link } from 'react-router-dom';
+import { Link } from '../../ui/router';
 import { catalog } from '../../store';
 import { CreatureCard, UpgradeCard } from '../../ui/Cards';
 import { Shell } from '../../ui/Shell';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '../ui/router';
 import { createPortal } from 'react-dom';
 import { Shell } from '../ui/Shell';
 import { officialCardSrc } from '../ui/OfficialCard';

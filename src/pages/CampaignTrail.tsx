@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../ui/router';
 import { useCardImage } from '../cardImages';
 import { CHAPTER_CREATURE, CHAPTER_HOOKS, STAGES, coverFor, campaignChapters, type Campaign } from '../data/adventures';
 import { catalog } from '../store';

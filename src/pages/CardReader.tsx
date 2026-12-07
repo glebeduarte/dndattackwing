@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHead } from '../ui/PageHead';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '../ui/router';
 import { deleteImage, exportPack, imageKey, importPack, putImage, useCardImage, useImageKeys, type CardKind } from '../cardImages';
 import { catalog, useStore } from '../store';
 import { SLOT_LABEL } from '../ui/bits';

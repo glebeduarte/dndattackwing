@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageHead } from '../ui/PageHead';
-import { Link } from 'react-router-dom';
+import { Link } from '../ui/router';
 import type { CreatureData, UpgradeData } from '../engine/types';
 import { catalog, useStore } from '../store';
 import { Shell } from '../ui/Shell';

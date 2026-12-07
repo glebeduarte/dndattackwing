@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PageHead } from '../ui/PageHead';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '../ui/router';
 import { ENUM_ELEMENTS, encodeLegion } from '../engine/engine';
 import { generateLegions, storyTerms, type AlignmentPick, type Context, type Focus, type GeneratedLegion, type Play, type Style, type Synergy } from '../engine/generator';
 import { catalog, useStore } from '../store';

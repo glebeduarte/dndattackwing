@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from './router';
 import { useStore } from '../store';
 import { SettingsDialog } from './Settings';
 import { Mark } from './Mark';
