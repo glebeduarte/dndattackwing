@@ -16,8 +16,13 @@ export type Phase = 'posicionar' | 'planejar' | 'ativar' | 'combate' | 'acabou';
 export interface AttackHit {
   target: string; first: AtkFace[]; atk: AtkFace[]; def: DefFace[]; dodges: number;
   normal: number; crit: number; blocked: number; cancelled: number; notes: string[]; effect?: string;
+  /** Para a tela de combate: quem foi atingido e a Vida antes e depois. */
+  targetUid?: number; targetSide?: 'me' | 'ai'; hpBefore?: number; hpAfter?: number; hpMax?: number; defeated?: boolean;
 }
-export interface AttackReport { attacker: string; side: 'me' | 'ai'; weapon: string; hits: AttackHit[]; drawn: DrawLog[]; text?: string }
+export interface AttackReport {
+  attacker: string; side: 'me' | 'ai'; weapon: string; hits: AttackHit[]; drawn: DrawLog[]; text?: string;
+  attackerUid?: number; element?: string | null; kind?: 'Melee' | 'Ranged'; area?: string | null; special?: boolean;
+}
 
 /** O que a tela mostra no centro: a virada de fase ou o disco revelado, o movimento e a ação de uma criatura. */
 export type GameEvent =
@@ -366,7 +371,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   const att = g.units.find((x) => x.id === attId)!;
   const h = hooksFor(g);
   if (o.sc && h?.resolveExtra) { const rep = h.resolveExtra(g, att, o, rng); scCheck(g); return rep; }
-  const report: AttackReport = { attacker: att.name, side: att.side, weapon: o.label, hits: [], drawn: [] };
+  const report: AttackReport = { attacker: att.name, side: att.side, weapon: o.label, hits: [], drawn: [], attackerUid: att.uid, element: o.element, kind: o.kind, area: o.area, special: !!o.special };
   const tokens = { ...att.tokens };
   if (o.special) paySpecial(att, att.specials!.find((q) => q.uid === o.special!.uid)!);
   if (o.special?.needs === 'target') tokens.target = false;
@@ -414,6 +419,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push('Seta de treino: os críticos viram dano normal, com a carta virada para baixo.'); }
     if (t.noCrit && res.crit) notes.push(`${t.name} é imune a efeitos críticos: o crítico conta como dano normal.`);
     const wasUp = left(t) > 0;
+    const hpBefore = left(t);
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
     if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(`${t.name} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.`); }
     // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão
@@ -434,7 +440,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
       if (att.uid === 3701 && att.dmg > 0) { att.dmg -= 1; notes.push('Ulharos tirou 1 carta de dano virada para baixo de si.'); }
     }
     if (h?.afterHit) notes.push(...h.afterHit(g, att, t, res.normal, res.crit, o));
-    report.hits.push({ target: t.name, first: r.notes.length ? r.first : [], atk, def: md.faces, dodges, normal: res.normal, crit: res.crit, blocked: res.blocked, cancelled: res.cancelled, notes });
+    report.hits.push({ target: t.name, first: r.notes.length ? r.first : [], atk, def: md.faces, dodges, normal: res.normal, crit: res.crit, blocked: res.blocked, cancelled: res.cancelled, notes, targetUid: t.uid, targetSide: t.side, hpBefore, hpAfter: left(t), hpMax: t.health, defeated: wasUp && (!t.alive || left(t) <= 0) });
     g.log.push(`${att.name} usou ${o.label} em ${t.name}: ${res.normal} de dano e ${res.crit} crítico(s).`);
   });
   if (att.uid === 5301 && o.key.endsWith('-ambos')) att.tokens.exhausted = true;

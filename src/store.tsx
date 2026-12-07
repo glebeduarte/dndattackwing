@@ -43,6 +43,8 @@ export interface Settings {
   lang?: 'en' | 'pt';
   /** Dados animados no jogo contra a IA (padrão: ligado). */
   diceAnim?: boolean;
+  /** Efeitos sonoros no jogo contra a IA (padrão: ligado). */
+  sound?: boolean;
 }
 
 const defaultSettings: Settings = {

@@ -137,6 +137,14 @@ function Arcs({ p, s, rear }: { p: Pose; s: number; rear: boolean }) {
   );
 }
 
+/** Duração da animação de movimento na mesa, em ms (sem a pausa final). */
+export function moveDuration(path: Pt[], to: Pose): number {
+  const pts = [...path, { x: to.x, y: to.y }];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return 900 + Math.min(1300, total * 3);
+}
+
 export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene }: {
   units: Unit[];
   poses: Record<string, Pose>;
@@ -172,7 +180,7 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
     const seg = pts.slice(1).map((q, i) => Math.hypot(q.x - pts[i].x, q.y - pts[i].y));
     const total = seg.reduce((a, b) => a + b, 0) || 1;
     let da = anim.to.a - anim.from.a; da = ((da + 540) % 360) - 180;
-    const dur = 700 + Math.min(900, total * 2.2);
+    const dur = moveDuration(anim.path, anim.to);
     let frame = 0; const t0 = performance.now();
     const tick = (t: number) => {
       const k = Math.min(1, (t - t0) / dur);
