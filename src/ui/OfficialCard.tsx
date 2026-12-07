@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import official from '../data/officialCards.json';
+import { tt } from '../i18n/t';
 
 const CREATURES = new Set<number>(official.creature);
 const UPGRADES = new Set<number>(official.upgrade);
@@ -22,12 +23,12 @@ export function WithOfficialCard({ kind, uid, name, children }: { kind: 'creatur
   if (!src) return <>{children}</>;
   return (
     <div className="ocard">
-      <div className="ocard-toggle" role="group" aria-label="Versão da carta">
-        <button type="button" aria-pressed={mode === 'original'} onClick={() => setMode('original')}>{uid >= 9900 ? 'Carta custom' : 'Carta original'}</button>
-        <button type="button" aria-pressed={mode === 'recriada'} onClick={() => setMode('recriada')}>Texto em português</button>
+      <div className="ocard-toggle" role="group" aria-label={tt("Versão da carta")}>
+        <button type="button" aria-pressed={mode === 'original'} onClick={() => setMode('original')}>{uid >= 9900 ? tt("Carta custom") : tt("Carta original")}</button>
+        <button type="button" aria-pressed={mode === 'recriada'} onClick={() => setMode('recriada')}>{tt("Texto em português")}</button>
       </div>
       {mode === 'original'
-        ? <img key={src} className="ocard-img" src={src} alt={`Carta ${uid >= 9900 ? 'custom' : 'oficial'} de ${name}`} width={375} height={525} decoding="async" />
+        ? <img key={src} className="ocard-img" src={src} alt={tt("Carta {0} de {1}", uid >= 9900 ? 'custom' : 'oficial', name)} width={375} height={525} decoding="async" />
         : children}
     </div>
   );

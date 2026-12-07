@@ -1,6 +1,6 @@
 // Idioma do site. O português fica nas rotas normais; o inglês, em /en.
 // O idioma é decidido pela URL quando a página carrega e não muda sem recarregar.
-// Os textos ficam escritos em português no código e passam por t(): em inglês, t() procura
+// Os textos ficam escritos em português no código e passam por tt(): em inglês, tt() procura
 // a tradução no dicionário (en.json, chaveado pelo texto em português) e, sem tradução, devolve o original.
 
 export type SiteLang = 'pt' | 'en';
@@ -10,11 +10,11 @@ const isBrowser = typeof window !== 'undefined';
 export const LANG: SiteLang = isBrowser && /^\/en(\/|$)/.test(window.location.pathname) ? 'en' : 'pt';
 export const isEn = LANG === 'en';
 
-// Em inglês, o dicionário carrega antes de qualquer módulo que use t() (await no topo do módulo).
+// Em inglês, o dicionário carrega antes de qualquer módulo que use tt() (await no topo do módulo).
 const dict: Record<string, string> = isEn ? ((await import('./en.json')).default as Record<string, string>) : {};
 
 /** Texto no idioma do site. Os {0}, {1}... recebem os argumentos. */
-export function t(s: string, ...args: unknown[]): string {
+export function tt(s: string, ...args: unknown[]): string {
   const out = isEn ? dict[s] ?? s : s;
   return args.length ? out.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < args.length ? String(args[Number(i)]) : m)) : out;
 }

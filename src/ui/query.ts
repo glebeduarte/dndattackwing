@@ -5,6 +5,7 @@
 // Um "-" na frente nega o termo. Aspas juntam palavras: "red dragon".
 
 import type { CreatureData, UpgradeData } from '../engine/types';
+import { tt } from '../i18n/t';
 
 type Card = CreatureData | UpgradeData;
 const isCreature = (d: Card): d is CreatureData => Array.isArray((d as CreatureData).upgrades);
@@ -145,19 +146,19 @@ export function matches(d: Card, terms: Term[]) {
 
 export const QUERY_EXAMPLES: { creatures: [string, string][]; upgrades: [string, string][] } = {
   creatures: [
-    ['nivel>=8 voa', 'voadores de nível 8 ou mais'],
-    ['custo<=20 alinhamento:bom', 'baratas e de alinhamento Bom'],
-    ['tipo:dragon -unica', 'dragões genéricos'],
-    ['slot:arcano acao:dodge', 'com slot Arcano e Esquiva'],
-    ['ataque>=5 armadura>=2', 'fortes no ataque e na armadura'],
+    ['nivel>=8 voa', tt("voadores de nível 8 ou mais")],
+    ['custo<=20 alinhamento:bom', tt("baratas e de alinhamento Bom")],
+    ['tipo:dragon -unica', tt("dragões genéricos")],
+    ['slot:arcano acao:dodge', tt("com slot Arcano e Esquiva")],
+    [tt("ataque>=5 armadura>=2"), tt("fortes no ataque e na armadura")],
     ['tropa', 'tropas'],
   ],
   upgrades: [
-    ['slot:dragao ataque', 'ataques de dragão'],
-    ['elemento:fogo', 'do elemento Fogo'],
-    ['custo<=3 -unica', 'baratos e não únicos'],
-    ['nivel<=3 slot:arcano', 'magias de nível baixo'],
+    [tt("slot:dragao ataque"), tt("ataques de dragão")],
+    ['elemento:fogo', tt("do elemento Fogo")],
+    ['custo<=3 -unica', tt("baratos e não únicos")],
+    ['nivel<=3 slot:arcano', tt("magias de nível baixo")],
     ['artefato', 'artefatos'],
-    ['alcance>=3 penetra', 'longo alcance que penetra armadura'],
+    [tt("alcance>=3 penetra"), tt("longo alcance que penetra armadura")],
   ],
 };

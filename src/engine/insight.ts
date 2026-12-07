@@ -3,6 +3,7 @@
 
 import type { Creature, Legion, Upgrade } from './engine';
 import creaturesRaw from '../data/creatures.json';
+import { tt } from '../i18n/t';
 
 export interface CardInsight {
   key: string;
@@ -23,7 +24,7 @@ export interface Insight {
   efficiencyScore: number;
 }
 
-const TOKEN_PT: Record<string, string> = { Target: 'Alvo', Concentrate: 'Concentração', Charge: 'Investida', Dodge: 'Esquiva', Feint: 'Finta' };
+const TOKEN_PT: Record<string, string> = { Target: 'Alvo', Concentrate: tt("Concentração"), Charge: 'Investida', Dodge: tt("Esquiva"), Feint: 'Finta' };
 
 interface Read {
   needs: string[];
@@ -104,34 +105,34 @@ function readTextRaw(raw: string): Read {
   };
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1).toLowerCase();
-const AREA_PT: Record<string, string> = { Line: 'numa linha', Cone: 'num cone', Burst: 'numa explosão' };
+const AREA_PT: Record<string, string> = { Line: 'numa linha', Cone: 'num cone', Burst: tt("numa explosão") };
 
 /** Uma frase de uso: o que a carta pede, quanto custa usar e quando vale. */
 function howTo(name: string, r: Read, c: Creature): string | null {
   const parts: string[] = [];
-  if (r.area) parts.push(`atinge todos ${AREA_PT[r.area] ?? r.area} de alcance ${r.areaRange}: espere o turno em que pegar 2 ou mais inimigos`);
-  else if (r.attack) parts.push('ataque especial no lugar do ataque normal');
-  else if (r.action) parts.push('gasta a ação da criatura');
-  if (r.needs.length) parts.push(`exige ficha de ${r.needs.map((n) => TOKEN_PT[n] ?? n).join(' e ')}, então faça essa ação no turno anterior`);
+  if (r.area) parts.push(tt("atinge todos {0} de alcance {1}: espere o turno em que pegar 2 ou mais inimigos", AREA_PT[r.area] ?? r.area, r.areaRange));
+  else if (r.attack) parts.push(tt("ataque especial no lugar do ataque normal"));
+  else if (r.action) parts.push(tt("gasta a ação da criatura"));
+  if (r.needs.length) parts.push(tt("exige ficha de {0}, então faça essa ação no turno anterior", r.needs.map((n) => TOKEN_PT[n] ?? n).join(' e ')));
   if (r.ranges.length) {
     const lo = Math.min(...r.ranges), hi = Math.max(...r.ranges);
-    parts.push(lo >= 3 ? `liga a alcance ${lo === hi ? lo : `${lo} a ${hi}`}: mantenha distância e não entre no corpo a corpo` : hi <= 1 ? 'liga a alcance 1: entre colado no alvo' : `liga a alcance ${lo} a ${hi}`);
+    parts.push(lo >= 3 ? tt("liga a alcance {0}: mantenha distância e não entre no corpo a corpo", lo === hi ? lo : `${lo} a ${hi}`) : hi <= 1 ? tt("liga a alcance 1: entre colado no alvo") : tt("liga a alcance {0} a {1}", lo, hi));
   }
-  if (r.flank) parts.push('pede que você esteja fora do arco frontal do alvo: use manobras de curva e ative depois dele');
-  if (r.faceToFace) parts.push('só funciona com você no arco frontal do alvo');
-  if (r.ignoresCover) parts.push('anula o bônus de defesa do alvo a alcance 4 e atrás de obstáculos ou criaturas: atire de longe e por trás da cobertura');
-  if (r.penetrates) parts.push('penetra armadura, então guarde para alvos de Armadura 2 ou mais');
-  if (r.wounded) parts.push('rende mais contra alvos já feridos: use para terminar quem apanhou na rodada');
-  if (r.heal) parts.push('cura: use quando a criatura tiver 2 ou mais cartas de dano e não houver alvo bom');
-  if (r.maneuver === 'vermelhas') parts.push('mexe nas manobras vermelhas: planeje curvas fechadas sem medo de Exaustão');
-  else if (r.maneuver === 'investida') parts.push('depende da Investida: alinhe a criatura com o alvo um turno antes');
-  else if (r.maneuver) parts.push(`liga depois de manobra ${r.maneuver.replace(/ Maneuver/i, '')}: planeje a velocidade certa no disco`);
-  if (r.friendly) parts.push(`apoia aliados${r.friendly.lower ? ' de nível menor' : ''}${r.friendly.range ? ` até alcance ${r.friendly.range}` : ''}: mantenha a formação fechada`);
-  if (r.discards || r.once) parts.push('uso único: guarde para o momento que decide a partida');
-  else if (r.dts) parts.push(`depois fica ${r.dts} rodada(s) recarregando`);
-  else if (r.disables) parts.push('desativa depois de usar; precisa de uma ação para voltar');
-  if (r.defense && !r.attack) parts.push('reforça a defesa: coloque esta criatura na linha de frente');
-  else if (r.attackBoost && !r.attack && !parts.length) parts.push(`melhora os dados de ataque${r.melee ? ' no corpo a corpo' : r.ranged ? ' à distância' : ''}`);
+  if (r.flank) parts.push(tt("pede que você esteja fora do arco frontal do alvo: use manobras de curva e ative depois dele"));
+  if (r.faceToFace) parts.push(tt("só funciona com você no arco frontal do alvo"));
+  if (r.ignoresCover) parts.push(tt("anula o bônus de defesa do alvo a alcance 4 e atrás de obstáculos ou criaturas: atire de longe e por trás da cobertura"));
+  if (r.penetrates) parts.push(tt("penetra armadura, então guarde para alvos de Armadura 2 ou mais"));
+  if (r.wounded) parts.push(tt("rende mais contra alvos já feridos: use para terminar quem apanhou na rodada"));
+  if (r.heal) parts.push(tt("cura: use quando a criatura tiver 2 ou mais cartas de dano e não houver alvo bom"));
+  if (r.maneuver === 'vermelhas') parts.push(tt("mexe nas manobras vermelhas: planeje curvas fechadas sem medo de Exaustão"));
+  else if (r.maneuver === 'investida') parts.push(tt("depende da Investida: alinhe a criatura com o alvo um turno antes"));
+  else if (r.maneuver) parts.push(tt("liga depois de manobra {0}: planeje a velocidade certa no disco", r.maneuver.replace(/ Maneuver/i, '')));
+  if (r.friendly) parts.push(tt("apoia aliados{0}{1}: mantenha a formação fechada", r.friendly.lower ? tt(" de nível menor") : '', r.friendly.range ? tt(" até alcance {0}", r.friendly.range) : ''));
+  if (r.discards || r.once) parts.push(tt("uso único: guarde para o momento que decide a partida"));
+  else if (r.dts) parts.push(tt("depois fica {0} rodada(s) recarregando", r.dts));
+  else if (r.disables) parts.push(tt("desativa depois de usar; precisa de uma ação para voltar"));
+  if (r.defense && !r.attack) parts.push(tt("reforça a defesa: coloque esta criatura na linha de frente"));
+  else if (r.attackBoost && !r.attack && !parts.length) parts.push(tt("melhora os dados de ataque{0}", r.melee ? tt(" no corpo a corpo") : r.ranged ? tt(" à distância") : ''));
   if (!parts.length) return null;
   return `${name}: ${parts.join('; ')}.`;
 }
@@ -150,10 +151,10 @@ function role(c: Creature): string {
   const ranged = r.some((a: any) => a.type === 'Ranged');
   const maxR = Math.max(0, ...r.map((a: any) => Number(a.range) || 0));
   if (c.identifiers.includes('Troop')) return 'Tropa: segura terreno e bloqueia';
-  if (c.agility + c.baseArmorWithUpgrades() >= 4 && c.attack <= 3) return 'Defensor: aguenta pancada na frente';
-  if (ranged && maxR >= 3) return 'Atirador: castiga de longe';
+  if (c.agility + c.baseArmorWithUpgrades() >= 4 && c.attack <= 3) return tt("Defensor: aguenta pancada na frente");
+  if (ranged && maxR >= 3) return tt("Atirador: castiga de longe");
   if (c.attack >= 5) return 'Golpe pesado: elimina alvos grandes';
-  if (c.level >= 10) return 'Peça central da legião';
+  if (c.level >= 10) return tt("Peça central da legião");
   return 'Apoio e flanco';
 }
 
@@ -181,14 +182,14 @@ export function buildInsight(l: Legion): Insight {
     effSum += Math.min(1.6, ratio) * c.totalCost(l);
     const pct = Math.round((ratio - 1) * 100);
     const upCost = c.upgradesCost(l);
-    const efficiency = `${pct >= 8 ? `Entrega ${pct}% acima da média por ponto` : pct <= -8 ? `Entrega ${-pct}% abaixo da média por ponto; o valor dela está na habilidade` : 'Rende o esperado para o custo'}${upCost ? `; ${upCost} pts em melhorias (${Math.round((upCost / c.totalCost(l)) * 100)}% do custo dela)` : ''}.`;
+    const efficiency = `${pct >= 8 ? tt("Entrega {0}% acima da média por ponto", pct) : pct <= -8 ? tt("Entrega {0}% abaixo da média por ponto; o valor dela está na habilidade", -pct) : tt("Rende o esperado para o custo")}${upCost ? tt("; {0} pts em melhorias ({1}% do custo dela)", upCost, Math.round((upCost / c.totalCost(l)) * 100)) : ''}.`;
 
     // Fichas de ação disputadas na mesma criatura
     const byToken = new Map<string, string[]>();
     for (const x of mine) for (const n of x.r.needs) byToken.set(n, [...(byToken.get(n) ?? []), x.name]);
     for (const [tk, names] of byToken) {
-      if (!c.actions.includes(tk) && tk !== 'Charge') { warnings.push(`${names.join(' e ')} pede ficha de ${TOKEN_PT[tk] ?? tk}, e ${c.name} não tem essa ação.`); syn -= 10; }
-      else if (names.length > 1) { warnings.push(`${names.join(' e ')} disputam a mesma ficha de ${TOKEN_PT[tk] ?? tk}: só dá para usar um por rodada.`); syn -= 4; }
+      if (!c.actions.includes(tk) && tk !== 'Charge') { warnings.push(tt("{0} pede ficha de {1}, e {2} não tem essa ação.", names.join(' e '), TOKEN_PT[tk] ?? tk, c.name)); syn -= 10; }
+      else if (names.length > 1) { warnings.push(tt("{0} disputam a mesma ficha de {1}: só dá para usar um por rodada.", names.join(' e '), TOKEN_PT[tk] ?? tk)); syn -= 4; }
     }
     // Vários ataques especiais na mesma criatura
     const atks = mine.filter((x) => x.r.attack);
@@ -196,18 +197,18 @@ export function buildInsight(l: Legion): Insight {
       const ar = atks.filter((x) => x.r.area).map((x) => x.name), single = atks.filter((x) => !x.r.area).map((x) => x.name);
       const free = atks.filter((x) => !x.r.dts && !x.r.disables && !x.r.discards).map((x) => x.name);
       const timed = atks.filter((x) => !free.includes(x.name)).map((x) => x.name);
-      warnings.push(`${atks.map((x) => x.name).join(', ')} ocupam o mesmo ataque da rodada.${free.length && timed.length ? ` ${free.join(' e ')} serve como ataque de todo turno; ${timed.join(' e ')} entra quando a situação pedir e depois recarrega.` : ar.length && single.length ? ` Alterne: ${ar.join('/')} contra grupos, ${single.join('/')} contra um alvo só, enquanto o outro recarrega.` : ' Alterne um enquanto o outro recarrega.'}`);
-      if (atks.every((x) => x.r.dts || x.r.disables)) { syn += 4; combos.push(`${c.name} revezando ${atks.map((x) => x.name).join(' e ')}: sempre há um ataque especial pronto.`); }
+      warnings.push(tt("{0} ocupam o mesmo ataque da rodada.{1}", atks.map((x) => x.name).join(', '), free.length && timed.length ? tt(" {0} serve como ataque de todo turno; {1} entra quando a situação pedir e depois recarrega.", free.join(' e '), timed.join(' e ')) : ar.length && single.length ? tt(" Alterne: {0} contra grupos, {1} contra um alvo só, enquanto o outro recarrega.", ar.join('/'), single.join('/')) : tt(" Alterne um enquanto o outro recarrega.")));
+      if (atks.every((x) => x.r.dts || x.r.disables)) { syn += 4; combos.push(tt("{0} revezando {1}: sempre há um ataque especial pronto.", c.name, atks.map((x) => x.name).join(' e '))); }
     }
     // Melhoria que exige outra
     for (const x of mine) if (x.r.requires && !c.equippedUpgrades().some((u) => u !== x.u && (u.name.includes(x.r.requires!) || u.classtype?.includes(x.r.requires!)))) {
-      warnings.push(`${x.name} só funciona com uma melhoria ${x.r.requires}, que ${c.name} não tem: hoje são pontos parados.`); syn -= 10;
+      warnings.push(tt("{0} só funciona com uma melhoria {1}, que {2} não tem: hoje são pontos parados.", x.name, x.r.requires, c.name)); syn -= 10;
     }
     // Referências a cartas que não estão equipadas
     for (const x of mine) for (const ref of x.r.refs) {
       const ok = c.equippedUpgrades().some((u) => u.name.includes(ref)) || c.data.primary_attacks?.some((a: any) => ref.includes(a.description));
-      if (!ok) { warnings.push(`${x.name} depende de ${ref}, que ${c.name} não tem.`); syn -= 8; }
-      else if (x.u) { combos.push(`${x.name} completa ${ref} em ${c.name}: use os dois na mesma rodada.`); syn += 6; }
+      if (!ok) { warnings.push(tt("{0} depende de {1}, que {2} não tem.", x.name, ref, c.name)); syn -= 8; }
+      else if (x.u) { combos.push(tt("{0} completa {1} em {2}: use os dois na mesma rodada.", x.name, ref, c.name)); syn += 6; }
     }
     // Faixa de alcance preferida
     const rs = mine.flatMap((x) => x.r.ranges);
@@ -216,7 +217,7 @@ export function buildInsight(l: Legion): Insight {
     else if (rs.some((r) => r <= 1) || mine.some((x) => x.r.flank) || maxR <= 1) prefClose.add(c.name);
     // Ficha exigida e penetração contra armadura: oportunidade
 
-    if (mine.some((x) => x.r.flank) && c.agility >= 2) combos.push(`${c.name} tem Agilidade ${c.agility} e habilidade de flanco: ela aguenta ficar exposta enquanto contorna o alvo.`);
+    if (mine.some((x) => x.r.flank) && c.agility >= 2) combos.push(tt("{0} tem Agilidade {1} e habilidade de flanco: ela aguenta ficar exposta enquanto contorna o alvo.", c.name, c.agility));
 
     cards.push({ key: String(c.key), uid: c.uid, name: c.name, role: role(c), share: Math.round((c.totalCost(l) / total) * 100), efficiency, uses, warnings });
   }
@@ -228,36 +229,36 @@ export function buildInsight(l: Legion): Insight {
     const w = f.what.toLowerCase();
     const others = cs.filter((o) => o !== x.c && (!f.lower || o.level < x.c.level) &&
       (w.startsWith('troop') ? o.identifiers.includes('Troop') : w.startsWith('dragon') ? o.identifiers.includes('Dragon') : w.startsWith('good') ? o.alignment === 'Good' : w.startsWith('evil') ? o.alignment === 'Evil' : true));
-    if (!others.length) { conflicts.push(`${x.name} (${x.c.name}) ajuda aliados${f.lower ? ' de nível menor' : ''}${w.startsWith('creature') ? '' : ` do tipo ${f.what}`}, e a legião não tem nenhum.`); syn -= 10; }
-    else { combos.push(`${x.name} (${x.c.name}) fortalece ${others.slice(0, 4).map((o) => o.name).join(', ')}${f.range ? `: mantenha-os a alcance ${f.range}` : ''}.`); syn += 6 + Math.min(6, others.length * 2); }
+    if (!others.length) { conflicts.push(tt("{0} ({1}) ajuda aliados{2}{3}, e a legião não tem nenhum.", x.name, x.c.name, f.lower ? tt(" de nível menor") : '', w.startsWith('creature') ? '' : tt(" do tipo {0}", f.what))); syn -= 10; }
+    else { combos.push(`${x.name} (${x.c.name}) fortalece ${others.slice(0, 4).map((o) => o.name).join(', ')}${f.range ? tt(": mantenha-os a alcance {0}", f.range) : ''}.`); syn += 6 + Math.min(6, others.length * 2); }
   }
   // Soldados, nomes e identificadores exigidos
-  for (const x of all) if (x.r.needsSoldiers && !x.c.identifiers.includes('Troop')) { conflicts.push(`${x.name} pede Soldados em formação, e ${x.c.name} não é tropa.`); syn -= 8; }
+  for (const x of all) if (x.r.needsSoldiers && !x.c.identifiers.includes('Troop')) { conflicts.push(tt("{0} pede Soldados em formação, e {1} não é tropa.", x.name, x.c.name)); syn -= 8; }
 
   // Plano de distância da legião
   if (prefFar.size && prefClose.size) {
-    combos.push(`Dois planos de distância: ${[...prefFar].join(', ')} rendem de longe e ${[...prefClose].join(', ')} de perto. Avance em escada, com os de perto na frente servindo de escudo.`);
+    combos.push(tt("Dois planos de distância: {0} rendem de longe e {1} de perto. Avance em escada, com os de perto na frente servindo de escudo.", [...prefFar].join(', '), [...prefClose].join(', ')));
     syn += 2;
-  } else if (prefFar.size >= 2) { combos.push(`${[...prefFar].join(', ')} querem distância: andem juntos e recuem quando o adversário fechar.`); syn += 5; }
-  else if (prefClose.size >= 2) { combos.push(`${[...prefClose].join(', ')} querem combate de perto: entrem no mesmo alvo na mesma rodada.`); syn += 5; }
+  } else if (prefFar.size >= 2) { combos.push(tt("{0} querem distância: andem juntos e recuem quando o adversário fechar.", [...prefFar].join(', '))); syn += 5; }
+  else if (prefClose.size >= 2) { combos.push(tt("{0} querem combate de perto: entrem no mesmo alvo na mesma rodada.", [...prefClose].join(', '))); syn += 5; }
 
   // Alinhamento e elemento comuns
   const el = cs.map((c) => c.element).filter(Boolean);
   const top = el.sort((a, b) => el.filter((v) => v === b).length - el.filter((v) => v === a).length)[0];
-  if (top && el.filter((v) => v === top).length >= 2) combos.push(`${el.filter((v) => v === top).length} criaturas de ${top}: o adversário que tiver resistência a ${top} anula parte da legião; tenha um ataque de outro elemento de reserva.`);
+  if (top && el.filter((v) => v === top).length >= 2) combos.push(tt("{0} criaturas de {1}: o adversário que tiver resistência a {2} anula parte da legião; tenha um ataque de outro elemento de reserva.", el.filter((v) => v === top).length, top, top));
 
   // Concentração de pontos
   const big = cards.slice().sort((a, b) => b.share - a.share)[0];
-  if (big && cs.length > 1 && big.share >= 55) opportunities.push(`${big.name} concentra ${big.share}% dos pontos. O adversário vai mirar nela: entre com as outras antes e só exponha a peça central quando ela puder atacar primeiro.`);
+  if (big && cs.length > 1 && big.share >= 55) opportunities.push(tt("{0} concentra {1}% dos pontos. O adversário vai mirar nela: entre com as outras antes e só exponha a peça central quando ela puder atacar primeiro.", big.name, big.share));
   const pen = cs.filter((c) => all.some((x) => x.c === c && x.r.penetrates));
-  if (pen.length) opportunities.push(`${pen.map((c) => c.name).join(', ')} ${pen.length > 1 ? 'têm' : 'tem'} ataque que penetra armadura: concentre esses ataques na criatura de Armadura mais alta do adversário e use o ataque normal nas outras.`);
+  if (pen.length) opportunities.push(tt("{0} {1} ataque que penetra armadura: concentre esses ataques na criatura de Armadura mais alta do adversário e use o ataque normal nas outras.", pen.map((c) => c.name).join(', '), pen.length > 1 ? tt("têm") : 'tem'));
   const heals = all.filter((x) => x.r.heal);
-  if (heals.length) opportunities.push(`Com ${heals.map((x) => x.name).join(', ')}, a legião ganha partidas longas: troque dano no começo e cure nas rodadas em que não houver alvo bom.`);
+  if (heals.length) opportunities.push(tt("Com {0}, a legião ganha partidas longas: troque dano no começo e cure nas rodadas em que não houver alvo bom.", heals.map((x) => x.name).join(', ')));
   const areas = all.filter((x) => x.r.area);
-  if (areas.length) opportunities.push(`Ataques em área (${areas.map((x) => x.name).join(', ')}) rendem contra enxames e tropas: se o adversário vier em formação fechada, guarde-os para o turno do contato.`);
+  if (areas.length) opportunities.push(tt("Ataques em área ({0}) rendem contra enxames e tropas: se o adversário vier em formação fechada, guarde-os para o turno do contato.", areas.map((x) => x.name).join(', ')));
   const cheap = cs.filter((c) => c.level <= 4);
-  if (cheap.length && cs.some((c) => c.level >= 10)) opportunities.push(`${cheap.map((c) => c.name).join(', ')} movem cedo: use-as para bloquear o caminho e forçar o adversário a revelar a manobra antes das suas peças grandes.`);
-  if (cs.every((c) => c.flyer)) opportunities.push('Todas voam: em cenários com obstáculos e objetivos no solo você passa por cima, mas não segura objetivos que exigem estar no solo.');
+  if (cheap.length && cs.some((c) => c.level >= 10)) opportunities.push(tt("{0} movem cedo: use-as para bloquear o caminho e forçar o adversário a revelar a manobra antes das suas peças grandes.", cheap.map((c) => c.name).join(', ')));
+  if (cs.every((c) => c.flyer)) opportunities.push(tt("Todas voam: em cenários com obstáculos e objetivos no solo você passa por cima, mas não segura objetivos que exigem estar no solo."));
 
   const effScore = Math.max(0, Math.min(100, Math.round((effSum / total) * 70)));
   return { cards, combos: [...new Set(combos)], conflicts: [...new Set([...conflicts, ...cards.flatMap((c) => c.warnings)])], opportunities: [...new Set(opportunities)], synergyScore: Math.max(0, Math.min(100, Math.round(syn))), efficiencyScore: effScore };

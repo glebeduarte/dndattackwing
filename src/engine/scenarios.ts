@@ -11,6 +11,7 @@ import { applyDamage, left, newGame, scCheck, type AttackOption, type AttackRepo
 import { applyManeuver, band, baseDistance, BOARD, fwd, inArc, offBoard, RANGE_BAND, sizeOf, TEMPLATE_W, type PlanHints, type Pose, type Pt } from './table';
 import { PLAYABLE_ADVENTURES } from '../data/playable';
 import { registerScenario, type ScenarioHooks, type ScResult, type ScState, type ScToken } from './scenarioHooks';
+import { tt } from '../i18n/t';
 
 /* ---------- tipos e catálogo das aventuras ---------- */
 
@@ -92,17 +93,17 @@ function crossedTokens(g: Game, u: Unit, path: Pt[], ignore?: (t: ScToken) => bo
 }
 
 /** Passar por cima de um obstáculo: perde a ação e rola 1 dado de ataque contra si mesma. */
-function hitObstacle(g: Game, u: Unit, t: ScToken, penetrates: boolean, rng: Rng, what = 'um obstáculo'): string {
+function hitObstacle(g: Game, u: Unit, t: ScToken, penetrates: boolean, rng: Rng, what = tt("um obstáculo")): string {
   u.noActionRound = true;
   t.up = true;
   const face = aiAttackRoll(1, {}, rng).final[0];
   let dmg = '';
   if (face === 'hit') {
     const blocked = !penetrates && effArmor(u) > 0;
-    if (!blocked) { applyDamage(g, u, 1, 0, [], rng); dmg = 'rolou acerto e sofreu 1 dano'; } else dmg = 'rolou acerto, mas a Armadura segurou';
-  } else if (face === 'crit') { applyDamage(g, u, 0, 1, [], rng); dmg = 'rolou crítico e comprou uma carta de dano'; }
-  else dmg = 'rolou sem efeito';
-  return `passou por ${what}: perde a ação e ${dmg}`;
+    if (!blocked) { applyDamage(g, u, 1, 0, [], rng); dmg = tt("rolou acerto e sofreu 1 dano"); } else dmg = tt("rolou acerto, mas a Armadura segurou");
+  } else if (face === 'crit') { applyDamage(g, u, 0, 1, [], rng); dmg = tt("rolou crítico e comprou uma carta de dano"); }
+  else dmg = tt("rolou sem efeito");
+  return tt("passou por {0}: perde a ação e {1}", what, dmg);
 }
 
 /** Obstáculos atravessados pela régua de ataque, no nível de uma das criaturas (+1 dado de defesa cada). */
@@ -117,7 +118,7 @@ function obstaclesBetween(g: Game, att: Unit, d: Unit, ignore?: (t: ScToken) => 
 function throughMods(g: Game, att: Unit, d: Unit, o: AttackOption, what: string, ignore?: (t: ScToken) => boolean) {
   if (o.area) return {};
   const n = obstaclesBetween(g, att, d, ignore);
-  return n ? { def: n, notes: [`O ataque passa por ${n} ${what}: ${d.name} rola +${n} dado(s) de defesa.`] } : {};
+  return n ? { def: n, notes: [tt("O ataque passa por {0} {1}: {2} rola +{3} dado(s) de defesa.", n, what, d.name, n)] } : {};
 }
 
 /** Lado da mesa por onde a base saiu. */
@@ -273,7 +274,7 @@ export function newScenarioGame(cat: Catalog, pick: ScenarioPick, legions: Scena
     }
   }
   d.setup(g, rng);
-  g.log.push(`Aventura: você joga com ${mine.name}; a IA joga com ${theirs.name}.`);
+  g.log.push(tt("Aventura: você joga com {0}; a IA joga com {1}.", mine.name, theirs.name));
   return g;
 }
 
@@ -321,24 +322,24 @@ const inExit1 = (p: Pose, s: number) => p.x > EXIT_1.x - s / 2 && p.y > EXIT_1.y
 def({
   slug: 'roubo-no-covil',
   teams: [
-    { id: 'galadaeros', name: 'Galadaeros', sides: ['galadaeros'], pitch: 'Pegue o que puder do tesouro e fuja pela saída quando Eshaedra estiver ferida.' },
-    { id: 'eshaedra', name: 'Eshaedra', sides: ['eshaedra'], pitch: 'Derrote Galadaeros ou deixe que ele fuja enquanto você ainda tem 3 de Vida.' },
+    { id: 'galadaeros', name: 'Galadaeros', sides: ['galadaeros'], pitch: tt("Pegue o que puder do tesouro e fuja pela saída quando Eshaedra estiver ferida.") },
+    { id: 'eshaedra', name: 'Eshaedra', sides: ['eshaedra'], pitch: tt("Derrote Galadaeros ou deixe que ele fuja enquanto você ainda tem 3 de Vida.") },
   ],
   sides: [
     { id: 'galadaeros', name: 'Galadaeros', points: 50, fixed: [105], zone: [0, 0, 15, 15] },
     { id: 'eshaedra', name: 'Eshaedra', points: 50, fixed: [103], zone: [75, 75, 15, 15] },
   ],
   notes: [
-    'As 5 fichas são embaralhadas pelo app e ficam no X do mapa.',
-    'Largar uma ficha por vontade própria não está disponível; a ficha cai sozinha quando o dragão sofre 2 ou mais de dano num ataque (cai primeiro um baú).',
-    'O Iron Tail Spike dá +1 dado de ataque no ataque de cauda; a conversão de Concentração em crítico fica de fora.',
+    tt("As 5 fichas são embaralhadas pelo app e ficam no X do mapa."),
+    tt("Largar uma ficha por vontade própria não está disponível; a ficha cai sozinha quando o dragão sofre 2 ou mais de dano num ataque (cai primeiro um baú)."),
+    tt("O Iron Tail Spike dá +1 dado de ataque no ataque de cauda; a conversão de Concentração em crítico fica de fora."),
   ],
   setup(g, rng) {
     const nums = shuffle([1, 2, 3, 4, 5], rng);
     const spots = [[45, 45], [34.4, 34.4], [55.6, 34.4], [34.4, 55.6], [55.6, 55.6]];
     g.sc!.tokens = spots.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'tesouro', num: nums[i], label: 'Tesouro' }));
-    g.sc!.edges = [{ edge: 'N', label: 'Parede', tone: 'wall' }, { edge: 'W', label: 'Parede', tone: 'wall' }, { edge: 'E', label: 'Parede (saída no canto)', tone: 'wall' }, { edge: 'S', label: 'Parede (saída no canto)', tone: 'wall' }];
-    g.sc!.rects = [{ x: EXIT_1.x, y: EXIT_1.y, w: cm(15), h: cm(15), label: 'Saída', tone: 'exit' }];
+    g.sc!.edges = [{ edge: 'N', label: 'Parede', tone: 'wall' }, { edge: 'W', label: 'Parede', tone: 'wall' }, { edge: 'E', label: tt("Parede (saída no canto)"), tone: 'wall' }, { edge: 'S', label: tt("Parede (saída no canto)"), tone: 'wall' }];
+    g.sc!.rects = [{ x: EXIT_1.x, y: EXIT_1.y, w: cm(15), h: cm(15), label: tt("Saída"), tone: 'exit' }];
   },
   hooks: {
     offBoard(g, u, p) {
@@ -348,13 +349,13 @@ def({
     actions(g, u) {
       if ((u.carry?.length ?? 0) >= 2) return [];
       return live(g).filter((t) => toTok(g, u, t) <= RANGE_BAND).map((t) => ({
-        id: `t${t.id}`, label: t.up ? `Pegar a ficha ${t.num}` : 'Revirar o tesouro',
-        desc: t.up ? `Pega de volta a ficha ${t.num}, que foi largada aqui.` : 'Vira a ficha mais próxima. A ficha 5 é uma armadilha de fogo: 3 dados de ataque, sem Armadura. As fichas 1 e 2 são os artefatos Aerobat Amulet e Iron Tail Spike.',
+        id: `t${t.id}`, label: t.up ? tt("Pegar a ficha {0}", t.num) : 'Revirar o tesouro',
+        desc: t.up ? tt("Pega de volta a ficha {0}, que foi largada aqui.", t.num) : tt("Vira a ficha mais próxima. A ficha 5 é uma armadilha de fogo: 3 dados de ataque, sem Armadura. As fichas 1 e 2 são os artefatos Aerobat Amulet e Iron Tail Spike."),
       }));
     },
     doAction(g, u, id, rng) {
       const t = g.sc!.tokens.find((x) => `t${x.id}` === id);
-      if (!t || t.gone) return 'a ficha não está mais lá';
+      if (!t || t.gone) return tt("a ficha não está mais lá");
       const was = t.up;
       t.up = true;
       if (t.num === 5) {
@@ -364,20 +365,20 @@ def({
         if (u.tokens.dodge) u.tokens.dodge = false;
         const r = resolveDamage(atk.filter((f) => f === 'hit').length, atk.filter((f) => f === 'crit').length, def0.dodges, 0);
         applyDamage(g, u, r.normal, r.crit, [], rng);
-        return `virou a ficha 5: armadilha de fogo! ${r.normal + r.crit ? `sofreu ${r.normal} de dano${r.crit ? ` e ${r.crit} crítico(s)` : ''}` : 'desviou de tudo'}`;
+        return tt("virou a ficha 5: armadilha de fogo! {0}", r.normal + r.crit ? tt("sofreu {0} de dano{1}", r.normal, r.crit ? tt(" e {0} crítico(s)", r.crit) : '') : tt("desviou de tudo"));
       }
       t.gone = true;
       u.carry = [...(u.carry ?? []), t.num!];
       u.sc = { ...u.sc, ...(t.num === 1 ? { amulet: true } : t.num === 2 ? { spike: true } : {}) };
-      const what = t.num === 1 ? 'o Aerobat Amulet (manobras vermelhas de voo viram brancas)' : t.num === 2 ? 'o Iron Tail Spike (+1 dado no ataque de cauda)' : 'um baú de moedas';
-      return `${was ? 'pegou de volta' : 'virou e pegou'} a ficha ${t.num}: ${what}`;
+      const what = t.num === 1 ? tt("o Aerobat Amulet (manobras vermelhas de voo viram brancas)") : t.num === 2 ? tt("o Iron Tail Spike (+1 dado no ataque de cauda)") : tt("um baú de moedas");
+      return tt("{0} a ficha {1}: {2}", was ? tt("pegou de volta") : 'virou e pegou', t.num, what);
     },
     aiAction(g, u) {
       const acts = this.actions!(g, u);
       return acts.length ? this.doAction!(g, u, acts[0].id, Math.random) : null;
     },
     mods(_g, att, _d, o) {
-      return att.sc?.spike && /tail|cauda/i.test(o.label) ? { atk: 1, notes: ['Iron Tail Spike: +1 dado de ataque.'] } : {};
+      return att.sc?.spike && /tail|cauda/i.test(o.label) ? { atk: 1, notes: [tt("Iron Tail Spike: +1 dado de ataque.")] } : {};
     },
     afterHit(g, _att, d, normal, crit) {
       if (normal + crit < 2 || !d.carry?.length) return [];
@@ -389,14 +390,14 @@ def({
       const p = g.poses[d.id], f = fwd(p.a), back = sizeOf(d) / 2 + 22;
       const t = g.sc!.tokens.find((x) => x.num === n)!;
       Object.assign(t, { gone: false, up: true, x: Math.max(20, Math.min(BOARD - 20, p.x - f.x * back)), y: Math.max(20, Math.min(BOARD - 20, p.y - f.y * back)) });
-      return [`${d.name} sofreu 2 ou mais de dano e largou a ficha ${n} atrás da base.`];
+      return [tt("{0} sofreu 2 ou mais de dano e largou a ficha {1} atrás da base.", d.name, n)];
     },
     check(g) {
       const G = firstOf(g, 'galadaeros'), E = firstOf(g, 'eshaedra');
-      if (dead(G) && dead(E)) return { win: 'draw', text: 'Os dois dragões caíram. Ninguém leva artefato; joguem de novo antes de seguir a campanha.' };
-      if (E?.escaped) return result(g, 'galadaeros', '3', 'Eshaedra saiu pela saída e caiu na armadilha de pedra. Galadaeros vence.');
-      if (G?.escaped) return left(E) >= 3 ? result(g, 'eshaedra', '2', 'Galadaeros fugiu enquanto Eshaedra ainda tinha 3 ou mais de Vida. Eshaedra vence.')
-        : result(g, 'galadaeros', '4', 'Galadaeros escapou com Eshaedra ferida. Galadaeros vence.');
+      if (dead(G) && dead(E)) return { win: 'draw', text: tt("Os dois dragões caíram. Ninguém leva artefato; joguem de novo antes de seguir a campanha.") };
+      if (E?.escaped) return result(g, 'galadaeros', '3', tt("Eshaedra saiu pela saída e caiu na armadilha de pedra. Galadaeros vence."));
+      if (G?.escaped) return left(E) >= 3 ? result(g, 'eshaedra', '2', tt("Galadaeros fugiu enquanto Eshaedra ainda tinha 3 ou mais de Vida. Eshaedra vence."))
+        : result(g, 'galadaeros', '4', tt("Galadaeros escapou com Eshaedra ferida. Galadaeros vence."));
       if (dead(G)) return result(g, 'eshaedra', '1', 'Eshaedra derrotou Galadaeros.');
       if (dead(E)) return result(g, 'galadaeros', '5', 'Galadaeros derrotou Eshaedra.');
       return null;
@@ -439,8 +440,8 @@ def({
 def({
   slug: 'emboscada-no-vale',
   teams: [
-    { id: 'galadaeros', name: 'Galadaeros', sides: ['galadaeros'], pitch: 'Sobreviva até a ajuda chegar, quando sobrar só 1 gêiser.' },
-    { id: 'viloes', name: 'Balagos e Eshaedra', sides: ['balagos', 'eshaedra'], pitch: 'Derrotem Galadaeros e saiam pelas bordas norte, sul ou leste antes do fim.' },
+    { id: 'galadaeros', name: 'Galadaeros', sides: ['galadaeros'], pitch: tt("Sobreviva até a ajuda chegar, quando sobrar só 1 gêiser.") },
+    { id: 'viloes', name: 'Balagos e Eshaedra', sides: ['balagos', 'eshaedra'], pitch: tt("Derrotem Galadaeros e saiam pelas bordas norte, sul ou leste antes do fim.") },
   ],
   sides: [
     { id: 'balagos', name: 'Balagos', points: 55, fixed: [101], zone: [0, 4, 15, 15] },
@@ -448,15 +449,15 @@ def({
     { id: 'galadaeros', name: 'Galadaeros', points: 55, fixed: [105], zone: [75, 37.5, 15, 15] },
   ],
   notes: [
-    'A aventura é para 3 jogadores. Aqui ela vira 2 contra 1: Balagos e Eshaedra jogam juntos contra Galadaeros, então a trégua de Eshaedra não entra.',
-    'Os vilões vencem se Galadaeros cair e pelo menos um deles sair do campo antes de a ajuda chegar; quem ficar no campo nessa hora é derrotado.',
-    'Os 12 gêiseres são espalhados pelo app. Na Fase Final, o dragão mais perto do centro tira o gêiser mais perto dele mesmo.',
+    tt("A aventura é para 3 jogadores. Aqui ela vira 2 contra 1: Balagos e Eshaedra jogam juntos contra Galadaeros, então a trégua de Eshaedra não entra."),
+    tt("Os vilões vencem se Galadaeros cair e pelo menos um deles sair do campo antes de a ajuda chegar; quem ficar no campo nessa hora é derrotado."),
+    tt("Os 12 gêiseres são espalhados pelo app. Na Fase Final, o dragão mais perto do centro tira o gêiser mais perto dele mesmo."),
   ],
   setup(g, rng) {
     const pts = scatter(rng, 12, [150, 150, 600, 600], 105, [CENTER], 80);
     g.sc!.tokens = [{ id: 0, x: CENTER.x, y: CENTER.y, r: 12, kind: 'centro', label: 'Centro' }, ...pts.map((p, i) => {
       const active = aiAttackRoll(1, {}, rng).final[0] === 'eye';
-      return { id: i + 1, x: p.x, y: p.y, r: 15, kind: 'geiser', up: active, level: active ? 'both' as const : undefined, label: active ? 'Gêiser ativo' : 'Gêiser' };
+      return { id: i + 1, x: p.x, y: p.y, r: 15, kind: 'geiser', up: active, level: active ? 'both' as const : undefined, label: active ? tt("Gêiser ativo") : tt("Gêiser") };
     })];
     g.sc!.count.geysers = pts.length;
     g.sc!.edges = [{ edge: 'W', label: 'Penhasco', tone: 'cliff' }];
@@ -468,9 +469,9 @@ def({
       return sideOf(u) !== 'galadaeros' && dead(firstOf(g, 'galadaeros')) ? 'escape' : 'defeat';
     },
     afterMove(g, u, path, rng) {
-      return crossedTokens(g, u, path, (t) => t.kind !== 'geiser').map((t) => hitObstacle(g, u, t, true, rng, 'um gêiser ativo'));
+      return crossedTokens(g, u, path, (t) => t.kind !== 'geiser').map((t) => hitObstacle(g, u, t, true, rng, tt("um gêiser ativo")));
     },
-    mods: (g, att, d, o) => throughMods(g, att, d, o, 'gêiser(es) ativo(s)', (t) => t.kind !== 'geiser'),
+    mods: (g, att, d, o) => throughMods(g, att, d, o, tt("gêiser(es) ativo(s)"), (t) => t.kind !== 'geiser'),
     endPhase(g, rng) {
       const out: string[] = [];
       const gs = live(g).filter((t) => t.kind === 'geiser');
@@ -482,24 +483,24 @@ def({
       if (chooser) {
         const pick = [...gs].sort((a, b) => toTok(g, chooser, a) - toTok(g, chooser, b))[0];
         pick.gone = true;
-        out.push(`O tempo passa: ${chooser.name}, o dragão mais perto do centro, tira um gêiser do jogo.`);
+        out.push(tt("O tempo passa: {0}, o dragão mais perto do centro, tira um gêiser do jogo.", chooser.name));
       }
       const rest = live(g).filter((t) => t.kind === 'geiser');
       g.sc!.count.geysers = rest.length;
       if (rest.length >= 2) {
         for (const t of rest.filter((x) => !x.up)) {
           if (aiAttackRoll(1, {}, rng).final[0] !== 'eye') continue;
-          Object.assign(t, { up: true, level: 'both', label: 'Gêiser ativo' });
-          out.push('Um gêiser adormecido entra em erupção.');
+          Object.assign(t, { up: true, level: 'both', label: tt("Gêiser ativo") });
+          out.push(tt("Um gêiser adormecido entra em erupção."));
           for (const u of dragons) {
             if (baseDistance(g.poses[u.id], sizeOf(u), tokPose(t), t.r * 2) === 0) {
               applyDamage(g, u, 1, 0, [], rng); u.tokens.exhausted = true;
-              out.push(`${u.name} estava em cima dele: sofre 1 dano e recebe Exaustão.`);
+              out.push(tt("{0} estava em cima dele: sofre 1 dano e recebe Exaustão.", u.name));
             }
           }
         }
       }
-      if (rest.length <= 1) { g.sc!.flags.help = true; out.push('Sobrou 1 gêiser: os dragões que Galadaeros esperava chegam.'); }
+      if (rest.length <= 1) { g.sc!.flags.help = true; out.push(tt("Sobrou 1 gêiser: os dragões que Galadaeros esperava chegam.")); }
       return out;
     },
     check(g) {
@@ -507,17 +508,17 @@ def({
       const evil = [B, E].filter(Boolean) as Unit[];
       const onField = evil.filter((u) => u.alive);
       const esc = evil.filter((u) => u.escaped);
-      const evilWin = () => (esc.length === 2 ? result(g, 'viloes', '2', 'Galadaeros caiu e os dois vilões saíram do vale antes da ajuda chegar.')
-        : esc[0] === B ? result(g, 'viloes', '1', 'Galadaeros caiu e Balagos saiu do vale. Vitória de Balagos.')
-          : result(g, 'viloes', '3', 'Galadaeros caiu e Eshaedra saiu do vale. Vitória de Eshaedra.'));
+      const evilWin = () => (esc.length === 2 ? result(g, 'viloes', '2', tt("Galadaeros caiu e os dois vilões saíram do vale antes da ajuda chegar."))
+        : esc[0] === B ? result(g, 'viloes', '1', tt("Galadaeros caiu e Balagos saiu do vale. Vitória de Balagos."))
+          : result(g, 'viloes', '3', tt("Galadaeros caiu e Eshaedra saiu do vale. Vitória de Eshaedra.")));
       if (g.sc!.flags.help) {
-        if (!dead(G)) return result(g, 'galadaeros', '5', 'Galadaeros sobreviveu até a chegada de Quelindritar.');
+        if (!dead(G)) return result(g, 'galadaeros', '5', tt("Galadaeros sobreviveu até a chegada de Quelindritar."));
         if (esc.length) return evilWin();
-        return result(g, 'galadaeros', '6', 'A ajuda chegou com Galadaeros caído, mas nenhum vilão escapou do vale. Vitória parcial de Galadaeros.');
+        return result(g, 'galadaeros', '6', tt("A ajuda chegou com Galadaeros caído, mas nenhum vilão escapou do vale. Vitória parcial de Galadaeros."));
       }
       if (dead(G) && esc.length && !onField.length) return evilWin();
-      if (dead(G) && !onField.length && !esc.length) return result(g, 'galadaeros', '6', 'Todos os dragões caíram. Vitória parcial de Galadaeros.');
-      if (!dead(G) && !onField.length && !esc.length) return result(g, 'galadaeros', '5', 'Balagos e Eshaedra caíram. Galadaeros espera a ajuda em paz.');
+      if (dead(G) && !onField.length && !esc.length) return result(g, 'galadaeros', '6', tt("Todos os dragões caíram. Vitória parcial de Galadaeros."));
+      if (!dead(G) && !onField.length && !esc.length) return result(g, 'galadaeros', '5', tt("Balagos e Eshaedra caíram. Galadaeros espera a ajuda em paz."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -550,22 +551,22 @@ const isClug = (u: Unit) => u.uid === 401;
 def({
   slug: 'dominio-da-rainha-verde',
   teams: [
-    { id: 'claug', name: 'Claugiyliamatar', sides: ['claug'], pitch: 'Defenda o bosque com as armadilhas das árvores. Você sabe o que cada árvore esconde.' },
-    { id: 'invasores', name: 'Invasores', sides: ['invasores'], pitch: 'Vasculhe as árvores atrás das pistas e fuja com 2 delas, ou derrote a dragoa.' },
+    { id: 'claug', name: 'Claugiyliamatar', sides: ['claug'], pitch: tt("Defenda o bosque com as armadilhas das árvores. Você sabe o que cada árvore esconde.") },
+    { id: 'invasores', name: tt("Invasores"), sides: ['invasores'], pitch: tt("Vasculhe as árvores atrás das pistas e fuja com 2 delas, ou derrote a dragoa.") },
   ],
   sides: [
     { id: 'claug', name: 'Claugiyliamatar', points: 45, fixed: [401], zone: [38, 53, 14, 10] },
-    { id: 'invasores', name: 'Invasores', points: 60, pool: (c) => c.uid !== 401, zone: [0, 75, 90, 15] },
+    { id: 'invasores', name: tt("Invasores"), points: 60, pool: (c) => c.uid !== 401, zone: [0, 75, 90, 15] },
   ],
   notes: [
-    'A ordem dos números das árvores é sorteada pelo app. Quem joga com Claugiyliamatar vê os números; os Invasores não.',
-    'O ataque grátis da armadilha aparece como opção na vez de Claugiyliamatar no combate, antes ou depois do ataque normal.',
-    'Uma pista largada por um invasor derrotado cai onde ele estava.',
+    tt("A ordem dos números das árvores é sorteada pelo app. Quem joga com Claugiyliamatar vê os números; os Invasores não."),
+    tt("O ataque grátis da armadilha aparece como opção na vez de Claugiyliamatar no combate, antes ou depois do ataque normal."),
+    tt("Uma pista largada por um invasor derrotado cai onde ele estava."),
   ],
   setup(g, rng) {
     const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng);
     const xs = [22.5, 45, 67.5];
-    g.sc!.tokens = xs.flatMap((y) => xs.map((x) => ({ x: cm(x), y: cm(y) }))).map((p, i) => ({ id: i + 1, ...p, r: 20, kind: 'arvore', num: nums[i], level: 'ground' as const, label: 'Árvore' }));
+    g.sc!.tokens = xs.flatMap((y) => xs.map((x) => ({ x: cm(x), y: cm(y) }))).map((p, i) => ({ id: i + 1, ...p, r: 20, kind: 'arvore', num: nums[i], level: 'ground' as const, label: tt("Árvore") }));
     g.sc!.count.clues = 0;
     g.sc!.flags.known = g.sc!.me === 'claug' ? 'me' : 'ai';
     settle(g);
@@ -576,25 +577,25 @@ def({
       return 'defeat';
     },
     afterMove(g, u, path, rng) {
-      return crossedTokens(g, u, path, (t) => t.kind !== 'arvore').map((t) => hitObstacle(g, u, t, true, rng, 'uma árvore'));
+      return crossedTokens(g, u, path, (t) => t.kind !== 'arvore').map((t) => hitObstacle(g, u, t, true, rng, tt("uma árvore")));
     },
-    mods: (g, att, d, o) => throughMods(g, att, d, o, 'árvore(s)', (t) => t.kind !== 'arvore'),
+    mods: (g, att, d, o) => throughMods(g, att, d, o, tt("árvore(s)"), (t) => t.kind !== 'arvore'),
     actions(g, u) {
       if (sideOf(u) !== 'invasores') return [];
       const out = [];
       if (!flying(u)) for (const t of live(g).filter((x) => x.kind === 'arvore' && !x.up && toTok(g, u, x) <= RANGE_BAND))
-        out.push({ id: `a${t.id}`, label: 'Vasculhar a árvore', desc: 'Vira a ficha da árvore. As árvores 7 a 9 guardam pistas; as outras escondem armadilhas, que deixam de funcionar depois de reveladas.' });
+        out.push({ id: `a${t.id}`, label: tt("Vasculhar a árvore"), desc: tt("Vira a ficha da árvore. As árvores 7 a 9 guardam pistas; as outras escondem armadilhas, que deixam de funcionar depois de reveladas.") });
       for (const t of live(g).filter((x) => x.kind === 'pista' && toTok(g, u, x) <= RANGE_BAND))
-        out.push({ id: `p${t.id}`, label: 'Recolher a pista', desc: 'Pega a ficha de pista que um aliado deixou cair.' });
+        out.push({ id: `p${t.id}`, label: 'Recolher a pista', desc: tt("Pega a ficha de pista que um aliado deixou cair.") });
       return out;
     },
     doAction(g, u, id) {
       const t = g.sc!.tokens.find((x) => `${id[0] === 'a' ? 'a' : 'p'}${x.id}` === id);
-      if (!t || t.gone) return 'não há nada ali';
-      if (t.kind === 'pista') { t.gone = true; u.carry = [...(u.carry ?? []), 1]; return 'recolheu a pista caída'; }
+      if (!t || t.gone) return tt("não há nada ali");
+      if (t.kind === 'pista') { t.gone = true; u.carry = [...(u.carry ?? []), 1]; return tt("recolheu a pista caída"); }
       t.up = true; g.sc!.flags[`rev${t.id}`] = g.round;
-      if ((t.num ?? 0) >= 7) { u.carry = [...(u.carry ?? []), 1]; return `vasculhou a árvore ${t.num} e achou uma pista`; }
-      return `vasculhou a árvore ${t.num}: era uma armadilha de ${t.num! <= 3 ? 'cipó' : 'espinhos'}, agora desarmada`;
+      if ((t.num ?? 0) >= 7) { u.carry = [...(u.carry ?? []), 1]; return tt("vasculhou a árvore {0} e achou uma pista", t.num); }
+      return tt("vasculhou a árvore {0}: era uma armadilha de {1}, agora desarmada", t.num, t.num! <= 3 ? tt("cipó") : 'espinhos');
     },
     aiAction(g, u) {
       const acts = this.actions!(g, u);
@@ -610,8 +611,8 @@ def({
           const r = bandOf(toTok(g, e, t));
           if (r > 2) continue;
           out.push({
-            key: `trap-${t.id}-${e.id}`, label: vine ? `Armadilha de cipó (árvore ${t.num})` : `Armadilha de espinhos (árvore ${t.num})`,
-            sub: `contra ${e.name} · grátis, 1 por rodada · ${vine ? '3 dados, derruba no solo' : '4 dados'}`, dice: vine ? 3 : 4, fixed: 0, penetrates: vine,
+            key: `trap-${t.id}-${e.id}`, label: vine ? tt("Armadilha de cipó (árvore {0})", t.num) : tt("Armadilha de espinhos (árvore {0})", t.num),
+            sub: tt("contra {0} · grátis, 1 por rodada · {1}", e.name, vine ? tt("3 dados, derruba no solo") : tt("4 dados")), dice: vine ? 3 : 4, fixed: 0, penetrates: vine,
             element: null, area: null, effectOnly: false, targets: [e], ranges: { [e.id]: 1 }, kind: 'Ranged', primary: false, sc: `trap:${t.id}`,
           });
         }
@@ -634,12 +635,12 @@ def({
       const vine = t.num! <= 3;
       const res = resolveDamage(hits, crits, d.dodges, vine ? 0 : effArmor(e));
       const drawn: AttackReport['drawn'] = [];
-      const notes = [`A árvore ${t.num} é revelada.`, ...d.notes];
+      const notes = [tt("A árvore {0} é revelada.", t.num), ...d.notes];
       let normal = res.normal, crit = res.crit;
       if (vine) {
-        if (res.normal + res.crit > 0) { e.air = false; e.tokens.exhausted = true; notes.push(`${e.name} é puxada para o solo e recebe uma ficha de Exaustão.`); }
+        if (res.normal + res.crit > 0) { e.air = false; e.tokens.exhausted = true; notes.push(tt("{0} é puxada para o solo e recebe uma ficha de Exaustão.", e.name)); }
         normal = res.crit; crit = 0;
-        if (normal) notes.push('Cada crítico que passou causa 1 dano normal.');
+        if (normal) notes.push(tt("Cada crítico que passou causa 1 dano normal."));
       }
       applyDamage(g, e, normal, crit, drawn, rng);
       scCheck(g);
@@ -653,19 +654,19 @@ def({
           const x = Math.max(20, Math.min(BOARD - 20, p.x + (i ? 30 : 0))), y = Math.max(20, Math.min(BOARD - 20, p.y));
           g.sc!.tokens.push({ id: 100 + g.sc!.tokens.length, x, y, r: 12, kind: 'pista', up: true, label: 'Pista' });
         }
-        out.push(`${u.name} caiu e deixou ${u.carry!.length} pista(s) no chão.`);
+        out.push(tt("{0} caiu e deixou {1} pista(s) no chão.", u.name, u.carry!.length));
         u.carry = [];
       }
       return out;
     },
     check(g) {
       const C = firstOf(g, 'claug');
-      if (dead(C)) return result(g, 'invasores', '1', 'Claugiyliamatar caiu. Os Invasores vencem.');
-      if ((g.sc!.count.clues ?? 0) >= 2) return result(g, 'invasores', '2', 'Os Invasores fugiram da floresta com 2 pistas.');
+      if (dead(C)) return result(g, 'invasores', '1', tt("Claugiyliamatar caiu. Os Invasores vencem."));
+      if ((g.sc!.count.clues ?? 0) >= 2) return result(g, 'invasores', '2', tt("Os Invasores fugiram da floresta com 2 pistas."));
       const inv = unitsOfSide(g, 'invasores');
       const potential = (g.sc!.count.clues ?? 0) + inv.filter((u) => u.alive).reduce((n, u) => n + (u.carry?.length ?? 0), 0)
         + live(g).filter((t) => t.kind === 'pista' || (t.kind === 'arvore' && !t.up && (t.num ?? 0) >= 7)).length;
-      if (!inv.some((u) => u.alive) || potential < 2) return result(g, 'claug', '3', 'Os Invasores não conseguem mais levar 2 pistas. A Rainha Verde defendeu a floresta.');
+      if (!inv.some((u) => u.alive) || potential < 2) return result(g, 'claug', '3', tt("Os Invasores não conseguem mais levar 2 pistas. A Rainha Verde defendeu a floresta."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -693,16 +694,16 @@ const isMax = (u: Unit) => u.uid === 801;
 def({
   slug: 'baronato-inferior',
   teams: [
-    { id: 'invasores', name: 'Invasores', sides: ['invasores'], pitch: 'Deixe Lorde Maximilian com 1 de Vida e mostre a ele o Chisel, de frente e a alcance 2.' },
-    { id: 'maximilian', name: 'Lorde Maximilian', sides: ['maximilian'], pitch: 'Derrube a criatura que carrega o Chisel. Você não cai abaixo de 1 de Vida.' },
+    { id: 'invasores', name: tt("Invasores"), sides: ['invasores'], pitch: tt("Deixe Lorde Maximilian com 1 de Vida e mostre a ele o Chisel, de frente e a alcance 2.") },
+    { id: 'maximilian', name: 'Lorde Maximilian', sides: ['maximilian'], pitch: tt("Derrube a criatura que carrega o Chisel. Você não cai abaixo de 1 de Vida.") },
   ],
   sides: [
-    { id: 'invasores', name: 'Invasores', points: 120, pool: (c) => c.uid !== 801 && c.uid !== 802, must: 808, zone: [0, 0, 90, 10] },
+    { id: 'invasores', name: tt("Invasores"), points: 120, pool: (c) => c.uid !== 801 && c.uid !== 802, must: 808, zone: [0, 0, 90, 10] },
     { id: 'maximilian', name: 'Lorde Maximilian', points: 90, fixed: [801, 802], excludeNames: /Create Spawn/i, zone: [0, 80, 90, 10] },
   ],
   notes: [
-    'Os escombros são espalhados pelo app no centro da mesa; os que caem uns sobre os outros viram obstáculo de solo e de ar.',
-    'O Chisel fica marcado na criatura que o equipou e não sai do jogo nem com a carta Desarmado.',
+    tt("Os escombros são espalhados pelo app no centro da mesa; os que caem uns sobre os outros viram obstáculo de solo e de ar."),
+    tt("O Chisel fica marcado na criatura que o equipou e não sai do jogo nem com a carta Desarmado."),
   ],
   setup(g, rng) {
     const base = scatter(rng, 8, [200, 200, 500, 500], 70);
@@ -717,7 +718,7 @@ def({
     if (carrier) carrier.sc = { ...carrier.sc, chisel: true };
     const M = g.units.find(isMax);
     if (M) M.sc = { ...M.sc, floor: true };
-    g.sc!.edges = (['N', 'S', 'E', 'W'] as const).map((e) => ({ edge: e, label: 'Paredes do palácio', tone: 'wall' }));
+    g.sc!.edges = (['N', 'S', 'E', 'W'] as const).map((e) => ({ edge: e, label: tt("Paredes do palácio"), tone: 'wall' }));
     settle(g);
   },
   hooks: {
@@ -740,16 +741,16 @@ def({
       if (!u.sc?.chisel || !M || !M.alive || left(M) > 1) return [];
       const p = g.poses[u.id], q = g.poses[M.id];
       if (!p || !q || bandOf(baseDistance(p, sizeOf(u), q, sizeOf(M))) > 2 || !inArc(p, q, sizeOf(M), 'F')) return [];
-      return [{ id: 'espada', label: 'Mostrar a Espada a Maximilian', desc: 'Lorde Maximilian está com 1 de Vida, a alcance 2 e no seu arco frontal. Mostrar o Chisel cumpre o objetivo dos Invasores.' }];
+      return [{ id: 'espada', label: 'Mostrar a Espada a Maximilian', desc: tt("Lorde Maximilian está com 1 de Vida, a alcance 2 e no seu arco frontal. Mostrar o Chisel cumpre o objetivo dos Invasores.") }];
     },
     doAction(g) { g.sc!.flags.shown = true; return 'mostrou a Espada a Maximilian'; },
     aiAction(g, u) { return this.actions!(g, u).length ? this.doAction!(g, u, 'espada', Math.random) : null; },
     check(g) {
-      if (g.sc!.flags.shown) return result(g, 'invasores', '1', 'A Espada foi mostrada a Maximilian. Os Invasores vencem.');
-      if (dead(g.units.find(isMax))) return { win: 'draw', text: 'Lorde Maximilian saiu do palácio pela segunda vez e foi derrotado antes de ver a Espada. Ninguém cumpriu o objetivo; joguem de novo.' };
+      if (g.sc!.flags.shown) return result(g, 'invasores', '1', tt("A Espada foi mostrada a Maximilian. Os Invasores vencem."));
+      if (dead(g.units.find(isMax))) return { win: 'draw', text: tt("Lorde Maximilian saiu do palácio pela segunda vez e foi derrotado antes de ver a Espada. Ninguém cumpriu o objetivo; joguem de novo.") };
       const carrier = g.units.find((u) => u.sc?.chisel);
-      if (!carrier || dead(carrier) || left(carrier) <= 0) return result(g, 'maximilian', '2', 'O portador do Chisel caiu. Lorde Maximilian vence.');
-      if (!unitsOfSide(g, 'invasores').some((u) => u.alive)) return result(g, 'maximilian', '2', 'Os Invasores caíram. Lorde Maximilian vence.');
+      if (!carrier || dead(carrier) || left(carrier) <= 0) return result(g, 'maximilian', '2', tt("O portador do Chisel caiu. Lorde Maximilian vence."));
+      if (!unitsOfSide(g, 'invasores').some((u) => u.alive)) return result(g, 'maximilian', '2', tt("Os Invasores caíram. Lorde Maximilian vence."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -777,21 +778,21 @@ const inFort = (p: Pt) => p.x > FORT.x && p.x < FORT.x + FORT.w && p.y > FORT.y 
 def({
   slug: 'o-toque-do-alarme-terrivel',
   teams: [
-    { id: 'bem', name: 'Forças do Bem', sides: ['bem'], pitch: 'Nymmestra e Galadaeros seguram a fortaleza anã por 9 rodadas, até os reforços chegarem.' },
-    { id: 'mal', name: 'Forças do Mal', sides: ['mal'], pitch: 'Derrube uma torre ou junte 5 fichas atacando através de uma brecha na muralha.' },
+    { id: 'bem', name: tt("Forças do Bem"), sides: ['bem'], pitch: tt("Nymmestra e Galadaeros seguram a fortaleza anã por 9 rodadas, até os reforços chegarem.") },
+    { id: 'mal', name: tt("Forças do Mal"), sides: ['mal'], pitch: tt("Derrube uma torre ou junte 5 fichas atacando através de uma brecha na muralha.") },
   ],
   sides: [
-    { id: 'bem', name: 'Forças do Bem', points: 100, fixed: [701, 105], zone: [36, 68, 18, 20] },
-    { id: 'mal', name: 'Forças do Mal', points: 100, pool: (c) => c.alignment === 'Evil' || c.alignment === 'Neutral', zone: [0, 0, 90, 15] },
+    { id: 'bem', name: tt("Forças do Bem"), points: 100, fixed: [701, 105], zone: [36, 68, 18, 20] },
+    { id: 'mal', name: tt("Forças do Mal"), points: 100, pool: (c) => c.alignment === 'Evil' || c.alignment === 'Neutral', zone: [0, 0, 90, 15] },
   ],
   notes: [
-    'A fortaleza é desenhada com 7 peças de 6 cm: 2 torres, o portão e 4 muralhas (duas no norte e uma em cada lateral).',
-    'Toda criatura das Forças do Bem dentro da fortaleza conta como estando no telhado. Atacantes voadores dão +1 dado de defesa a ela; ataques à distância vindos do solo, +2.',
-    'Depois da primeira brecha, cada ataque do Mal contra quem está no telhado vale 1 ficha de objetivo (2 se for de Cone ou Estouro).',
+    tt("A fortaleza é desenhada com 7 peças de 6 cm: 2 torres, o portão e 4 muralhas (duas no norte e uma em cada lateral)."),
+    tt("Toda criatura das Forças do Bem dentro da fortaleza conta como estando no telhado. Atacantes voadores dão +1 dado de defesa a ela; ataques à distância vindos do solo, +2."),
+    tt("Depois da primeira brecha, cada ataque do Mal contra quem está no telhado vale 1 ficha de objetivo (2 se for de Cone ou Estouro)."),
   ],
   setup(g) {
     const parts: [string, Unit['obj'], number, number, number, number][] = [
-      ['Torre NO', 'tower', 330, 630, 3, 6], ['Muralha N1', 'wall', 390, 630, 2, 5], ['Portão', 'gate', 450, 630, 1, 4],
+      [tt("Torre NO"), 'tower', 330, 630, 3, 6], ['Muralha N1', 'wall', 390, 630, 2, 5], [tt("Portão"), 'gate', 450, 630, 1, 4],
       ['Muralha N2', 'wall', 510, 630, 2, 5], ['Torre NE', 'tower', 570, 630, 3, 6],
       ['Muralha O', 'wall', 330, 780, 2, 5], ['Muralha L', 'wall', 570, 780, 2, 5],
     ];
@@ -804,7 +805,7 @@ def({
     });
     for (const u of unitsOfSide(g, 'bem').filter((x) => !x.obj)) { u.sc = { ...u.sc, roof: true }; if (!u.flyer) u.air = true; }
     g.sc!.count.time = 9; g.sc!.count.pts = 0;
-    g.sc!.rects = [{ ...FORT, label: 'Telhado da fortaleza', tone: 'fort' }];
+    g.sc!.rects = [{ ...FORT, label: tt("Telhado da fortaleza"), tone: 'fort' }];
   },
   hooks: {
     solids(g, u) {
@@ -816,39 +817,39 @@ def({
       const was = !!u.sc?.roof, now = inFort(g.poses[u.id]);
       u.sc = { ...u.sc, roof: now };
       if (!u.flyer) u.air = now;
-      if (was && !now && !u.flyer) { u.tokens.exhausted = true; return ['desceu do telhado para o solo e recebe Exaustão']; }
+      if (was && !now && !u.flyer) { u.tokens.exhausted = true; return [tt("desceu do telhado para o solo e recebe Exaustão")]; }
       return [];
     },
     mods(g, att, d) {
       if (!d.sc?.roof || att.sc?.roof || d.obj) return {};
-      if (flying(att)) return { def: 1, notes: [`${d.name} está no telhado: +1 dado de defesa contra o atacante voador.`] };
-      return { def: 2, notes: [`${d.name} está no telhado: +2 dados de defesa contra o ataque vindo do solo.`] };
+      if (flying(att)) return { def: 1, notes: [tt("{0} está no telhado: +1 dado de defesa contra o atacante voador.", d.name)] };
+      return { def: 2, notes: [tt("{0} está no telhado: +2 dados de defesa contra o ataque vindo do solo.", d.name)] };
     },
     afterHit(g, att, d, _n, _c, o) {
       const out: string[] = [];
       if (d.obj && left(d) <= 0 && !d.sc?.broken) {
         d.sc = { ...d.sc, broken: true };
         if (d.obj === 'tower') { g.sc!.flags.tower = true; out.push(`${d.name} desabou!`); }
-        else { g.sc!.flags.breach = true; out.push(`${d.name} foi rompido: há uma brecha na fortaleza.`); }
+        else { g.sc!.flags.breach = true; out.push(tt("{0} foi rompido: há uma brecha na fortaleza.", d.name)); }
       }
       const key = `${g.round}-${g.step}-${att.id}`;
       if (sideOf(att) === 'mal' && g.sc!.flags.breach && d.sc?.roof && g.sc!.flags.ptsKey !== key) {
         g.sc!.flags.ptsKey = key;
         const n = o.area === 'Cone' || o.area === 'Burst' ? 2 : 1;
         g.sc!.count.pts = (g.sc!.count.pts ?? 0) + n;
-        out.push(`Ataque através da brecha: as Forças do Mal ganham ${n} ficha(s) de objetivo (${g.sc!.count.pts} de 5).`);
+        out.push(tt("Ataque através da brecha: as Forças do Mal ganham {0} ficha(s) de objetivo ({1} de 5).", n, g.sc!.count.pts));
       }
       return out;
     },
     endPhase(g) {
       g.sc!.count.time = Math.max(0, (g.sc!.count.time ?? 9) - 1);
-      return [`O tempo passa: ${g.sc!.count.time === 0 ? 'a nona ficha de aventura sai do jogo. Os reforços de Lua Prateada chegaram.' : `restam ${g.sc!.count.time} ficha(s) de aventura.`}`];
+      return [`O tempo passa: ${g.sc!.count.time === 0 ? tt("a nona ficha de aventura sai do jogo. Os reforços de Lua Prateada chegaram.") : tt("restam {0} ficha(s) de aventura.", g.sc!.count.time)}`];
     },
     check(g) {
-      if (g.sc!.flags.tower) return result(g, 'mal', '1', 'Uma torre desabou. As Forças do Mal vencem.');
-      if ((g.sc!.count.pts ?? 0) >= 5) return result(g, 'mal', '1', 'As Forças do Mal juntaram 5 fichas de objetivo pela brecha.');
-      if ((g.sc!.count.time ?? 9) <= 0) return result(g, 'bem', '2', 'Nymmestra e Galadaeros seguraram a fortaleza até os reforços chegarem.');
-      if (!unitsOfSide(g, 'mal').some((u) => u.alive)) return result(g, 'bem', '2', 'As Forças do Mal foram destruídas.');
+      if (g.sc!.flags.tower) return result(g, 'mal', '1', tt("Uma torre desabou. As Forças do Mal vencem."));
+      if ((g.sc!.count.pts ?? 0) >= 5) return result(g, 'mal', '1', tt("As Forças do Mal juntaram 5 fichas de objetivo pela brecha."));
+      if ((g.sc!.count.time ?? 9) <= 0) return result(g, 'bem', '2', tt("Nymmestra e Galadaeros seguraram a fortaleza até os reforços chegarem."));
+      if (!unitsOfSide(g, 'mal').some((u) => u.alive)) return result(g, 'bem', '2', tt("As Forças do Mal foram destruídas."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -869,15 +870,15 @@ def({
   slug: 'cacada-grossa',
   teams: [
     { id: 'horn', name: 'Jarl Hörn', sides: ['horn'], pitch: 'O gigante conhece a montanha: passa pelos picos e faz manobras vermelhas perto deles.' },
-    { id: 'cacados', name: 'Os Caçados', sides: ['cacados'], pitch: 'Derrube o gigante numa passagem cheia de picos e ventania.' },
+    { id: 'cacados', name: tt("Os Caçados"), sides: ['cacados'], pitch: tt("Derrube o gigante numa passagem cheia de picos e ventania.") },
   ],
   sides: [
     { id: 'horn', name: 'Jarl Hörn', points: 52, fixed: [301], zone: [0, 75, 90, 15] },
-    { id: 'cacados', name: 'Os Caçados', points: 65, pool: (c) => !c.unique, zone: [0, 0, 90, 15] },
+    { id: 'cacados', name: tt("Os Caçados"), points: 65, pool: (c) => !c.unique, zone: [0, 0, 90, 15] },
   ],
   notes: [
-    'Os 5 picos são espalhados pelo app: 3 na metade sul e 2 na metade norte, a 23 cm uns dos outros.',
-    'No vento dos picos, a criatura voadora sempre escolhe ficar no ar. Pousar ou dar um rasante ainda não está disponível.',
+    tt("Os 5 picos são espalhados pelo app: 3 na metade sul e 2 na metade norte, a 23 cm uns dos outros."),
+    tt("No vento dos picos, a criatura voadora sempre escolhe ficar no ar. Pousar ou dar um rasante ainda não está disponível."),
   ],
   setup(g, rng) {
     const south = scatter(rng, 3, [120, 480, 660, 300], 230);
@@ -887,12 +888,12 @@ def({
   },
   hooks: {
     afterMove(g, u, path, rng) {
-      const out = isHorn(u) ? [] : crossedTokens(g, u, path).map((t) => hitObstacle(g, u, t, false, rng, 'um pico'));
+      const out = isHorn(u) ? [] : crossedTokens(g, u, path).map((t) => hitObstacle(g, u, t, false, rng, tt("um pico")));
       const m = u.plan ?? g.myPlans[u.id];
       if (flying(u) && m && m.color !== 'g' && live(g).some((t) => toTok(g, u, t) <= RANGE_BAND)) {
         const f = aiDefenseRoll(1, 1, {}, rng).roll[0];
-        if (f === 'blank') { u.tokens.exhausted = true; out.push('o vento do pico pegou: rolou branco e recebe Exaustão'); }
-        else out.push('enfrentou o vento do pico e se manteve no ar');
+        if (f === 'blank') { u.tokens.exhausted = true; out.push(tt("o vento do pico pegou: rolou branco e recebe Exaustão")); }
+        else out.push(tt("enfrentou o vento do pico e se manteve no ar"));
       }
       return out;
     },
@@ -904,9 +905,9 @@ def({
     check(g, final) {
       const h = creaturesOf(g, 'me').some((u) => u.alive), a = creaturesOf(g, 'ai').some((u) => u.alive);
       if (!final && h && a) return null;
-      if (!h && !a) return { win: 'draw', text: 'Os dois lados caíram na montanha.' };
+      if (!h && !a) return { win: 'draw', text: tt("Os dois lados caíram na montanha.") };
       const winTeam = h ? g.sc!.me : g.sc!.ai;
-      return winTeam === 'horn' ? result(g, 'horn', '1', 'Jarl Hörn derrotou os caçados.') : result(g, 'cacados', '2', 'Os Caçados derrubaram o gigante.');
+      return winTeam === 'horn' ? result(g, 'horn', '1', tt("Jarl Hörn derrotou os caçados.")) : result(g, 'cacados', '2', tt("Os Caçados derrubaram o gigante."));
     },
   },
 });
@@ -918,20 +919,20 @@ def({
 def({
   slug: 'proteja-o-prototipo',
   teams: [
-    { id: 'calamity', name: 'Calamity', sides: ['calamity'], pitch: 'A balista protótipo e 6 balistas de treino contra o dragão vermelho. Basta derrubar Balagos.' },
-    { id: 'balagos', name: 'Balagos', sides: ['balagos'], pitch: 'Destrua Calamity e todas as balistas de treino.' },
+    { id: 'calamity', name: 'Calamity', sides: ['calamity'], pitch: tt("A balista protótipo e 6 balistas de treino contra o dragão vermelho. Basta derrubar Balagos.") },
+    { id: 'balagos', name: 'Balagos', sides: ['balagos'], pitch: tt("Destrua Calamity e todas as balistas de treino.") },
   ],
   sides: [
     { id: 'calamity', name: 'Calamity', points: 50, fixed: [201], zone: [0, 70, 90, 20] },
     { id: 'balagos', name: 'Balagos', points: 80, fixed: [101], pool: (c) => !c.unique && c.alignment === 'Evil' && !/Dragon/.test((c.identifiers ?? []).join(' ')), zone: [0, 0, 90, 12] },
   ],
-  notes: ['As 6 balistas de treino ficam numa linha a 30 cm da borda sul, com espaçamento igual.'],
+  notes: [tt("As 6 balistas de treino ficam numa linha a 30 cm da borda sul, com espaçamento igual.")],
   setup(g) {
     const side = g.sc!.me === 'calamity' ? 'me' : 'ai';
     [80, 200, 320, 580, 700, 820].forEach((x, i) => {
-      const u = objUnit(`${side}b${i}`, side, `Balista de treino ${i + 1}`, {
+      const u = objUnit(`${side}b${i}`, side, tt("Balista de treino {0}", i + 1), {
         obj: 'ballista', health: 3, attack: 3, armor: 0, agility: 0,
-        attacks: [{ type: 'Ranged', range: 3, description: 'Seta de treino', arc: '360' }] as Unit['attacks'],
+        attacks: [{ type: 'Ranged', range: 3, description: tt("Seta de treino"), arc: '360' }] as Unit['attacks'],
       });
       u.sc = { side: 'calamity' };
       g.units.push(u);
@@ -943,16 +944,16 @@ def({
     combatLast: (u) => u.obj === 'ballista',
     mods(_g, att, d) {
       const out: { atk?: number; notes?: string[]; critsFaceDown?: boolean } = {};
-      if (d.obj === 'ballista') { out.atk = 1; out.notes = ['A balista não se move: +1 dado de ataque.']; }
+      if (d.obj === 'ballista') { out.atk = 1; out.notes = [tt("A balista não se move: +1 dado de ataque.")]; }
       if (att.obj === 'ballista') out.critsFaceDown = true;
       return out;
     },
     check(g) {
       const B = firstOf(g, 'balagos'), cal = unitsOfSide(g, 'calamity');
       const bDown = dead(B), cDown = cal.every((u) => dead(u));
-      if (bDown && cDown) return { win: 'draw', text: 'Os dois objetivos foram cumpridos ao mesmo tempo. Joguem de novo.' };
-      if (bDown) return result(g, 'calamity', '1', 'Balagos chegou a 0 de Vida e fugiu com os lacaios.');
-      if (cDown) return result(g, 'balagos', '2', 'Calamity e todas as balistas foram destruídas.');
+      if (bDown && cDown) return { win: 'draw', text: tt("Os dois objetivos foram cumpridos ao mesmo tempo. Joguem de novo.") };
+      if (bDown) return result(g, 'calamity', '1', tt("Balagos chegou a 0 de Vida e fugiu com os lacaios."));
+      if (cDown) return result(g, 'balagos', '2', tt("Calamity e todas as balistas foram destruídas."));
       return null;
     },
   },
@@ -981,21 +982,21 @@ function pushWagon(g: Game, w: Unit, dist: number, dir: 1 | -1) {
 def({
   slug: 'batalha-ladeira-acima',
   teams: [
-    { id: 'transportadores', name: 'Transportadores', sides: ['transportadores'], pitch: 'Empurre a carroça blindada ladeira acima até passar da borda sul.' },
-    { id: 'salteadores', name: 'Salteadores', sides: ['salteadores'], pitch: 'Pare a carroça: destrua, imobilize ou jogue ela de volta pela borda norte.' },
+    { id: 'transportadores', name: 'Transportadores', sides: ['transportadores'], pitch: tt("Empurre a carroça blindada ladeira acima até passar da borda sul.") },
+    { id: 'salteadores', name: 'Salteadores', sides: ['salteadores'], pitch: tt("Pare a carroça: destrua, imobilize ou jogue ela de volta pela borda norte.") },
   ],
   sides: [
     { id: 'transportadores', name: 'Transportadores', points: 120, fixed: [503], pool: (c) => !isWarbandData(c), zone: [0, 0, 90, 10], zoneFor: (c) => (isWarbandData(c) ? [0, 10, 90, 20] : null) },
     { id: 'salteadores', name: 'Salteadores', points: 80, pool: (c) => !isWarbandData(c), zone: [0, 78, 90, 12] },
   ],
   notes: [
-    'A carroça é desenhada como um quadrado de 7 cm.',
-    'Empurrar a carroça aparece como ataque para criaturas no solo com ataque corpo a corpo, encostadas nela e com ela no arco frontal.',
-    'A cobertura da carroça vale quando a linha entre o centro do atacante e o do alvo passa por ela.',
+    tt("A carroça é desenhada como um quadrado de 7 cm."),
+    tt("Empurrar a carroça aparece como ataque para criaturas no solo com ataque corpo a corpo, encostadas nela e com ela no arco frontal."),
+    tt("A cobertura da carroça vale quando a linha entre o centro do atacante e o do alvo passa por ela."),
   ],
   setup(g) {
     const side = g.sc!.me === 'transportadores' ? 'me' : 'ai';
-    const w = objUnit(`${side}w0`, side, 'Carroça blindada', { obj: 'wagon', fv: 2, armor: 2, health: 6, noCrit: true, sizeMm: 70 });
+    const w = objUnit(`${side}w0`, side, tt("Carroça blindada"), { obj: 'wagon', fv: 2, armor: 2, health: 6, noCrit: true, sizeMm: 70 });
     w.sc = { side: 'transportadores' };
     g.units.push(w);
     g.poses[w.id] = { x: BOARD / 2, y: 230 + 35, a: 180 };
@@ -1008,18 +1009,18 @@ def({
       const a = g.poses[att.id], b = g.poses[d.id], c = g.poses[w.id];
       if (!a || !b || !c || segPt(a, b, c) > 35) return {};
       const n = flying(att) ? 1 : 2;
-      return { def: n, notes: [`A carroça cobre ${d.name}: +${n} dado(s) de defesa.`] };
+      return { def: n, notes: [tt("A carroça cobre {0}: +{1} dado(s) de defesa.", d.name, n)] };
     },
     actions(g, u) {
       const w = wagonOf(g);
       if (!isWarband(u) || !w || !w.alive || w.dmg + w.crit <= 0 || w.dmg + w.crit >= 6) return [];
       if (baseDistance(g.poses[u.id], sizeOf(u), g.poses[w.id], sizeOf(w)) > RANGE_BAND) return [];
-      return [{ id: 'consertar', label: 'Consertar a carroça', desc: 'Tira 1 ficha de dano estrutural da carroça.' }];
+      return [{ id: 'consertar', label: tt("Consertar a carroça"), desc: tt("Tira 1 ficha de dano estrutural da carroça.") }];
     },
     doAction(g) {
       const w = wagonOf(g)!;
       if (w.dmg > 0) w.dmg -= 1; else w.crit = Math.max(0, w.crit - 1);
-      return `consertou a carroça (${left(w)} de 6)`;
+      return tt("consertou a carroça ({0} de 6)", left(w));
     },
     aiAction(g, u) { return this.actions!(g, u).length ? this.doAction!(g, u, 'consertar', Math.random) : null; },
     extraAttacks(g, u) {
@@ -1030,8 +1031,8 @@ def({
       if (!p || !q || baseDistance(p, sizeOf(u), q, sizeOf(w)) > RANGE_BAND || !inArc(p, q, sizeOf(w), 'F')) return [];
       const n = effAttack(u);
       const opt = (dir: 1 | -1): AttackOption => ({
-        key: `push${dir}`, label: dir === 1 ? 'Empurrar a carroça para a frente (sul)' : 'Empurrar a carroça para trás (norte)',
-        sub: `${n} dados · cada acerto ou crítico anda 1 no gabarito de reta`, dice: n, fixed: 0, penetrates: false, element: null, area: null,
+        key: `push${dir}`, label: dir === 1 ? tt("Empurrar a carroça para a frente (sul)") : tt("Empurrar a carroça para trás (norte)"),
+        sub: tt("{0} dados · cada acerto ou crítico anda 1 no gabarito de reta", n), dice: n, fixed: 0, penetrates: false, element: null, area: null,
         effectOnly: false, targets: [w], ranges: { [w.id]: 1 }, kind: 'Melee', primary: false, sc: `push:${dir}`,
       });
       return [opt(1), opt(-1)];
@@ -1051,10 +1052,10 @@ def({
       const n = r.final.filter((f) => f === 'hit' || f === 'crit').length;
       const moved = n ? pushWagon(g, w, n * 40, dir) : 0;
       const where = g.sc!.flags.wagonOut ? ` e saiu pela borda ${g.sc!.flags.wagonOut === 'S' ? 'sul' : 'norte'}` : '';
-      const text = n ? `A carroça andou ${(moved / 10).toFixed(0)} cm ${dir === 1 ? 'para o sul' : 'para o norte'}${moved < n * 40 && !where ? ', até encostar numa base' : ''}${where}.` : 'Nenhum acerto: a carroça não se mexeu.';
-      g.log.push(`${u.name} empurrou a carroça: ${text}`);
+      const text = n ? tt("A carroça andou {0} cm {1}{2}{3}.", (moved / 10).toFixed(0), dir === 1 ? tt("para o sul") : tt("para o norte"), moved < n * 40 && !where ? tt(", até encostar numa base") : '', where) : tt("Nenhum acerto: a carroça não se mexeu.");
+      g.log.push(tt("{0} empurrou a carroça: {1}", u.name, text));
       scCheck(g);
-      return { attacker: u.name, side: u.side, weapon: o.label, drawn: [], text, hits: [{ target: w.name, first: r.notes.length ? r.first : [], atk: r.final, def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [...r.notes, `${n} acerto(s): gabarito de reta ${n}.`], effect: text }] };
+      return { attacker: u.name, side: u.side, weapon: o.label, drawn: [], text, hits: [{ target: w.name, first: r.notes.length ? r.first : [], atk: r.final, def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [...r.notes, tt("{0} acerto(s): gabarito de reta {1}.", n, n)], effect: text }] };
     },
     check(g) {
       const w = wagonOf(g)!;
@@ -1062,13 +1063,13 @@ def({
       const wb = trans.find(isWarband);
       const broken = left(w) <= 0, stuck = left(w) <= 3;
       const saltGone = salt.every((u) => dead(u));
-      if (broken && saltGone) return { win: 'draw', text: 'A carroça desmontou no mesmo turno em que os Salteadores caíram. Joguem de novo.' };
-      if (g.sc!.flags.wagonOut === 'S') return result(g, 'transportadores', '2', 'A carroça passou da borda dos Salteadores. Os Transportadores vencem.');
-      if (g.sc!.flags.wagonOut === 'N') return result(g, 'salteadores', '1', 'A carroça rolou de volta pela borda norte. Os Salteadores vencem.');
-      if (broken) return result(g, 'salteadores', '1', 'A carroça desmontou. Os Salteadores vencem.');
-      if (trans.every((u) => dead(u))) return result(g, 'salteadores', '1', 'Os Transportadores foram eliminados.');
-      if (dead(wb) && stuck) return result(g, 'salteadores', '1', 'O Zhentarim Warband caiu e a carroça está imóvel.');
-      if (saltGone) return result(g, 'transportadores', '2', 'Os Salteadores foram eliminados.');
+      if (broken && saltGone) return { win: 'draw', text: tt("A carroça desmontou no mesmo turno em que os Salteadores caíram. Joguem de novo.") };
+      if (g.sc!.flags.wagonOut === 'S') return result(g, 'transportadores', '2', tt("A carroça passou da borda dos Salteadores. Os Transportadores vencem."));
+      if (g.sc!.flags.wagonOut === 'N') return result(g, 'salteadores', '1', tt("A carroça rolou de volta pela borda norte. Os Salteadores vencem."));
+      if (broken) return result(g, 'salteadores', '1', tt("A carroça desmontou. Os Salteadores vencem."));
+      if (trans.every((u) => dead(u))) return result(g, 'salteadores', '1', tt("Os Transportadores foram eliminados."));
+      if (dead(wb) && stuck) return result(g, 'salteadores', '1', tt("O Zhentarim Warband caiu e a carroça está imóvel."));
+      if (saltGone) return result(g, 'transportadores', '2', tt("Os Salteadores foram eliminados."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -1095,18 +1096,18 @@ const isHarperData = (c: CreatureData) => c.uid >= 601 && c.uid <= 606;
 def({
   slug: 'atras-das-linhas-inimigas',
   teams: [
-    { id: 'elfos', name: 'Elfos', sides: ['elfos'], pitch: 'Leve a tropa da Legião Harpista do sul até sair pela borda norte, atravessando o acampamento inimigo.' },
-    { id: 'inimigo', name: 'Inimigo', sides: ['inimigo'], pitch: 'Ache e destrua a tropa escondida antes que ela escape pelo norte.' },
+    { id: 'elfos', name: 'Elfos', sides: ['elfos'], pitch: tt("Leve a tropa da Legião Harpista do sul até sair pela borda norte, atravessando o acampamento inimigo.") },
+    { id: 'inimigo', name: 'Inimigo', sides: ['inimigo'], pitch: tt("Ache e destrua a tropa escondida antes que ela escape pelo norte.") },
   ],
   sides: [
     { id: 'elfos', name: 'Elfos', points: 120, fixed: [602], pool: (c) => !isHarperData(c) && c.alignment !== 'Evil', zone: [0, 0, 90, 15], zoneFor: (c) => (isHarperData(c) ? [0, 75, 90, 15] : null) },
     { id: 'inimigo', name: 'Inimigo', points: 120, pool: (c) => !isHarperData(c), zone: [0, 37.5, 90, 15] },
   ],
-  notes: ['A tropa conta como cruzando a linha do meio quando o centro da base passa da metade da mesa.'],
+  notes: [tt("A tropa conta como cruzando a linha do meio quando o centro da base passa da metade da mesa.")],
   setup(g) {
     for (const u of g.units) if (isHarper(u)) u.sc = { ...u.sc, troop: true };
-    g.sc!.rects = [{ x: 0, y: BOARD / 2 - 1, w: BOARD, h: 2, label: 'Linha do meio', tone: 'line' }];
-    g.sc!.edges = [{ edge: 'N', label: 'Saída da tropa', tone: 'exit' }];
+    g.sc!.rects = [{ x: 0, y: BOARD / 2 - 1, w: BOARD, h: 2, label: tt("Linha do meio"), tone: 'line' }];
+    g.sc!.edges = [{ edge: 'N', label: tt("Saída da tropa"), tone: 'exit' }];
     settle(g);
   },
   hooks: {
@@ -1121,19 +1122,19 @@ def({
       return 'defeat';
     },
     afterMove(g, u) {
-      if (u.sc?.troop && !g.sc!.flags.revealed && g.poses[u.id].y < BOARD / 2) { g.sc!.flags.revealed = true; return ['cruzou a linha do meio: o Inimigo vê a tropa'] ; }
+      if (u.sc?.troop && !g.sc!.flags.revealed && g.poses[u.id].y < BOARD / 2) { g.sc!.flags.revealed = true; return [tt("cruzou a linha do meio: o Inimigo vê a tropa")] ; }
       return [];
     },
     mods(g, att) {
-      if (att.sc?.troop && !g.sc!.flags.revealed) { g.sc!.flags.revealed = true; return { notes: ['A tropa atacou e se revelou: o Inimigo agora pode atacá-la.'] }; }
+      if (att.sc?.troop && !g.sc!.flags.revealed) { g.sc!.flags.revealed = true; return { notes: [tt("A tropa atacou e se revelou: o Inimigo agora pode atacá-la.")] }; }
       return {};
     },
     check(g) {
-      if (g.sc!.flags.out) return result(g, 'elfos', '1', 'A tropa da Legião Harpista saiu pela borda norte com a mensagem.');
+      if (g.sc!.flags.out) return result(g, 'elfos', '1', tt("A tropa da Legião Harpista saiu pela borda norte com a mensagem."));
       const troop = g.units.filter((u) => u.sc?.troop);
       if (troop.length && troop.every((u) => dead(u))) {
-        return unitsOfSide(g, 'inimigo').some((u) => u.alive) ? result(g, 'inimigo', '2', 'A tropa da Legião Harpista caiu. O Inimigo vence.')
-          : { win: 'draw', text: 'Ninguém cumpriu o objetivo. Joguem de novo.' };
+        return unitsOfSide(g, 'inimigo').some((u) => u.alive) ? result(g, 'inimigo', '2', tt("A tropa da Legião Harpista caiu. O Inimigo vence."))
+          : { win: 'draw', text: tt("Ninguém cumpriu o objetivo. Joguem de novo.") };
       }
       return null;
     },
@@ -1155,7 +1156,7 @@ def({
 function elimination(g: Game, final: boolean, outs: Record<string, [string, string]>): ScResult | null {
   const me = creaturesOf(g, 'me').some((u) => u.alive || u.escaped), ai = creaturesOf(g, 'ai').some((u) => u.alive || u.escaped);
   if (!final && me && ai) return null;
-  if (!me && !ai) return { win: 'draw', text: 'Os dois lados foram eliminados no mesmo turno. Joguem de novo.' };
+  if (!me && !ai) return { win: 'draw', text: tt("Os dois lados foram eliminados no mesmo turno. Joguem de novo.") };
   const team = me ? g.sc!.me : g.sc!.ai;
   const [id, text] = outs[team];
   return result(g, team, id, text);
@@ -1189,16 +1190,16 @@ const toChasm = (p: Pose, s: number) => baseDistance(p, s, { x: 450, y: 450, a: 
 def({
   slug: 'o-abismo-uivante',
   teams: [
-    { id: 'parlamentares', name: 'Força parlamentar', sides: ['parlamentares'], pitch: 'A tropa Aarakocra guarda a Chave na beira do abismo. Elimine o Culto sem perder a tropa.' },
-    { id: 'culto', name: 'Força do Culto', sides: ['culto'], pitch: 'Derrube a tropa Aarakocra. O vento do abismo atrapalha quem voa, menos os aarakocras.' },
+    { id: 'parlamentares', name: tt("Força parlamentar"), sides: ['parlamentares'], pitch: tt("A tropa Aarakocra guarda a Chave na beira do abismo. Elimine o Culto sem perder a tropa.") },
+    { id: 'culto', name: tt("Força do Culto"), sides: ['culto'], pitch: tt("Derrube a tropa Aarakocra. O vento do abismo atrapalha quem voa, menos os aarakocras.") },
   ],
   sides: [
-    { id: 'parlamentares', name: 'Força parlamentar', points: 120, fixed: [1009], pool: (c) => !isSquadronData(c) && c.alignment !== 'Evil', zone: [0, 0, 90, 10] },
-    { id: 'culto', name: 'Força do Culto', points: 120, pool: (c) => !(c.uid >= 1001 && c.uid <= 1012) && c.alignment !== 'Good', zone: [0, 80, 90, 10] },
+    { id: 'parlamentares', name: tt("Força parlamentar"), points: 120, fixed: [1009], pool: (c) => !isSquadronData(c) && c.alignment !== 'Evil', zone: [0, 0, 90, 10] },
+    { id: 'culto', name: tt("Força do Culto"), points: 120, pool: (c) => !(c.uid >= 1001 && c.uid <= 1012) && c.alignment !== 'Good', zone: [0, 80, 90, 10] },
   ],
   notes: [
-    'O abismo tem 18 cm no centro. Cair nele vale quando o flanco esquerdo ou direito inteiro da base termina dentro dele.',
-    'A distância da tropa ao abismo é medida da base inteira, não só do soldado da ponta, e passa a valer a partir da Fase Final da rodada 2, para dar tempo de a tropa sair da área inicial.',
+    tt("O abismo tem 18 cm no centro. Cair nele vale quando o flanco esquerdo ou direito inteiro da base termina dentro dele."),
+    tt("A distância da tropa ao abismo é medida da base inteira, não só do soldado da ponta, e passa a valer a partir da Fase Final da rodada 2, para dar tempo de a tropa sair da área inicial."),
   ],
   setup(g) {
     g.sc!.rects = [{ ...CHASM, label: 'Abismo', tone: 'chasm' }];
@@ -1207,10 +1208,10 @@ def({
     afterMove(g, u) {
       const out: string[] = [];
       const p = g.poses[u.id], s = sizeOf(u), inside = flankIn(p, s, CHASM);
-      if (!flying(u) && inside) { u.dmg = u.health + 9; u.alive = false; out.push('caiu no abismo e foi derrotada'); return out; }
+      if (!flying(u) && inside) { u.dmg = u.health + 9; u.alive = false; out.push(tt("caiu no abismo e foi derrotada")); return out; }
       if (flying(u) && !isAarakocra(u)) {
-        u.noActionRound = true; out.push('o vento do abismo impede a ação de quem está no ar');
-        if (inside) { u.tokens.exhausted = true; out.push('voou por cima do abismo e recebe Exaustão'); }
+        u.noActionRound = true; out.push(tt("o vento do abismo impede a ação de quem está no ar"));
+        if (inside) { u.tokens.exhausted = true; out.push(tt("voou por cima do abismo e recebe Exaustão")); }
       }
       return out;
     },
@@ -1218,16 +1219,16 @@ def({
       const out: string[] = [];
       if (g.round < 2) return out;
       for (const u of g.units.filter((x) => x.alive && isAarakocra(x) && sideOf(x) === 'parlamentares')) {
-        if (bandOf(toChasm(g.poses[u.id], sizeOf(u))) > 3) { u.alive = false; out.push(`${u.name} se afastou demais do abismo e perdeu o controle dele: está derrotada.`); }
+        if (bandOf(toChasm(g.poses[u.id], sizeOf(u))) > 3) { u.alive = false; out.push(tt("{0} se afastou demais do abismo e perdeu o controle dele: está derrotada.", u.name)); }
       }
       return out;
     },
     check(g) {
       const tropa = unitsOfSide(g, 'parlamentares').filter(isAarakocra);
       const tDown = tropa.every((u) => dead(u)), cDown = unitsOfSide(g, 'culto').every((u) => dead(u));
-      if (tDown && cDown) return { win: 'draw', text: 'Os dois objetivos foram cumpridos ao mesmo tempo. Joguem de novo.' };
-      if (tDown) return result(g, 'culto', '2', 'A tropa Aarakocra caiu. O Culto toma a Chave.');
-      if (cDown) return result(g, 'parlamentares', '1', 'A Força do Culto foi eliminada.');
+      if (tDown && cDown) return { win: 'draw', text: tt("Os dois objetivos foram cumpridos ao mesmo tempo. Joguem de novo.") };
+      if (tDown) return result(g, 'culto', '2', tt("A tropa Aarakocra caiu. O Culto toma a Chave."));
+      if (cDown) return result(g, 'parlamentares', '1', tt("A Força do Culto foi eliminada."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -1250,21 +1251,21 @@ const lit = (g: Game, u: Unit) => !!g.poses[u.id] && toPt(g.poses[u.id], sizeOf(
 def({
   slug: 'uma-noite-de-sombras',
   teams: [
-    { id: 'umberlis', name: 'Umberlis', sides: ['umberlis'], pitch: 'Ataque o acampamento no escuro e deixe só um sobrevivente, ferido, para interrogar.' },
-    { id: 'campistas', name: 'Campistas', sides: ['campistas'], pitch: 'Sobreviva ao ataque surpresa e derrube o dragão de sombras perto da fogueira.' },
+    { id: 'umberlis', name: 'Umberlis', sides: ['umberlis'], pitch: tt("Ataque o acampamento no escuro e deixe só um sobrevivente, ferido, para interrogar.") },
+    { id: 'campistas', name: 'Campistas', sides: ['campistas'], pitch: tt("Sobreviva ao ataque surpresa e derrube o dragão de sombras perto da fogueira.") },
   ],
   sides: [
     { id: 'umberlis', name: 'Umberlis', points: 60, fixed: [1101], zone: [0, 0, 90, 15] },
     { id: 'campistas', name: 'Campistas', points: 80, pool: (c) => !c.flyer, zone: [32, 47, 26, 26] },
   ],
   notes: [
-    'Fica no escuro a criatura que está a mais de alcance 4 da fogueira (alcance 2 do clarão, que já ocupa o alcance 2 em volta dela).',
-    'Feitiços de Escuridão ainda não mudam a luz da fogueira.',
-    'Na rodada 1 os Campistas não planejam, não se movem, não fazem ação e não atacam.',
+    tt("Fica no escuro a criatura que está a mais de alcance 4 da fogueira (alcance 2 do clarão, que já ocupa o alcance 2 em volta dela)."),
+    tt("Feitiços de Escuridão ainda não mudam a luz da fogueira."),
+    tt("Na rodada 1 os Campistas não planejam, não se movem, não fazem ação e não atacam."),
   ],
   setup(g) {
     g.sc!.tokens = [{ id: 1, x: FIRE.x, y: FIRE.y, r: 12, kind: 'fogueira', up: true, label: 'Fogueira' }];
-    g.sc!.rects = [{ x: FIRE.x - 300, y: FIRE.y - 300, w: 600, h: 600, label: 'Luz da fogueira', tone: 'light' }];
+    g.sc!.rects = [{ x: FIRE.x - 300, y: FIRE.y - 300, w: 600, h: 600, label: tt("Luz da fogueira"), tone: 'light' }];
     for (const u of unitsOfSide(g, 'campistas')) u.frozenRound = 1;
     settle(g);
   },
@@ -1274,10 +1275,10 @@ def({
     },
     check(g) {
       const U = firstOf(g, 'umberlis'), camp = unitsOfSide(g, 'campistas');
-      if (dead(U)) return result(g, 'campistas', '1', 'Os Campistas eliminaram Umberlis.');
+      if (dead(U)) return result(g, 'campistas', '1', tt("Os Campistas eliminaram Umberlis."));
       const live = camp.filter((u) => u.alive);
-      if (!live.length) return result(g, 'umberlis', '3', 'Umberlis eliminou todos os Campistas e ficou sem ninguém para interrogar. Vitória parcial.');
-      if (live.length === 1 && camp.length > 1 && left(live[0]) <= 2) return result(g, 'umberlis', '2', `Sobrou só ${live[0].name}, com ${left(live[0])} de Vida. Umberlis tem um prisioneiro para interrogar.`);
+      if (!live.length) return result(g, 'umberlis', '3', tt("Umberlis eliminou todos os Campistas e ficou sem ninguém para interrogar. Vitória parcial."));
+      if (live.length === 1 && camp.length > 1 && left(live[0]) <= 2) return result(g, 'umberlis', '2', tt("Sobrou só {0}, com {1} de Vida. Umberlis tem um prisioneiro para interrogar.", live[0].name, left(live[0])));
       return null;
     },
     plan(g, u): PlanHints {
@@ -1297,21 +1298,21 @@ const tentOf = (g: Game, side: string) => g.units.find((u) => u.obj === 'tent' &
 def({
   slug: 'os-olhos-sempre-atentos',
   teams: [
-    { id: 'sarpiel', name: 'Força de Sarpiel', sides: ['sarpiel'], pitch: 'O anjo guardião e os aliados Bons e Neutros contra o Culto, aos pés da estátua.' },
-    { id: 'culto', name: 'Força do Culto', sides: ['culto'], pitch: 'Criaturas Malignas e Neutras contra o anjo que atrapalhou a obra.' },
+    { id: 'sarpiel', name: tt("Força de Sarpiel"), sides: ['sarpiel'], pitch: tt("O anjo guardião e os aliados Bons e Neutros contra o Culto, aos pés da estátua.") },
+    { id: 'culto', name: tt("Força do Culto"), sides: ['culto'], pitch: tt("Criaturas Malignas e Neutras contra o anjo que atrapalhou a obra.") },
   ],
   sides: [
-    { id: 'sarpiel', name: 'Força de Sarpiel', points: 150, fixed: [1201], pool: (c) => c.uid !== 1201 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
-    { id: 'culto', name: 'Força do Culto', points: 150, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
+    { id: 'sarpiel', name: tt("Força de Sarpiel"), points: 150, fixed: [1201], pool: (c) => c.uid !== 1201 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
+    { id: 'culto', name: tt("Força do Culto"), points: 150, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
   ],
   notes: [
-    'As barracas são peças de 5 cm. Para o lado adversário elas param o movimento no solo como uma base; o próprio lado passa por elas.',
-    'Atacar através da barraca adversária dá +1 dado de defesa ao alvo.',
+    tt("As barracas são peças de 5 cm. Para o lado adversário elas param o movimento no solo como uma base; o próprio lado passa por elas."),
+    tt("Atacar através da barraca adversária dá +1 dado de defesa ao alvo."),
   ],
   setup(g) {
     for (const [side, y] of [['sarpiel', 275], ['culto', 625]] as const) {
       const team = g.sc!.me === side ? 'me' : 'ai';
-      const t = objUnit(`${team}t0`, team, side === 'sarpiel' ? 'Barraca de Sarpiel' : 'Barraca do Culto', { obj: 'tent', health: 3, noCrit: true, sizeMm: 50 });
+      const t = objUnit(`${team}t0`, team, side === 'sarpiel' ? tt("Barraca de Sarpiel") : tt("Barraca do Culto"), { obj: 'tent', health: 3, noCrit: true, sizeMm: 50 });
       t.sc = { side };
       g.units.push(t);
       g.poses[t.id] = { x: 450, y, a: side === 'sarpiel' ? 180 : 0 };
@@ -1321,19 +1322,19 @@ def({
   hooks: {
     mods(g, att, d, o) {
       const out: { atk?: number; def?: number; notes: string[] } = { notes: [] };
-      if (!d.obj && d.level === highest(g, d.side)) { out.atk = 1; out.notes.push(`Bravura: ${d.name} é a criatura de Nível mais alto do lado dela, +1 dado de ataque.`); }
+      if (!d.obj && d.level === highest(g, d.side)) { out.atk = 1; out.notes.push(tt("Bravura: {0} é a criatura de Nível mais alto do lado dela, +1 dado de ataque.", d.name)); }
       const tent = g.units.find((u) => u.obj === 'tent' && u.alive && u.side !== att.side);
-      if (tent && !o.area && d.id !== tent.id && segPt(g.poses[att.id], g.poses[d.id], g.poses[tent.id]) <= 25) { out.def = 1; out.notes.push('O ataque passa pela barraca adversária: +1 dado de defesa.'); }
+      if (tent && !o.area && d.id !== tent.id && segPt(g.poses[att.id], g.poses[d.id], g.poses[tent.id]) <= 25) { out.def = 1; out.notes.push(tt("O ataque passa pela barraca adversária: +1 dado de defesa.")); }
       return out;
     },
     actions(g, u) {
       const t = tentOf(g, sideOf(u));
       if (!t || !t.alive || u.obj || u.dmg <= 0 || baseDistance(g.poses[u.id], sizeOf(u), g.poses[t.id], sizeOf(t)) > RANGE_BAND) return [];
-      return [{ id: 'descansar', label: 'Descansar na barraca', desc: 'Remove 1 Carta de Dano virada para baixo. A criatura não ataca nesta rodada.' }];
+      return [{ id: 'descansar', label: tt("Descansar na barraca"), desc: tt("Remove 1 Carta de Dano virada para baixo. A criatura não ataca nesta rodada.") }];
     },
-    doAction(g, u) { u.dmg -= 1; u.sc = { ...u.sc, atkRound: g.round }; return 'descansou na barraca e tirou 1 carta de dano virada para baixo'; },
+    doAction(g, u) { u.dmg -= 1; u.sc = { ...u.sc, atkRound: g.round }; return tt("descansou na barraca e tirou 1 carta de dano virada para baixo"); },
     aiAction(g, u) { return this.actions!(g, u).length && left(u) <= 2 ? this.doAction!(g, u, 'descansar', Math.random) : null; },
-    check: (g, final) => elimination(g, final, { sarpiel: ['1', 'A Força de Sarpiel eliminou o Culto.'], culto: ['2', 'A Força do Culto eliminou os defensores do anjo.'] }),
+    check: (g, final) => elimination(g, final, { sarpiel: ['1', tt("A Força de Sarpiel eliminou o Culto.")], culto: ['2', tt("A Força do Culto eliminou os defensores do anjo.")] }),
   },
 });
 
@@ -1346,17 +1347,17 @@ const isBlackthorn = (u: Unit) => u.uid === 1901;
 def({
   slug: 'um-erro-fatal',
   teams: [
-    { id: 'busca', name: 'Grupo de busca', sides: ['busca'], pitch: 'Ache o corpo na caverna escura e saia com ele pela borda sul, ou derrube a serpe.' },
-    { id: 'blackthorn', name: 'Blackthorn', sides: ['blackthorn'], pitch: 'A serpe conhece a caverna e atravessa as colunas. Elimine o Grupo de busca.' },
+    { id: 'busca', name: tt("Grupo de busca"), sides: ['busca'], pitch: tt("Ache o corpo na caverna escura e saia com ele pela borda sul, ou derrube a serpe.") },
+    { id: 'blackthorn', name: 'Blackthorn', sides: ['blackthorn'], pitch: tt("A serpe conhece a caverna e atravessa as colunas. Elimine o Grupo de busca.") },
   ],
   sides: [
     { id: 'blackthorn', name: 'Blackthorn', points: 50, fixed: [1901], zone: [0, 0, 90, 10] },
-    { id: 'busca', name: 'Grupo de busca', points: 60, pool: (c) => c.uid !== 1901, zone: [0, 78, 90, 12] },
+    { id: 'busca', name: tt("Grupo de busca"), points: 60, pool: (c) => c.uid !== 1901, zone: [0, 78, 90, 12] },
   ],
   notes: [
-    'As 10 colunas e o corpo ficam onde o mapa do livreto sugere; Blackthorn não escolhe outra distribuição.',
-    'Na caverna escura, criaturas com Sombra convertem 1 olho em esquiva ao se defender.',
-    'Blackthorn ignora as colunas no movimento, mas não gira a base ao terminar sobre uma delas.',
+    tt("As 10 colunas e o corpo ficam onde o mapa do livreto sugere; Blackthorn não escolhe outra distribuição."),
+    tt("Na caverna escura, criaturas com Sombra convertem 1 olho em esquiva ao se defender."),
+    tt("Blackthorn ignora as colunas no movimento, mas não gira a base ao terminar sobre uma delas."),
   ],
   setup(g) {
     const cols: [number, number][] = [[30, 6], [68, 12], [8, 25], [36, 29], [77, 31], [20, 42], [60, 41], [11, 70], [45, 71], [81, 71]];
@@ -1364,7 +1365,7 @@ def({
       ...cols.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 20, kind: 'coluna', up: true, level: 'both' as const, label: 'Coluna' })),
       { id: 50, x: 200, y: 180, r: 14, kind: 'corpo', up: true, label: 'Corpo' },
     ];
-    g.sc!.edges = [{ edge: 'N', label: 'Parede da caverna', tone: 'wall' }, { edge: 'E', label: 'Parede da caverna', tone: 'wall' }, { edge: 'W', label: 'Parede da caverna', tone: 'wall' }, { edge: 'S', label: 'Saída', tone: 'exit' }];
+    g.sc!.edges = [{ edge: 'N', label: tt("Parede da caverna"), tone: 'wall' }, { edge: 'E', label: tt("Parede da caverna"), tone: 'wall' }, { edge: 'W', label: tt("Parede da caverna"), tone: 'wall' }, { edge: 'S', label: tt("Saída"), tone: 'exit' }];
     for (const u of g.units) if (u.uid === 801 || u.uid === 802) u.sc = { ...u.sc, incorporeal: true };
     settle(g);
   },
@@ -1375,7 +1376,7 @@ def({
       return 'defeat';
     },
     afterMove(g, u, path, rng) {
-      return isBlackthorn(u) ? [] : crossedTokens(g, u, path, (t) => t.kind !== 'coluna').map((t) => hitObstacle(g, u, t, false, rng, 'uma coluna'));
+      return isBlackthorn(u) ? [] : crossedTokens(g, u, path, (t) => t.kind !== 'coluna').map((t) => hitObstacle(g, u, t, false, rng, tt("uma coluna")));
     },
     mods(g, att, d, o) {
       return { ...throughMods(g, att, d, o, 'coluna(s)', (t) => t.kind !== 'coluna'), ...(isShadow(d) ? { eyeToDodge: 1 } : {}) };
@@ -1383,7 +1384,7 @@ def({
     actions(g, u) {
       const b = live(g).find((t) => t.kind === 'corpo');
       if (sideOf(u) !== 'busca' || !b || toTok(g, u, b) > RANGE_BAND) return [];
-      return [{ id: 'corpo', label: 'Pegar o corpo', desc: 'Põe a ficha de corpo na carta da criatura. Saindo pela borda sul com ela, o Grupo de busca vence.' }];
+      return [{ id: 'corpo', label: 'Pegar o corpo', desc: tt("Põe a ficha de corpo na carta da criatura. Saindo pela borda sul com ela, o Grupo de busca vence.") }];
     },
     doAction(g, u) { live(g).find((t) => t.kind === 'corpo')!.gone = true; u.carry = [1]; return 'pegou o corpo'; },
     aiAction(g, u) { return this.actions!(g, u).length ? this.doAction!(g, u, 'corpo', Math.random) : null; },
@@ -1393,12 +1394,12 @@ def({
       c.carry = [];
       const t = g.sc!.tokens.find((x) => x.kind === 'corpo')!;
       Object.assign(t, { gone: false, x: g.poses[c.id].x, y: g.poses[c.id].y });
-      return [`${c.name} caiu e o corpo ficou no chão onde ela estava.`];
+      return [tt("{0} caiu e o corpo ficou no chão onde ela estava.", c.name)];
     },
     check(g) {
-      if (g.sc!.flags.out) return result(g, 'busca', '1', 'O Grupo de busca saiu da caverna com o corpo.');
-      if (dead(firstOf(g, 'blackthorn'))) return result(g, 'busca', '1', 'O Grupo de busca derrotou Blackthorn.');
-      if (unitsOfSide(g, 'busca').every((u) => dead(u))) return result(g, 'blackthorn', '2', 'Blackthorn eliminou o Grupo de busca.');
+      if (g.sc!.flags.out) return result(g, 'busca', '1', tt("O Grupo de busca saiu da caverna com o corpo."));
+      if (dead(firstOf(g, 'blackthorn'))) return result(g, 'busca', '1', tt("O Grupo de busca derrotou Blackthorn."));
+      if (unitsOfSide(g, 'busca').every((u) => dead(u))) return result(g, 'blackthorn', '2', tt("Blackthorn eliminou o Grupo de busca."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -1422,17 +1423,17 @@ const cageOf = (g: Game) => g.units.find((u) => u.obj === 'cage');
 def({
   slug: 'reconquista',
   teams: [
-    { id: 'resgate', name: 'Resgate', sides: ['resgate'], pitch: 'Abra a jaula no corpo a corpo, solte os três elfos e elimine a comitiva da rainha harpia.' },
-    { id: 'sycorax', name: 'Sycorax e a comitiva', sides: ['sycorax'], pitch: 'Elimine o Resgate com os três prisioneiros ainda vivos na jaula.' },
+    { id: 'resgate', name: 'Resgate', sides: ['resgate'], pitch: tt("Abra a jaula no corpo a corpo, solte os três elfos e elimine a comitiva da rainha harpia.") },
+    { id: 'sycorax', name: 'Sycorax e a comitiva', sides: ['sycorax'], pitch: tt("Elimine o Resgate com os três prisioneiros ainda vivos na jaula.") },
   ],
   sides: [
     { id: 'sycorax', name: 'Sycorax e a comitiva', points: 120, fixed: [2001], pool: (c) => c.uid !== 2001 && c.alignment !== 'Good' && c.cost <= 36, zone: [0, 78, 90, 12] },
     { id: 'resgate', name: 'Resgate', points: 120, pool: (c) => c.alignment !== 'Evil', zone: [0, 0, 90, 10] },
   ],
   notes: [
-    'A jaula é uma peça de 6 cm com os 3 elfos; o contador mostra quantos estão vivos lá dentro.',
-    'Se a jaula cair por um ataque à distância ou de área, os elfos que estavam nela morrem. Um ataque de área que acerte a jaula mata 1 elfo.',
-    'Os reforços élficos para uma tropa de elfos ainda não entram, e o Resgate usa sempre 120 pontos.',
+    tt("A jaula é uma peça de 6 cm com os 3 elfos; o contador mostra quantos estão vivos lá dentro."),
+    tt("Se a jaula cair por um ataque à distância ou de área, os elfos que estavam nela morrem. Um ataque de área que acerte a jaula mata 1 elfo."),
+    tt("Os reforços élficos para uma tropa de elfos ainda não entram, e o Resgate usa sempre 120 pontos."),
   ],
   setup(g) {
     const team = g.sc!.me === 'sycorax' ? 'me' : 'ai';
@@ -1451,18 +1452,18 @@ def({
       if (segPt(g.poses[att.id], g.poses[d.id], g.poses[c.id]) > 30) return {};
       if (aiAttackRoll(1, {}, Math.random).final.some((f) => f === 'hit' || f === 'crit')) {
         g.sc!.count.elves -= 1; g.sc!.flags.elfLost = true;
-        return { def: 1, notes: ['O tiro passa pela jaula e atinge um dos elfos presos, que morre.', 'O alvo ainda rola +1 dado de defesa pelo obstáculo.'] };
+        return { def: 1, notes: [tt("O tiro passa pela jaula e atinge um dos elfos presos, que morre."), tt("O alvo ainda rola +1 dado de defesa pelo obstáculo.")] };
       }
-      return { def: 1, notes: ['O tiro passa pela jaula sem acertar os elfos: +1 dado de defesa.'] };
+      return { def: 1, notes: [tt("O tiro passa pela jaula sem acertar os elfos: +1 dado de defesa.")] };
     },
     afterHit(g, att, d, _n, _c, o) {
       if (d.obj !== 'cage') return [];
       const out: string[] = [];
-      if (o.area && g.sc!.count.elves) { g.sc!.count.elves -= 1; g.sc!.flags.elfLost = true; out.push('O ataque de área atinge os elfos sem proteção: um deles morre.'); }
+      if (o.area && g.sc!.count.elves) { g.sc!.count.elves -= 1; g.sc!.flags.elfLost = true; out.push(tt("O ataque de área atinge os elfos sem proteção: um deles morre.")); }
       if (left(d) <= 0 && d.alive) {
         d.alive = false;
         if (o.kind === 'Melee' && g.sc!.count.elves) { att.carry = Array(g.sc!.count.elves).fill(1); g.sc!.flags.freed = g.sc!.count.elves === 3; out.push(`${att.name} abriu a jaula e soltou ${g.sc!.count.elves} elfo(s).`); }
-        else if (g.sc!.count.elves) { out.push('A jaula foi destruída à distância e os elfos dentro dela morreram.'); g.sc!.count.elves = 0; g.sc!.flags.elfLost = true; }
+        else if (g.sc!.count.elves) { out.push(tt("A jaula foi destruída à distância e os elfos dentro dela morreram.")); g.sc!.count.elves = 0; g.sc!.flags.elfLost = true; }
       }
       return out;
     },
@@ -1470,11 +1471,11 @@ def({
       const syc = unitsOfSide(g, 'sycorax').filter((u) => !u.obj), res = unitsOfSide(g, 'resgate');
       const sDown = syc.every((u) => dead(u)), rDown = res.every((u) => dead(u));
       if (!sDown && !rDown && !final) return null;
-      if (sDown && rDown) return { win: 'draw', text: 'Os dois lados foram eliminados ao mesmo tempo. Joguem de novo.' };
-      if (sDown) return result(g, 'resgate', '3', g.sc!.flags.freed ? 'O Resgate eliminou a comitiva depois de tirar os três elfos da jaula. Vitória total.' : 'O Resgate eliminou a comitiva, mas sem tirar os três elfos da jaula. Vitória parcial.');
+      if (sDown && rDown) return { win: 'draw', text: tt("Os dois lados foram eliminados ao mesmo tempo. Joguem de novo.") };
+      if (sDown) return result(g, 'resgate', '3', g.sc!.flags.freed ? tt("O Resgate eliminou a comitiva depois de tirar os três elfos da jaula. Vitória total.") : tt("O Resgate eliminou a comitiva, mas sem tirar os três elfos da jaula. Vitória parcial."));
       if (rDown) return (g.sc!.count.elves === 3 && cageOf(g)?.alive)
-        ? result(g, 'sycorax', '2', 'O Resgate caiu e os três prisioneiros seguem vivos na jaula. Vitória total de Sycorax.')
-        : result(g, 'sycorax', '1', 'O Resgate caiu, mas algum elfo foi solto ou morreu. Vitória parcial de Sycorax.');
+        ? result(g, 'sycorax', '2', tt("O Resgate caiu e os três prisioneiros seguem vivos na jaula. Vitória total de Sycorax."))
+        : result(g, 'sycorax', '1', tt("O Resgate caiu, mas algum elfo foi solto ou morreu. Vitória parcial de Sycorax."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -1501,7 +1502,7 @@ function sweep(g: Game, u: Unit, rng: Rng): string[] {
   const res = resolveDamage(hits, crits, 0, effArmor(u));
   applyDamage(g, u, res.normal, res.crit, [], rng);
   u.noActionRound = true; u.sc = { ...u.sc, atkRound: g.round };
-  out.push(`a tempestade a pegou fora do olho: 5 dados de destroços, ${res.normal} de dano${res.crit ? ` e ${res.crit} crítico(s)` : ''}; sem ação e sem ataque nesta rodada`);
+  out.push(tt("a tempestade a pegou fora do olho: 5 dados de destroços, {0} de dano{1}; sem ação e sem ataque nesta rodada", res.normal, res.crit ? tt(" e {0} crítico(s)", res.crit) : ''));
   const pts = hits + crits * 2;
   if (pts && left(u) > 0) {
     const p = g.poses[u.id];
@@ -1516,8 +1517,8 @@ function sweep(g: Game, u: Unit, rng: Rng): string[] {
     for (let k = 0; k < 20 && g.units.some((o) => o.id !== u.id && o.alive && g.poses[o.id] && baseDistance(q, sizeOf(u), g.poses[o.id], sizeOf(o)) === 0); k++) { d += 40; q = at(th + d / R); }
     th += d / R;
     g.poses[u.id] = q;
-    out.push(`o vento a arrastou ${pts} no gabarito de curva, no sentido horário`);
-    if (offBoard(q, sizeOf(u))) { u.alive = false; out.push('e ela foi jogada para fora da mesa'); }
+    out.push(tt("o vento a arrastou {0} no gabarito de curva, no sentido horário", pts));
+    if (offBoard(q, sizeOf(u))) { u.alive = false; out.push(tt("e ela foi jogada para fora da mesa")); }
   }
   return out;
 }
@@ -1525,30 +1526,30 @@ function sweep(g: Game, u: Unit, rng: Rng): string[] {
 def({
   slug: 'uma-agulha-no-olho',
   teams: [
-    { id: 'bem', name: 'Força dos dragões bons', sides: ['bem'], pitch: 'Vakka e aliados no olho do furacão. Elimine o Culto sem ser levado pela tempestade.' },
-    { id: 'culto', name: 'Força do Culto', sides: ['culto'], pitch: 'Elimine os dragões bons em volta da Agulha da Corrente.' },
+    { id: 'bem', name: tt("Força dos dragões bons"), sides: ['bem'], pitch: tt("Vakka e aliados no olho do furacão. Elimine o Culto sem ser levado pela tempestade.") },
+    { id: 'culto', name: tt("Força do Culto"), sides: ['culto'], pitch: tt("Elimine os dragões bons em volta da Agulha da Corrente.") },
   ],
   sides: [
-    { id: 'bem', name: 'Força dos dragões bons', points: 150, fixed: [2101], pool: (c) => c.uid !== 2101 && c.alignment !== 'Evil', zone: [15, 15, 60, 15] },
-    { id: 'culto', name: 'Força do Culto', points: 150, pool: (c) => c.alignment !== 'Good', zone: [15, 60, 60, 15] },
+    { id: 'bem', name: tt("Força dos dragões bons"), points: 150, fixed: [2101], pool: (c) => c.uid !== 2101 && c.alignment !== 'Evil', zone: [15, 15, 60, 15] },
+    { id: 'culto', name: tt("Força do Culto"), points: 150, pool: (c) => c.alignment !== 'Good', zone: [15, 60, 60, 15] },
   ],
   notes: [
-    'O arrasto do vento move a base em arco em volta da Agulha, 4 cm por ponto de vento, com o flanco direito voltado para ela.',
-    'Tropas contam como uma base só: se a base sai do olho, a tropa inteira é pega.',
+    tt("O arrasto do vento move a base em arco em volta da Agulha, 4 cm por ponto de vento, com o flanco direito voltado para ela."),
+    tt("Tropas contam como uma base só: se a base sai do olho, a tropa inteira é pega."),
   ],
   setup(g) {
-    g.sc!.tokens = [{ id: 1, x: NEEDLE.x, y: NEEDLE.y, r: NEEDLE.r, kind: 'agulha', up: true, level: 'both', label: 'Agulha da Corrente' }];
+    g.sc!.tokens = [{ id: 1, x: NEEDLE.x, y: NEEDLE.y, r: NEEDLE.r, kind: 'agulha', up: true, level: 'both', label: tt("Agulha da Corrente") }];
     g.sc!.rects = [{ x: NEEDLE.x - EYE_R, y: NEEDLE.y - EYE_R, w: EYE_R * 2, h: EYE_R * 2, label: '', tone: 'eye' }];
     settle(g);
   },
   hooks: {
     afterMove(g, u, path, rng) {
-      const out = crossedTokens(g, u, path).map((t) => hitObstacle(g, u, t, true, rng, 'a Agulha da Corrente'));
+      const out = crossedTokens(g, u, path).map((t) => hitObstacle(g, u, t, true, rng, tt("a Agulha da Corrente")));
       if (u.alive && !inEye(g.poses[u.id], sizeOf(u))) out.push(...sweep(g, u, rng));
       return out;
     },
     mods: (g, att, d, o) => throughMods(g, att, d, o, 'a Agulha'),
-    check: (g, final) => elimination(g, final, { culto: ['1', 'O Culto eliminou os dragões bons e domina o olho.'], bem: ['2', 'Os dragões bons eliminaram o Culto.'] }),
+    check: (g, final) => elimination(g, final, { culto: ['1', tt("O Culto eliminou os dragões bons e domina o olho.")], bem: ['2', tt("Os dragões bons eliminaram o Culto.")] }),
     plan(g, u): PlanHints {
       const s = sizeOf(u);
       return { score: (q) => (inEye(q, s) ? 0 : -30) + (baseDistance(q, s, { x: NEEDLE.x, y: NEEDLE.y, a: 0 }, NEEDLE.r * 2) === 0 ? -20 : 0) };
@@ -1590,7 +1591,7 @@ function pulseDamage(g: Game, t: ScToken, other: ScToken, rng: Rng): string[] {
       let ignore = hasUp(u, FORK) ? 2 : u.element === 'Positive' || u.element === 'Negative' ? 1 : 0;
       while (ignore-- > 0 && hits + crits) { if (crits) crits--; else hits--; }
       applyDamage(g, u, hits, crits, [], rng);
-      out.push(`${u.name} é pega no choque entre as sentinelas: ${hits} de dano${crits ? ` e ${crits} crítico(s)` : ''}.`);
+      out.push(tt("{0} é pega no choque entre as sentinelas: {1} de dano{2}.", u.name, hits, crits ? tt(" e {0} crítico(s)", crits) : ''));
     }
     return out;
   }
@@ -1598,7 +1599,7 @@ function pulseDamage(g: Game, t: ScToken, other: ScToken, rng: Rng): string[] {
   for (const u of nearTok(g, t, t.r)) {
     if (u.element === kind || hasUp(u, FORK)) { out.push(`${u.name} ignora o pulso ${kind === 'Positive' ? 'positivo' : 'negativo'}.`); continue; }
     applyDamage(g, u, 1, 0, [], rng);
-    out.push(`O pulso ${kind === 'Positive' ? 'positivo' : 'negativo'} causa 1 de dano em ${u.name}.`);
+    out.push(tt("O pulso {0} causa 1 de dano em {1}.", kind === 'Positive' ? 'positivo' : 'negativo', u.name));
   }
   return out;
 }
@@ -1606,16 +1607,16 @@ function pulseDamage(g: Game, t: ScToken, other: ScToken, rng: Rng): string[] {
 def({
   slug: 'o-portao-pulsante',
   teams: [
-    { id: 'guardioes', name: 'Guardiões do Portão', sides: ['guardioes'], pitch: 'Elimine os Mestres da Chave com as duas sentinelas de energia pulsando pela câmara.' },
-    { id: 'chaveiros', name: 'Mestres da Chave', sides: ['chaveiros'], pitch: 'Elimine os Guardiões do Portão. Use as sentinelas a seu favor.' },
+    { id: 'guardioes', name: tt("Guardiões do Portão"), sides: ['guardioes'], pitch: tt("Elimine os Mestres da Chave com as duas sentinelas de energia pulsando pela câmara.") },
+    { id: 'chaveiros', name: tt("Mestres da Chave"), sides: ['chaveiros'], pitch: tt("Elimine os Guardiões do Portão. Use as sentinelas a seu favor.") },
   ],
   sides: [
-    { id: 'guardioes', name: 'Guardiões do Portão', points: 150, pool: () => true, zone: [0, 0, 90, 15] },
-    { id: 'chaveiros', name: 'Mestres da Chave', points: 150, pool: () => true, zone: [0, 75, 90, 15] },
+    { id: 'guardioes', name: tt("Guardiões do Portão"), points: 150, pool: () => true, zone: [0, 0, 90, 15] },
+    { id: 'chaveiros', name: tt("Mestres da Chave"), points: 150, pool: () => true, zone: [0, 75, 90, 15] },
   ],
   notes: [
-    'As fichas de pulso se movem sozinhas na Fase Final: o app escolhe, para cada lado, o movimento que mais causa dano ao adversário.',
-    'Os Mestres da Chave não começam com o Tuning Fork of Neutrality, porque as legiões das aventuras não usam artefatos.',
+    tt("As fichas de pulso se movem sozinhas na Fase Final: o app escolhe, para cada lado, o movimento que mais causa dano ao adversário."),
+    tt("Os Mestres da Chave não começam com o Tuning Fork of Neutrality, porque as legiões das aventuras não usam artefatos."),
   ],
   setup(g) {
     g.sc!.tokens = [
@@ -1637,15 +1638,15 @@ def({
       const [t1, t2] = (ba?.v ?? -99) >= (bb?.v ?? -99) ? [a, b] : [b, a];
       for (const [side, t, o] of [[first, t1, t2], [second, t2, t1]] as const) {
         const mv = best(side, t, o);
-        const who = side === 'me' ? 'Seu lado' : 'A IA';
-        if (!mv) { out.push(`${who} não conseguiu mover o pulso ${t.num === 1 ? 'positivo' : 'negativo'} sem tirá-lo da área.`); continue; }
+        const who = side === 'me' ? tt("Seu lado") : 'A IA';
+        if (!mv) { out.push(tt("{0} não conseguiu mover o pulso {1} sem tirá-lo da área.", who, t.num === 1 ? 'positivo' : 'negativo')); continue; }
         Object.assign(t, { x: mv.q.x, y: mv.q.y, a: mv.q.a });
         out.push(`${who} move o pulso ${t.num === 1 ? 'positivo' : 'negativo'}.`, ...pulseDamage(g, t, o, rng));
       }
       for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada pelo pulso.`); }
       return out;
     },
-    check: (g, final) => elimination(g, final, { guardioes: ['1', 'Os Guardiões do Portão eliminaram os Mestres da Chave.'], chaveiros: ['2', 'Os Mestres da Chave eliminaram os Guardiões do Portão.'] }),
+    check: (g, final) => elimination(g, final, { guardioes: ['1', tt("Os Guardiões do Portão eliminaram os Mestres da Chave.")], chaveiros: ['2', tt("Os Mestres da Chave eliminaram os Guardiões do Portão.")] }),
     plan(g, u): PlanHints {
       const s = sizeOf(u);
       const ts = g.sc!.tokens;
@@ -1662,22 +1663,22 @@ const petri = (u: Unit) => Number(u.sc?.petri ?? 0);
 function stoneCheck(g: Game, u: Unit): string | null {
   if (!u.alive || !petri(u) || petri(u) + u.dmg + u.crit < u.health) return null;
   u.alive = false; u.sc = { ...u.sc, stone: true };
-  return `${u.name} virou pedra para sempre.`;
+  return tt("{0} virou pedra para sempre.", u.name);
 }
 
 def({
   slug: 'o-portao-da-ventania',
   teams: [
-    { id: 'invasores', name: 'Invasores do Portão', sides: ['invasores'], pitch: 'Derrube Malebolge e os dois basiliscos antes de virar pedra.' },
-    { id: 'malebolge', name: 'Malebolge', sides: ['malebolge'], pitch: 'A gárgula e dois basiliscos que petrificam com o olhar. Elimine os Invasores.' },
+    { id: 'invasores', name: tt("Invasores do Portão"), sides: ['invasores'], pitch: tt("Derrube Malebolge e os dois basiliscos antes de virar pedra.") },
+    { id: 'malebolge', name: 'Malebolge', sides: ['malebolge'], pitch: tt("A gárgula e dois basiliscos que petrificam com o olhar. Elimine os Invasores.") },
   ],
   sides: [
     { id: 'malebolge', name: 'Malebolge', points: 50, fixed: [2401], zone: [30, 0, 30, 8] },
-    { id: 'invasores', name: 'Invasores do Portão', points: 90, pool: (c) => c.uid !== 2401, zone: [0, 78, 90, 12] },
+    { id: 'invasores', name: tt("Invasores do Portão"), points: 90, pool: (c) => c.uid !== 2401, zone: [0, 78, 90, 12] },
   ],
   notes: [
-    'Os basiliscos se movem e olham sozinhos no fim da Ativação: giram para a criatura inimiga mais perto, andam até 3 na direção dela e petrificam quem estiver a alcance 1 a 3 no arco frontal.',
-    'No fim de cada Fase Final sem basiliscos, os Invasores tiram 1 ficha de petrificação da criatura mais petrificada.',
+    tt("Os basiliscos se movem e olham sozinhos no fim da Ativação: giram para a criatura inimiga mais perto, andam até 3 na direção dela e petrificam quem estiver a alcance 1 a 3 no arco frontal."),
+    tt("No fim de cada Fase Final sem basiliscos, os Invasores tiram 1 ficha de petrificação da criatura mais petrificada."),
   ],
   setup(g) {
     const team = g.sc!.me === 'malebolge' ? 'me' : 'ai';
@@ -1694,13 +1695,13 @@ def({
   hooks: {
     mods(_g, att, d) {
       const out: { atk?: number; def?: number; notes: string[] } = { notes: [] };
-      if (petri(att)) { out.atk = -petri(att); out.notes.push(`${att.name} está petrificando: -${petri(att)} dado(s) de ataque (sempre rola pelo menos 1).`); }
-      if (petri(d)) { out.def = -petri(d); out.notes.push(`${d.name} está petrificando: -${petri(d)} dado(s) de defesa.`); }
+      if (petri(att)) { out.atk = -petri(att); out.notes.push(tt("{0} está petrificando: -{1} dado(s) de ataque (sempre rola pelo menos 1).", att.name, petri(att))); }
+      if (petri(d)) { out.def = -petri(d); out.notes.push(tt("{0} está petrificando: -{1} dado(s) de defesa.", d.name, petri(d))); }
       return out;
     },
     afterHit(g, _att, d) {
       const out: string[] = [];
-      if (d.obj === 'basilisk' && left(d) <= 0 && d.alive) { d.alive = false; out.push(`${d.name} foi derrotado e sai da área na hora.`); }
+      if (d.obj === 'basilisk' && left(d) <= 0 && d.alive) { d.alive = false; out.push(tt("{0} foi derrotado e sai da área na hora.", d.name)); }
       const st = stoneCheck(g, d); if (st) out.push(st);
       return out;
     },
@@ -1722,10 +1723,10 @@ def({
         g.poses[b.id] = q;
         const seen = foes.filter((f) => { const r = bandOf(dist(f, q)); return r >= 1 && r <= 3 && inArc(q, g.poses[f.id], sizeOf(f), 'F'); })
           .sort((x, y) => dist(x, q) - dist(y, q));
-        if (!seen.length) { out.push(`${b.name} se move, mas não encara ninguém.`); continue; }
+        if (!seen.length) { out.push(tt("{0} se move, mas não encara ninguém.", b.name)); continue; }
         const v = seen[0];
         v.sc = { ...v.sc, petri: petri(v) + 1 };
-        out.push(`${b.name} encara ${v.name}: 1 ficha de petrificação (${petri(v)} no total).`);
+        out.push(tt("{0} encara {1}: 1 ficha de petrificação ({2} no total).", b.name, v.name, petri(v)));
         const st = stoneCheck(g, v); if (st) out.push(st);
       }
       return out;
@@ -1735,14 +1736,14 @@ def({
       const v = unitsOfSide(g, 'invasores').filter((u) => u.alive && petri(u)).sort((a, b) => petri(b) - petri(a))[0];
       if (!v) return [];
       v.sc = { ...v.sc, petri: petri(v) - 1 };
-      return [`Sem os basiliscos, ${v.name} perde 1 ficha de petrificação.`];
+      return [tt("Sem os basiliscos, {0} perde 1 ficha de petrificação.", v.name)];
     },
     check(g) {
       const inv = unitsOfSide(g, 'invasores'), mal = unitsOfSide(g, 'malebolge');
       const iDown = inv.every((u) => dead(u)), mDown = mal.every((u) => dead(u));
-      if (iDown && mDown) return { win: 'draw', text: 'Os dois lados foram eliminados na mesma rodada. Joguem de novo.' };
-      if (iDown) return result(g, 'malebolge', '1', 'Os Invasores do Portão foram eliminados ou viraram pedra.');
-      if (mDown) return result(g, 'invasores', '2', 'Os Invasores derrubaram Malebolge e os dois basiliscos.');
+      if (iDown && mDown) return { win: 'draw', text: tt("Os dois lados foram eliminados na mesma rodada. Joguem de novo.") };
+      if (iDown) return result(g, 'malebolge', '1', tt("Os Invasores do Portão foram eliminados ou viraram pedra."));
+      if (mDown) return result(g, 'invasores', '2', tt("Os Invasores derrubaram Malebolge e os dois basiliscos."));
       return null;
     },
   },
@@ -1768,16 +1769,16 @@ function inCone(g: Game, u: Unit, dir: number) {
 def({
   slug: 'o-portao-sussurrante',
   teams: [
-    { id: 'despertadores', name: 'Os que o acordaram', sides: ['despertadores'], pitch: 'Derrube o gigante Ancoram enquanto as ondas da Umbra varrem a câmara.' },
-    { id: 'ancoram', name: 'Ancoram', sides: ['ancoram'], pitch: 'O gigante aponta as ondas de sombra. Elimine quem o acordou.' },
+    { id: 'despertadores', name: tt("Os que o acordaram"), sides: ['despertadores'], pitch: tt("Derrube o gigante Ancoram enquanto as ondas da Umbra varrem a câmara.") },
+    { id: 'ancoram', name: 'Ancoram', sides: ['ancoram'], pitch: tt("O gigante aponta as ondas de sombra. Elimine quem o acordou.") },
   ],
   sides: [
     { id: 'ancoram', name: 'Ancoram', points: 50, fixed: [2501], zone: [0, 0, 90, 12] },
-    { id: 'despertadores', name: 'Os que o acordaram', points: 90, pool: (c) => c.uid !== 2501, zone: [0, 78, 90, 12] },
+    { id: 'despertadores', name: tt("Os que o acordaram"), points: 90, pool: (c) => c.uid !== 2501, zone: [0, 78, 90, 12] },
   ],
   notes: [
-    'O cone da Umbra é apontado automaticamente na Fase Final para atingir o maior número de inimigos de Ancoram, evitando o próprio gigante.',
-    'O cone sai do centro do arco, na borda norte, com 60 graus e alcance de cerca de 36 cm.',
+    tt("O cone da Umbra é apontado automaticamente na Fase Final para atingir o maior número de inimigos de Ancoram, evitando o próprio gigante."),
+    tt("O cone sai do centro do arco, na borda norte, com 60 graus e alcance de cerca de 36 cm."),
   ],
   setup(g) {
     g.sc!.tokens = [{ id: 1, x: ARCH.x, y: ARCH.y, r: 14, kind: 'arco', up: true, label: 'Arco selado' }];
@@ -1792,15 +1793,15 @@ def({
         if (v > bestV) { bestV = v; best = dir; }
       }
       g.sc!.flags.umbra = best;
-      const out = [`Ancoram aponta a Umbra (${best === 180 ? 'para o sul' : best < 180 ? 'para sudeste' : 'para sudoeste'}).`];
+      const out = [`Ancoram aponta a Umbra (${best === 180 ? tt("para o sul") : best < 180 ? tt("para sudeste") : tt("para sudoeste")}).`];
       for (const u of targets.filter((x) => inCone(g, x, best))) {
-        if (isShadow(u) || hasUp(u, CLOAK)) { applyDamage(g, u, 1, 0, [], Math.random); out.push(`${u.name}, criatura de sombra, sofre 1 de dano normal.`); }
-        else { applyDamage(g, u, 0, 1, [], Math.random); out.push(`${u.name} sofre 1 de dano crítico.`); }
+        if (isShadow(u) || hasUp(u, CLOAK)) { applyDamage(g, u, 1, 0, [], Math.random); out.push(tt("{0}, criatura de sombra, sofre 1 de dano normal.", u.name)); }
+        else { applyDamage(g, u, 0, 1, [], Math.random); out.push(tt("{0} sofre 1 de dano crítico.", u.name)); }
       }
       for (const u of targets) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada pela Umbra.`); }
       return out;
     },
-    check: (g, final) => elimination(g, final, { ancoram: ['1', 'Ancoram eliminou todos os que o acordaram.'], despertadores: ['2', 'Ancoram foi eliminado.'] }),
+    check: (g, final) => elimination(g, final, { ancoram: ['1', tt("Ancoram eliminou todos os que o acordaram.")], despertadores: ['2', 'Ancoram foi eliminado.'] }),
   },
 });
 
@@ -1813,21 +1814,21 @@ const allWalls = (label: string) => (['N', 'S', 'E', 'W'] as const).map((e) => (
 def({
   slug: 'combate-de-perto',
   teams: [
-    { id: 'drizzt', name: 'Forças de Drizzt', sides: ['drizzt'], pitch: 'Drizzt e aliados Bons e Neutros num pátio murado onde ninguém voa alto.' },
-    { id: 'culto', name: 'Forças do Culto do Dragão', sides: ['culto'], pitch: 'Criaturas Neutras e Malignas. Elimine as Forças de Drizzt no pátio.' },
+    { id: 'drizzt', name: tt("Forças de Drizzt"), sides: ['drizzt'], pitch: tt("Drizzt e aliados Bons e Neutros num pátio murado onde ninguém voa alto.") },
+    { id: 'culto', name: tt("Forças do Culto do Dragão"), sides: ['culto'], pitch: tt("Criaturas Neutras e Malignas. Elimine as Forças de Drizzt no pátio.") },
   ],
   sides: [
-    { id: 'drizzt', name: 'Forças de Drizzt', points: 120, fixed: [2701], pool: (c) => c.uid !== 2701 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
-    { id: 'culto', name: 'Forças do Culto do Dragão', points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
+    { id: 'drizzt', name: tt("Forças de Drizzt"), points: 120, fixed: [2701], pool: (c) => c.uid !== 2701 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
+    { id: 'culto', name: tt("Forças do Culto do Dragão"), points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
   ],
-  notes: ['Toda criatura voadora fica em rasante o jogo inteiro: ataca e é atacada corpo a corpo por quem está no solo. Pousar por vontade própria ainda não está disponível.'],
+  notes: [tt("Toda criatura voadora fica em rasante o jogo inteiro: ataca e é atacada corpo a corpo por quem está no solo. Pousar por vontade própria ainda não está disponível.")],
   setup(g) {
     for (const u of g.units) if (u.flyer) u.sc = { ...u.sc, swoop: true };
-    g.sc!.edges = allWalls('Muros do pátio');
+    g.sc!.edges = allWalls(tt("Muros do pátio"));
   },
   hooks: {
     offBoard: () => 'recoil',
-    check: (g, final) => elimination(g, final, { drizzt: ['1', 'As Forças de Drizzt eliminaram o Culto.'], culto: ['2', 'As Forças do Culto eliminaram as de Drizzt.'] }),
+    check: (g, final) => elimination(g, final, { drizzt: ['1', tt("As Forças de Drizzt eliminaram o Culto.")], culto: ['2', tt("As Forças do Culto eliminaram as de Drizzt.")] }),
     plan: () => ({ offOk: true, score: (_q, _m, off) => (off ? -30 : 0) }),
   },
 });
@@ -1839,19 +1840,19 @@ def({
 def({
   slug: 'o-salao-de-luminos',
   teams: [
-    { id: 'eyruaad', name: 'Forças de Eyruaad', sides: ['eyruaad'], pitch: 'Eyruaad e aliados pequenos, Bons e Neutros, no salão escuro do trono.' },
-    { id: 'culto', name: 'Forças do Culto do Dragão', sides: ['culto'], pitch: 'Criaturas pequenas, Neutras e Malignas. Elimine as Forças de Eyruaad.' },
+    { id: 'eyruaad', name: tt("Forças de Eyruaad"), sides: ['eyruaad'], pitch: tt("Eyruaad e aliados pequenos, Bons e Neutros, no salão escuro do trono.") },
+    { id: 'culto', name: tt("Forças do Culto do Dragão"), sides: ['culto'], pitch: tt("Criaturas pequenas, Neutras e Malignas. Elimine as Forças de Eyruaad.") },
   ],
   sides: [
-    { id: 'eyruaad', name: 'Forças de Eyruaad', points: 120, fixed: [2801], pool: (c) => c.uid !== 2801 && c.alignment !== 'Evil' && c.base === 'Small', zone: [0, 0, 90, 15] },
-    { id: 'culto', name: 'Forças do Culto do Dragão', points: 120, pool: (c) => c.alignment !== 'Good' && c.base === 'Small', zone: [0, 75, 90, 15] },
+    { id: 'eyruaad', name: tt("Forças de Eyruaad"), points: 120, fixed: [2801], pool: (c) => c.uid !== 2801 && c.alignment !== 'Evil' && c.base === 'Small', zone: [0, 0, 90, 15] },
+    { id: 'culto', name: tt("Forças do Culto do Dragão"), points: 120, pool: (c) => c.alignment !== 'Good' && c.base === 'Small', zone: [0, 75, 90, 15] },
   ],
-  notes: ['No salão escuro, as criaturas de Sombra convertem 1 olho em esquiva ao se defender.'],
-  setup(g) { g.sc!.edges = allWalls('Paredes do salão'); },
+  notes: [tt("No salão escuro, as criaturas de Sombra convertem 1 olho em esquiva ao se defender.")],
+  setup(g) { g.sc!.edges = allWalls(tt("Paredes do salão")); },
   hooks: {
     offBoard: () => 'recoil',
     mods: (_g, _a, d) => (isShadow(d) ? { eyeToDodge: 1 } : {}),
-    check: (g, final) => elimination(g, final, { eyruaad: ['1', 'As Forças de Eyruaad eliminaram o Culto.'], culto: ['1', 'As Forças do Culto eliminaram as de Eyruaad.'] }),
+    check: (g, final) => elimination(g, final, { eyruaad: ['1', tt("As Forças de Eyruaad eliminaram o Culto.")], culto: ['1', tt("As Forças do Culto eliminaram as de Eyruaad.")] }),
     plan: () => ({ offOk: true, score: (_q, _m, off) => (off ? -30 : 0) }),
   },
 });
@@ -1868,23 +1869,23 @@ function ward(g: Game, n: number, rng: Rng): string[] {
   switch (n) {
     case 1:
       for (const u of all) { if (u.element === 'Negative') applyDamage(g, u, 1, 0, [], rng); else if (u.dmg > 0) u.dmg -= 1; }
-      out.push('Energia positiva: cada criatura tira 1 carta de dano virada para baixo; as de energia negativa recebem 1.'); break;
+      out.push(tt("Energia positiva: cada criatura tira 1 carta de dano virada para baixo; as de energia negativa recebem 1.")); break;
     case 2:
       for (const u of all.filter((x) => x.element !== 'Acid')) { if (u.armor > 0) u.armor -= 1; else applyDamage(g, u, 1, 0, [], rng); }
-      out.push('Chuva ácida: cada criatura que não é de ácido perde 1 de Armadura, ou recebe 1 dano se não tiver Armadura.'); break;
+      out.push(tt("Chuva ácida: cada criatura que não é de ácido perde 1 de Armadura, ou recebe 1 dano se não tiver Armadura.")); break;
     case 3:
       for (const u of all.filter((x) => x.element !== 'Negative' && x.dmg > 0)) { u.dmg -= 1; applyDamage(g, u, 0, 1, [], rng); }
-      out.push('Energia vampírica: uma carta virada para baixo de cada criatura ferida vira para cima.'); break;
+      out.push(tt("Energia vampírica: uma carta virada para baixo de cada criatura ferida vira para cima.")); break;
     case 4:
       for (const u of all.filter((x) => x.element !== 'Cold')) u.noActionRound = true;
-      out.push('Ventos gelados: ninguém, menos as criaturas de frio, faz Ações pelo resto da rodada.'); break;
+      out.push(tt("Ventos gelados: ninguém, menos as criaturas de frio, faz Ações pelo resto da rodada.")); break;
     case 5:
-      g.sc!.flags.wild = g.round; out.push('Magia selvagem: ataques de feitiço rolam +1 dado nesta rodada.'); break;
+      g.sc!.flags.wild = g.round; out.push(tt("Magia selvagem: ataques de feitiço rolam +1 dado nesta rodada.")); break;
     case 6:
-      g.sc!.flags.hero = g.round; out.push('Música de heroísmo: todas as criaturas rolam +1 dado de ataque nesta rodada.'); break;
+      g.sc!.flags.hero = g.round; out.push(tt("Música de heroísmo: todas as criaturas rolam +1 dado de ataque nesta rodada.")); break;
     case 7:
       for (const u of all) if (u.upgrades?.length) u.upgrades = u.upgrades.slice(0, -1);
-      out.push('Esfera de aniquilação: cada criatura descarta 1 melhoria.'); break;
+      out.push(tt("Esfera de aniquilação: cada criatura descarta 1 melhoria.")); break;
   }
   return out;
 }
@@ -1892,21 +1893,21 @@ function ward(g: Game, n: number, rng: Rng): string[] {
 def({
   slug: 'aniquilacao-e-vitoria',
   teams: [
-    { id: 'bem', name: 'Dragões bons', sides: ['bem'], pitch: 'Ative as sete proteções antigas antes que Maurghoros destrua vocês.' },
-    { id: 'mal', name: 'Dragões malignos', sides: ['mal'], pitch: 'Maurghoros não pode cair enquanto houver proteções na área. Elimine os dragões bons.' },
+    { id: 'bem', name: tt("Dragões bons"), sides: ['bem'], pitch: tt("Ative as sete proteções antigas antes que Maurghoros destrua vocês.") },
+    { id: 'mal', name: tt("Dragões malignos"), sides: ['mal'], pitch: tt("Maurghoros não pode cair enquanto houver proteções na área. Elimine os dragões bons.") },
   ],
   sides: [
-    { id: 'mal', name: 'Dragões malignos', points: 200, fixed: [2901], pool: (c) => c.uid !== 2901 && c.uid !== 101 && c.alignment !== 'Good', zone: [0, 0, 90, 12] },
-    { id: 'bem', name: 'Dragões bons', points: 200, pool: (c) => c.alignment !== 'Evil', zone: [0, 78, 90, 12] },
+    { id: 'mal', name: tt("Dragões malignos"), points: 200, fixed: [2901], pool: (c) => c.uid !== 2901 && c.uid !== 101 && c.alignment !== 'Good', zone: [0, 0, 90, 12] },
+    { id: 'bem', name: tt("Dragões bons"), points: 200, pool: (c) => c.alignment !== 'Evil', zone: [0, 78, 90, 12] },
   ],
   notes: [
-    'A ordem dos números das proteções é sorteada pelo app.',
-    'Magia selvagem dá +1 dado aos ataques de feitiço em vez de rolar duas vezes; na esfera de aniquilação, cada criatura perde a última melhoria da lista.',
+    tt("A ordem dos números das proteções é sorteada pelo app."),
+    tt("Magia selvagem dá +1 dado aos ataques de feitiço em vez de rolar duas vezes; na esfera de aniquilação, cada criatura perde a última melhoria da lista."),
   ],
   setup(g, rng) {
     const nums = shuffle([1, 2, 3, 4, 5, 6, 7], rng);
     const spots: [number, number][] = [[45, 45], [14, 45], [76, 45], [30, 23], [62, 18], [33, 68], [62, 67]];
-    g.sc!.tokens = spots.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'protecao', num: nums[i], label: 'Proteção' }));
+    g.sc!.tokens = spots.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'protecao', num: nums[i], label: tt("Proteção") }));
     const M = g.units.find(isMaurg);
     if (M) M.sc = { ...M.sc, floor: true };
     g.sc!.count.wards = 7;
@@ -1916,19 +1917,19 @@ def({
     actions(g, u) {
       if (sideOf(u) !== 'bem' || live(g).some((t) => t.up)) return [];
       const t = live(g).find((x) => !x.up && toTok(g, u, x) <= RANGE_BAND);
-      return t ? [{ id: `w${t.id}`, label: 'Ativar a proteção', desc: 'Revela a ficha e aplica o efeito dela. Na próxima Fase Final ela sai da área; quando a última sair, Maurghoros é aniquilado.' }] : [];
+      return t ? [{ id: `w${t.id}`, label: tt("Ativar a proteção"), desc: tt("Revela a ficha e aplica o efeito dela. Na próxima Fase Final ela sai da área; quando a última sair, Maurghoros é aniquilado.") }] : [];
     },
     doAction(g, _u, id, rng) {
       const t = g.sc!.tokens.find((x) => `w${x.id}` === id)!;
       t.up = true;
       const out = ward(g, t.num!, rng);
-      return `ativou a proteção ${t.num}. ${out.join(' ')}`;
+      return tt("ativou a proteção {0}. {1}", t.num, out.join(' '));
     },
     aiAction(g, u) { const a = this.actions!(g, u); return a.length ? this.doAction!(g, u, a[0].id, Math.random) : null; },
     mods(g, _att, _d, o) {
       const out: { atk?: number; notes: string[] } = { notes: [] };
-      if (g.sc!.flags.hero === g.round) { out.atk = 1; out.notes.push('Música de heroísmo: +1 dado de ataque.'); }
-      if (g.sc!.flags.wild === g.round && /spell|feiti/i.test(o.sub + o.label)) { out.atk = (out.atk ?? 0) + 1; out.notes.push('Magia selvagem: +1 dado no feitiço.'); }
+      if (g.sc!.flags.hero === g.round) { out.atk = 1; out.notes.push(tt("Música de heroísmo: +1 dado de ataque.")); }
+      if (g.sc!.flags.wild === g.round && /spell|feiti/i.test(o.sub + o.label)) { out.atk = (out.atk ?? 0) + 1; out.notes.push(tt("Magia selvagem: +1 dado no feitiço.")); }
       return out;
     },
     endPhase(g) {
@@ -1936,12 +1937,12 @@ def({
       if (!t) return [];
       t.gone = true;
       g.sc!.count.wards = live(g).length;
-      if (!g.sc!.count.wards) { g.sc!.flags.annihilated = true; return ['A última proteção sai da área: Maurghoros é aniquilado.']; }
-      return [`A proteção ${t.num} se apaga. Restam ${g.sc!.count.wards}.`];
+      if (!g.sc!.count.wards) { g.sc!.flags.annihilated = true; return [tt("A última proteção sai da área: Maurghoros é aniquilado.")]; }
+      return [tt("A proteção {0} se apaga. Restam {1}.", t.num, g.sc!.count.wards)];
     },
     check(g) {
-      if (g.sc!.flags.annihilated) return result(g, 'bem', '2', 'As sete proteções foram ativadas e Maurghoros foi aniquilado.');
-      if (unitsOfSide(g, 'bem').every((u) => dead(u) || left(u) <= 0)) return result(g, 'mal', '1', 'Os Dragões malignos eliminaram os Dragões bons.');
+      if (g.sc!.flags.annihilated) return result(g, 'bem', '2', tt("As sete proteções foram ativadas e Maurghoros foi aniquilado."));
+      if (unitsOfSide(g, 'bem').every((u) => dead(u) || left(u) <= 0)) return result(g, 'mal', '1', tt("Os Dragões malignos eliminaram os Dragões bons."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -1960,14 +1961,14 @@ def({
 def({
   slug: 'fortaleza-rivergard',
   teams: [
-    { id: 'ulfgar', name: 'Companhia de Ulfgar', sides: ['ulfgar'], pitch: 'Atravesse a areia sob as flechas de gelo e elimine os defensores da fortaleza.' },
-    { id: 'defensores', name: 'Defensores da fortaleza', sides: ['defensores'], pitch: 'Os arqueiros da fortaleza ajudam. Elimine a Companhia de Ulfgar.' },
+    { id: 'ulfgar', name: tt("Companhia de Ulfgar"), sides: ['ulfgar'], pitch: tt("Atravesse a areia sob as flechas de gelo e elimine os defensores da fortaleza.") },
+    { id: 'defensores', name: tt("Defensores da fortaleza"), sides: ['defensores'], pitch: tt("Os arqueiros da fortaleza ajudam. Elimine a Companhia de Ulfgar.") },
   ],
   sides: [
-    { id: 'defensores', name: 'Defensores da fortaleza', points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 0, 90, 15] },
-    { id: 'ulfgar', name: 'Companhia de Ulfgar', points: 150, fixed: [3101], pool: (c) => c.uid !== 3101 && c.uid !== 2201 && c.alignment !== 'Evil', zone: [0, 75, 90, 15] },
+    { id: 'defensores', name: tt("Defensores da fortaleza"), points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 0, 90, 15] },
+    { id: 'ulfgar', name: tt("Companhia de Ulfgar"), points: 150, fixed: [3101], pool: (c) => c.uid !== 3101 && c.uid !== 2201 && c.alignment !== 'Evil', zone: [0, 75, 90, 15] },
   ],
-  notes: ['As flechas de gelo chegam no começo da Fase Final: cada criatura da Companhia longe dos inimigos rola defesa contra 1 acerto, sem Armadura.'],
+  notes: [tt("As flechas de gelo chegam no começo da Fase Final: cada criatura da Companhia longe dos inimigos rola defesa contra 1 acerto, sem Armadura.")],
   setup(g) {
     for (const u of g.units) u.sc = { ...u.sc, sand: true };
     g.sc!.edges = [{ edge: 'N', label: 'Fortaleza Rivergard', tone: 'wall' }];
@@ -1980,14 +1981,14 @@ def({
         if (close) continue;
         const d = aiDefenseRoll(effAgility(u), 3, {}, rng);
         const dodge = d.dodges + (u.element === 'Cold' ? 1 : 0);
-        if (dodge >= 1) { out.push(`${u.name} se defende da flecha de gelo.`); continue; }
+        if (dodge >= 1) { out.push(tt("{0} se defende da flecha de gelo.", u.name)); continue; }
         applyDamage(g, u, 1, 0, [], rng);
-        out.push(`Uma flecha de gelo acerta ${u.name}: 1 de dano.`);
+        out.push(tt("Uma flecha de gelo acerta {0}: 1 de dano.", u.name));
       }
       for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada.`); }
       return out;
     },
-    check: (g, final) => elimination(g, final, { defensores: ['1', 'Os Defensores eliminaram a Companhia de Ulfgar.'], ulfgar: ['2', 'A Companhia de Ulfgar eliminou os Defensores da fortaleza.'] }),
+    check: (g, final) => elimination(g, final, { defensores: ['1', tt("Os Defensores eliminaram a Companhia de Ulfgar.")], ulfgar: ['2', tt("A Companhia de Ulfgar eliminou os Defensores da fortaleza.")] }),
   },
 });
 
@@ -2002,23 +2003,23 @@ const PARAPETS: Pt[] = [{ x: 300, y: 90 }, { x: 380, y: 170 }, { x: 520, y: 170 
 def({
   slug: 'mosteiro-da-pedra-sagrada',
   teams: [
-    { id: 'enclave', name: 'Enclave Esmeralda', sides: ['enclave'], pitch: 'Bellatoris e aliados atacam o mosteiro. Cuidado com os espelhos dos monges.' },
-    { id: 'terra', name: 'Cultistas da Terra', sides: ['terra'], pitch: 'Defenda a muralha do mosteiro e elimine o Enclave Esmeralda.' },
+    { id: 'enclave', name: 'Enclave Esmeralda', sides: ['enclave'], pitch: tt("Bellatoris e aliados atacam o mosteiro. Cuidado com os espelhos dos monges.") },
+    { id: 'terra', name: tt("Cultistas da Terra"), sides: ['terra'], pitch: tt("Defenda a muralha do mosteiro e elimine o Enclave Esmeralda.") },
   ],
   sides: [
-    { id: 'terra', name: 'Cultistas da Terra', points: 100, pool: (c) => c.alignment === 'Evil', zone: [28, 0, 34, 15] },
+    { id: 'terra', name: tt("Cultistas da Terra"), points: 100, pool: (c) => c.alignment === 'Evil', zone: [28, 0, 34, 15] },
     { id: 'enclave', name: 'Enclave Esmeralda', points: 120, fixed: [3501], must: 3506, pool: (c) => c.uid !== 3501 && c.alignment !== 'Evil', zone: [0, 78, 90, 12] },
   ],
   notes: [
-    'A muralha do mosteiro é desenhada como um retângulo de 36 x 17,5 cm encostado na borda norte; os parapeitos marcam a frente dela.',
-    'Quem está sobre a muralha conta como num nível diferente de quem está no solo do lado de fora: corpo a corpo entre os dois não vale.',
-    'Diante dos espelhos, a criatura voadora do Enclave sempre fica no ar e perde o ataque da rodada.',
+    tt("A muralha do mosteiro é desenhada como um retângulo de 36 x 17,5 cm encostado na borda norte; os parapeitos marcam a frente dela."),
+    tt("Quem está sobre a muralha conta como num nível diferente de quem está no solo do lado de fora: corpo a corpo entre os dois não vale."),
+    tt("Diante dos espelhos, a criatura voadora do Enclave sempre fica no ar e perde o ataque da rodada."),
   ],
   setup(g) {
     const rocks: [number, number][] = [[18, 32], [52, 37], [74, 30], [33, 52], [68, 55], [15, 68]];
     g.sc!.tokens = [
       ...PARAPETS.map((p, i) => ({ id: 20 + i, ...p, r: 12, kind: 'parapeito', up: true, label: 'Parapeito' })),
-      ...rocks.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 20, kind: 'rocha', up: true, level: 'ground' as const, label: 'Formação de rocha' })),
+      ...rocks.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 20, kind: 'rocha', up: true, level: 'ground' as const, label: tt("Formação de rocha") })),
     ];
     g.sc!.rects = [{ ...MON, label: 'Mosteiro', tone: 'fort' }];
     for (const u of unitsOfSide(g, 'terra')) if (!u.flyer) { u.air = true; u.sc = { ...u.sc, wall: true }; }
@@ -2031,27 +2032,27 @@ def({
     },
     offBoard: (_g, _u, p) => (exitEdge(p) === 'N' && inMon({ x: p.x, y: 0 }) ? 'recoil' : 'defeat'),
     afterMove(g, u, path, rng) {
-      const out = crossedTokens(g, u, path, (t) => t.kind !== 'rocha').map((t) => hitObstacle(g, u, t, false, rng, 'uma formação de rocha'));
+      const out = crossedTokens(g, u, path, (t) => t.kind !== 'rocha').map((t) => hitObstacle(g, u, t, false, rng, tt("uma formação de rocha")));
       const p = g.poses[u.id], s = sizeOf(u);
       if (u.sc?.wall && !u.flyer && !corners(p, s).some(inMon)) {
         const f = aiAttackRoll(3, {}, rng).final;
         const n = f.filter((x) => x === 'hit').length, c = f.filter((x) => x === 'crit').length;
         applyDamage(g, u, n, c, [], rng);
         u.air = false; u.sc = { ...u.sc, wall: false };
-        out.push(`caiu da muralha: ${n} de dano${c ? ` e ${c} crítico(s)` : ''}`);
+        out.push(tt("caiu da muralha: {0} de dano{1}", n, c ? tt(" e {0} crítico(s)", c) : ''));
       }
       if (sideOf(u) === 'enclave' && flying(u)) {
         const r = Math.min(...PARAPETS.map((q) => toPt(p, s, q)));
         const b = bandOf(r);
         if (b >= 2 && b <= 4 && PARAPETS.some((q) => inArc(p, { x: q.x, y: q.y, a: 0 }, 24, 'F'))) {
           u.sc = { ...u.sc, atkRound: g.round };
-          out.push('os espelhos dos monges a ofuscam: sem ataque nesta rodada');
+          out.push(tt("os espelhos dos monges a ofuscam: sem ataque nesta rodada"));
         }
       }
       return out;
     },
-    mods: (g, att, d, o) => throughMods(g, att, d, o, 'formação(ões) de rocha', (t) => t.kind !== 'rocha'),
-    check: (g, final) => elimination(g, final, { terra: ['1', 'Os Cultistas da Terra eliminaram o Enclave Esmeralda.'], enclave: ['2', 'O Enclave Esmeralda eliminou os Cultistas da Terra.'] }),
+    mods: (g, att, d, o) => throughMods(g, att, d, o, tt("formação(ões) de rocha"), (t) => t.kind !== 'rocha'),
+    check: (g, final) => elimination(g, final, { terra: ['1', tt("Os Cultistas da Terra eliminaram o Enclave Esmeralda.")], enclave: ['2', tt("O Enclave Esmeralda eliminou os Cultistas da Terra.")] }),
     plan(g, u): PlanHints {
       const s = sizeOf(u);
       if (u.sc?.wall) return { offOk: true, score: (q, _m, off) => (off ? -50 : corners(q, s).some(inMon) ? 4 : -25) };
@@ -2069,7 +2070,7 @@ const riders = (g: Game) => g.units.filter((u) => u.obj === 'rider');
 function addRider(g: Game) {
   const team = g.sc!.me === 'feathergale' ? 'me' : 'ai';
   const n = riders(g).length;
-  const r = objUnit(`${team}h${n}`, team, `Cavaleiro de hipogrifo ${n + 1}`, { obj: 'rider', health: 2, agility: 2, armor: 1, noCrit: true, flyer: true, air: true, sizeMm: 50 });
+  const r = objUnit(`${team}h${n}`, team, tt("Cavaleiro de hipogrifo {0}", n + 1), { obj: 'rider', health: 2, agility: 2, armor: 1, noCrit: true, flyer: true, air: true, sizeMm: 50 });
   r.sc = { side: 'feathergale' };
   g.units.push(r);
   const x = [450, 250, 650][n];
@@ -2080,47 +2081,47 @@ function addRider(g: Game) {
 def({
   slug: 'sociedade-feathergale',
   teams: [
-    { id: 'harpistas', name: 'Harpistas', sides: ['harpistas'], pitch: 'Lá no alto, derrube a Sociedade e os três cavaleiros de hipogrifo antes que um deles fuja pelo norte.' },
-    { id: 'feathergale', name: 'Sociedade Feathergale', sides: ['feathergale'], pitch: 'Proteja os cavaleiros de hipogrifo até um deles sair pela borda dos Harpistas.' },
+    { id: 'harpistas', name: 'Harpistas', sides: ['harpistas'], pitch: tt("Lá no alto, derrube a Sociedade e os três cavaleiros de hipogrifo antes que um deles fuja pelo norte.") },
+    { id: 'feathergale', name: 'Sociedade Feathergale', sides: ['feathergale'], pitch: tt("Proteja os cavaleiros de hipogrifo até um deles sair pela borda dos Harpistas.") },
   ],
   sides: [
     { id: 'feathergale', name: 'Sociedade Feathergale', points: 90, pool: (c) => c.flyer && c.alignment !== 'Good', zone: [0, 75, 90, 15] },
     { id: 'harpistas', name: 'Harpistas', points: 120, fixed: [3951], pool: (c) => c.flyer && c.uid !== 3951 && c.uid !== 2201 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
   ],
   notes: [
-    'As legiões usam só criaturas voadoras, porque no solo ninguém age nem ataca.',
-    'Os cavaleiros sempre avançam com o gabarito reto 3, e cada um entra numa posição diferente da borda sul.',
+    tt("As legiões usam só criaturas voadoras, porque no solo ninguém age nem ataca."),
+    tt("Os cavaleiros sempre avançam com o gabarito reto 3, e cada um entra numa posição diferente da borda sul."),
   ],
-  setup(g) { addRider(g); g.sc!.edges = [{ edge: 'N', label: 'Fuga dos cavaleiros', tone: 'exit' }]; },
+  setup(g) { addRider(g); g.sc!.edges = [{ edge: 'N', label: tt("Fuga dos cavaleiros"), tone: 'exit' }]; },
   hooks: {
     activationStart(g) {
       const out: string[] = [];
       for (const r of riders(g).filter((x) => x.alive)) {
         const q = applyManeuver(g.poses[r.id], { speed: 3, col: 2 }, 50).pose;
         g.poses[r.id] = q;
-        if (q.y + 25 < 0) { r.alive = false; r.escaped = true; g.sc!.flags.fled = true; out.push(`${r.name} saiu pela borda dos Harpistas!`); }
-        else out.push(`${r.name} avança.`);
+        if (q.y + 25 < 0) { r.alive = false; r.escaped = true; g.sc!.flags.fled = true; out.push(tt("{0} saiu pela borda dos Harpistas!", r.name)); }
+        else out.push(tt("{0} avança.", r.name));
       }
       return out;
     },
     afterMove(g, u) {
       if (u.obj || flying(u)) return [];
       u.noActionRound = true; u.sc = { ...u.sc, atkRound: g.round };
-      return ['está no solo: os ventos das proteções a impedem de agir e de atacar'];
+      return [tt("está no solo: os ventos das proteções a impedem de agir e de atacar")];
     },
     afterHit(_g, _a, d) { if (d.obj === 'rider' && left(d) <= 0 && d.alive) { d.alive = false; return [`${d.name} foi derrubado.`]; } return []; },
     endPhase(g, rng) {
       const out: string[] = [];
-      for (const u of g.units.filter((x) => x.alive && !x.obj && !flying(x))) { applyDamage(g, u, 1, 0, [], rng); out.push(`${u.name} está no solo e sofre 1 de dano das tempestades.`); }
+      for (const u of g.units.filter((x) => x.alive && !x.obj && !flying(x))) { applyDamage(g, u, 1, 0, [], rng); out.push(tt("{0} está no solo e sofre 1 de dano das tempestades.", u.name)); }
       for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(`${u.name} foi derrotada.`); }
       if (riders(g).length < 3) { const r = addRider(g); out.push(`${r.name} entra pela borda sul.`); }
       return out;
     },
     check(g) {
-      if (g.sc!.flags.fled) return result(g, 'feathergale', '1', 'Um cavaleiro de hipogrifo fugiu pela borda dos Harpistas.');
-      if (unitsOfSide(g, 'harpistas').every((u) => dead(u))) return result(g, 'feathergale', '1', 'A Sociedade eliminou os Harpistas.');
+      if (g.sc!.flags.fled) return result(g, 'feathergale', '1', tt("Um cavaleiro de hipogrifo fugiu pela borda dos Harpistas."));
+      if (unitsOfSide(g, 'harpistas').every((u) => dead(u))) return result(g, 'feathergale', '1', tt("A Sociedade eliminou os Harpistas."));
       const fg = unitsOfSide(g, 'feathergale');
-      if (riders(g).length === 3 && fg.every((u) => dead(u))) return result(g, 'harpistas', '2', 'Os Harpistas derrubaram a Sociedade e os três cavaleiros.');
+      if (riders(g).length === 3 && fg.every((u) => dead(u))) return result(g, 'harpistas', '2', tt("Os Harpistas derrubaram a Sociedade e os três cavaleiros."));
       return null;
     },
     plan(g, u): PlanHints {
@@ -2142,26 +2143,26 @@ function fireAttack(g: Game, u: Unit, dice: number, rng: Rng): string {
   const resist = u.element === 'Fire' || sideOf(u) === 'chama' || (sideOf(u) === 'alianca' && g.round <= 3);
   const res = resolveDamage(f.filter((x) => x === 'hit').length, f.filter((x) => x === 'crit').length, d.dodges + (resist ? 1 : 0), 0);
   applyDamage(g, u, res.normal, res.crit, [], rng);
-  return `${u.name}: ${res.normal} de dano${res.crit ? ` e ${res.crit} crítico(s)` : ''}${resist ? ' (resistência a fogo: +1 esquiva)' : ''}`;
+  return tt("{0}: {1} de dano{2}{3}", u.name, res.normal, res.crit ? tt(" e {0} crítico(s)", res.crit) : '', resist ? tt(" (resistência a fogo: +1 esquiva)") : '');
 }
 
 def({
   slug: 'fortaleza-da-lua-escarlate',
   teams: [
-    { id: 'alianca', name: 'Aliança dos Lordes', sides: ['alianca'], pitch: 'Borion e aliados invadem a fortaleza cheia de armadilhas de fogo.' },
-    { id: 'chama', name: 'Chama Eterna', sides: ['chama'], pitch: 'Dispare as armadilhas de fogo na hora certa e elimine a Aliança.' },
+    { id: 'alianca', name: tt("Aliança dos Lordes"), sides: ['alianca'], pitch: tt("Borion e aliados invadem a fortaleza cheia de armadilhas de fogo.") },
+    { id: 'chama', name: 'Chama Eterna', sides: ['chama'], pitch: tt("Dispare as armadilhas de fogo na hora certa e elimine a Aliança.") },
   ],
   sides: [
     { id: 'chama', name: 'Chama Eterna', points: 170, pool: (c) => c.alignment === 'Evil', zone: [0, 0, 90, 15] },
-    { id: 'alianca', name: 'Aliança dos Lordes', points: 200, fixed: [4301], must: 4306, pool: (c) => c.uid !== 4301 && c.alignment !== 'Evil', zone: [0, 75, 90, 15] },
+    { id: 'alianca', name: tt("Aliança dos Lordes"), points: 200, fixed: [4301], must: 4306, pool: (c) => c.uid !== 4301 && c.alignment !== 'Evil', zone: [0, 75, 90, 15] },
   ],
   notes: [
-    'As armadilhas ficam onde o mapa do livreto sugere, e a armadilha especial é sorteada.',
-    'O app dispara as armadilhas pela Chama Eterna quando atingem mais inimigos que aliados.',
+    tt("As armadilhas ficam onde o mapa do livreto sugere, e a armadilha especial é sorteada."),
+    tt("O app dispara as armadilhas pela Chama Eterna quando atingem mais inimigos que aliados."),
   ],
   setup(g, rng) {
     const pts: [number, number][] = [[26, 28], [64, 28], [44, 38], [18, 52], [70, 52], [34, 60]];
-    g.sc!.tokens = pts.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'armadilha', num: i + 1, label: 'Armadilha de fogo' }));
+    g.sc!.tokens = pts.map(([x, y], i) => ({ id: i + 1, x: cm(x), y: cm(y), r: 15, kind: 'armadilha', num: i + 1, label: tt("Armadilha de fogo") }));
     g.sc!.flags.special = 1 + Math.floor(rng() * 6);
     g.sc!.count.ward = 3;
     settle(g);
@@ -2183,16 +2184,16 @@ def({
           const hit = g.units.filter((x) => x.alive && !x.obj && g.poses[x.id] && toTok(g, x, t) <= RANGE_BAND * 2);
           if (hit.filter((x) => sideOf(x) === 'alianca').length <= hit.filter((x) => sideOf(x) === 'chama').length) continue;
           g.sc!.flags.second = true;
-          out.push(`a armadilha ${t.num} era a especial e explode de novo: ${hit.map((x) => fireAttack(g, x, 5, rng)).join('; ')}`);
+          out.push(tt("a armadilha {0} era a especial e explode de novo: {1}", t.num, hit.map((x) => fireAttack(g, x, 5, rng)).join('; ')));
         }
       }
       return out;
     },
     endPhase(g) {
-      if (g.round <= 3) { g.sc!.count.ward = Math.max(0, 3 - g.round); return [g.round < 3 ? `A proteção de Quelindritar dura mais ${3 - g.round} rodada(s).` : 'A proteção de Quelindritar contra fogo acabou.']; }
+      if (g.round <= 3) { g.sc!.count.ward = Math.max(0, 3 - g.round); return [g.round < 3 ? tt("A proteção de Quelindritar dura mais {0} rodada(s).", 3 - g.round) : tt("A proteção de Quelindritar contra fogo acabou.")]; }
       return [];
     },
-    check: (g, final) => elimination(g, final, { chama: ['1', 'A Chama Eterna eliminou a Aliança dos Lordes.'], alianca: ['2', 'A Aliança dos Lordes eliminou a Chama Eterna.'] }),
+    check: (g, final) => elimination(g, final, { chama: ['1', tt("A Chama Eterna eliminou a Aliança dos Lordes.")], alianca: ['2', tt("A Aliança dos Lordes eliminou a Chama Eterna.")] }),
   },
 });
 

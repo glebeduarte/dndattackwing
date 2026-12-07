@@ -3,6 +3,7 @@ import { PageHead } from '../ui/PageHead';
 import { Shell } from '../ui/Shell';
 import { DAMAGE_CARDS, damageById, deckSize, shuffledDeck } from '../data/damage';
 import { DamageCardView } from '../ui/DamageCard';
+import { tt } from '../i18n/t';
 
 interface Active { key: number; id: string; tokens: number; who: string }
 interface State { deck: string[]; drawn: string[]; active: Active[]; seq: number }
@@ -45,28 +46,29 @@ export function DamagePage() {
   return (
     <Shell>
       <div className="dmg-page">
-        <PageHead group="Jogar" title="Cartas de dano" stats={[[s.deck.length, `no baralho (de ${deckSize()})`], [s.active.length, 'em jogo']]}>
-          Compre uma carta quando um ataque causar dano crítico. Cada compra sai sem reposição, como na mesa, e o baralho é embaralhado de novo quando acaba.
+        <PageHead group="Jogar" title={tt("Cartas de dano")} stats={[[s.deck.length, tt("no baralho (de {0})", deckSize())], [s.active.length, tt("em jogo")]]}>
+          
+          {tt("Compre uma carta quando um ataque causar dano crítico. Cada compra sai sem reposição, como na mesa, e o baralho é embaralhado de novo quando acaba.")}
         </PageHead>
 
         <section className="dmg-stage">
           <div className="dmg-controls">
-            <label className="field"><span>Criatura atingida (opcional)</span><input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Ex.: Galadaeros" /></label>
+            <label className="field"><span>{tt("Criatura atingida (opcional)")}</span><input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Ex.: Galadaeros" /></label>
             <div className="dmg-buttons">
-              <button className="btn btn-primary dmg-draw" onClick={draw}>Comprar carta de dano</button>
+              <button className="btn btn-primary dmg-draw" onClick={draw}>{tt("Comprar carta de dano")}</button>
               <button className="btn btn-secondary" onClick={reset}>Embaralhar tudo</button>
             </div>
-            {!s.deck.length && <p className="muted">O baralho acabou. A próxima compra embaralha as 33 cartas de novo.</p>}
+            {!s.deck.length && <p className="muted">{tt("O baralho acabou. A próxima compra embaralha as 33 cartas de novo.")}</p>}
           </div>
           <div className="dmg-slot">
-            {last ? <div key={anim} className="dmg-reveal"><DamageCardView card={last} big /></div> : <div className="dmg-back" aria-label="Baralho de dano">⚔</div>}
+            {last ? <div key={anim} className="dmg-reveal"><DamageCardView card={last} big /></div> : <div className="dmg-back" aria-label={tt("Baralho de dano")}>⚔</div>}
           </div>
         </section>
 
         <section className="dmg-active">
           <div className="dmg-sec-head">
-            <h2>Em jogo ({s.active.length})</h2>
-            {s.active.some((a) => a.tokens) && <button className="btn btn-secondary" onClick={tickAll}>Fim da rodada: tirar 1 ⧗ de cada</button>}
+            <h2>{tt("Em jogo (")}{s.active.length})</h2>
+            {s.active.some((a) => a.tokens) && <button className="btn btn-secondary" onClick={tickAll}>{tt("Fim da rodada: tirar 1 ⧗ de cada")}</button>}
           </div>
           {s.active.length ? (
             <ul>
@@ -78,15 +80,15 @@ export function DamagePage() {
                       <p>{c.effect}</p>
                     </div>
                     {a.tokens ? (
-                      <button className="btn btn-secondary" onClick={() => tick(a.key)} title="Tirar um marcador">{'⧗'.repeat(a.tokens)} −1</button>
+                      <button className="btn btn-secondary" onClick={() => tick(a.key)} title={tt("Tirar um marcador")}>{'⧗'.repeat(a.tokens)} −1</button>
                     ) : (
-                      <button className="btn btn-secondary" onClick={() => flip(a.key)}>Virar para baixo</button>
+                      <button className="btn btn-secondary" onClick={() => flip(a.key)}>{tt("Virar para baixo")}</button>
                     )}
                   </li>
                 );
               })}
             </ul>
-          ) : <p className="muted">Nenhuma carta de efeito contínuo ou de ampulheta está ativa. As de efeito imediato resolvem e saem na hora.</p>}
+          ) : <p className="muted">{tt("Nenhuma carta de efeito contínuo ou de ampulheta está ativa. As de efeito imediato resolvem e saem na hora.")}</p>}
         </section>
 
         {s.drawn.length > 0 && (
@@ -100,7 +102,7 @@ export function DamagePage() {
           <h2>O baralho completo</h2>
           <div className="dmg-grid">
             {DAMAGE_CARDS.map((c) => (
-              <div key={c.id} className="dmg-cell"><DamageCardView card={c} /><span className="muted">{c.copies} cópia(s)</span></div>
+              <div key={c.id} className="dmg-cell"><DamageCardView card={c} /><span className="muted">{c.copies}  {tt("cópia(s)")}</span></div>
             ))}
           </div>
         </section>

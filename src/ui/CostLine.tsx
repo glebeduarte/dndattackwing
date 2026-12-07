@@ -1,4 +1,5 @@
 import { useStore } from '../store';
+import { tt } from '../i18n/t';
 
 const TARGETS = [60, 90, 120, 150, 180, 200, 240, 300];
 
@@ -13,14 +14,14 @@ export function CostLine() {
   const evil = legion.tokens.Evil ?? 0;
 
   return (
-    <section className="costline" aria-label="Custo da legião">
+    <section className="costline" aria-label={tt("Custo da legião")}>
       <div className="cl-total">
         <span className="cl-value num">{total}</span>
-        <span className="cl-of">{target !== null ? `de ${target} pts` : 'pts'}</span>
+        <span className="cl-of">{target !== null ? tt("de {0} pts", target) : 'pts'}</span>
       </div>
 
       <div className="cl-bar">
-        <div className="cl-track" role="img" aria-label={`${total} de ${target ?? total} pontos usados`}>
+        <div className="cl-track" role="img" aria-label={tt("{0} de {1} pontos usados", total, target ?? total)}>
           {legion.creatures.map((c, i) => {
             const up = c.upgradesCost(legion);
             return (
@@ -34,20 +35,20 @@ export function CostLine() {
           {target !== null && total > target && <span className="cl-limit" style={{ left: `${(target / scale) * 100}%` }} />}
         </div>
         <span className={`cl-left${left !== null && left < 0 ? ' is-over' : ''}`}>
-          {left === null ? `${legion.creatures.length} criaturas` : left >= 0 ? `${left} pts livres` : `${-left} pts acima do limite`}
+          {left === null ? `${legion.creatures.length} criaturas` : left >= 0 ? tt("{0} pts livres", left) : tt("{0} pts acima do limite", -left)}
         </span>
       </div>
 
       <dl className="cl-side">
-        <div><dt>Cartas</dt><dd className="num">{legion.totalCards()}</dd></div>
+        <div><dt>{tt("Cartas")}</dt><dd className="num">{legion.totalCards()}</dd></div>
         <div><dt>Artefatos</dt><dd className="num">{artifacts}{legion.extraArtifacts > 0 ? `/${1 + legion.extraArtifacts}` : ''}</dd></div>
         {evil !== 0 && <div><dt>Evil</dt><dd className="num">{evil}</dd></div>}
       </dl>
 
       <label className="cl-target">
-        <span className="sr-only">Limite de pontos</span>
+        <span className="sr-only">{tt("Limite de pontos")}</span>
         <select value={target ?? ''} onChange={(e) => setSettings({ target: e.target.value === '' ? null : Number(e.target.value) })}>
-          <option value="">Sem limite</option>
+          <option value="">{tt("Sem limite")}</option>
           {TARGETS.map((t) => <option key={t} value={t}>Limite {t}</option>)}
         </select>
       </label>

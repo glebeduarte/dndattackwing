@@ -5,6 +5,7 @@ import { ALIGN_LABEL, ARC_LABEL, BASE_LABEL, CardText, GameIcon, ManeuverDial, S
 import { useStore } from '../store';
 import { useCardLang } from '../i18n/cards';
 import { CreatureImage, UpgradeImage } from './CardImage';
+import { tt } from '../i18n/t';
 
 type Mode = 'simples' | 'cartas' | 'completa';
 interface Player {
@@ -20,9 +21,9 @@ const readPlayer = (): Player => {
   try {
     const saved = { name: '', email: '', event: '', mode: 'simples', ...JSON.parse(localStorage.getItem(KEY) || '{}') };
     if (saved.mode === 'completa') saved.mode = 'cartas';
-    return { ...saved, date: new Date().toLocaleDateString('sv-SE') };
+    return { ...saved, date: new Date().toLocaleDateString(tt("sv-SE")) };
   } catch {
-    return { name: '', email: '', event: '', mode: 'simples', date: new Date().toLocaleDateString('sv-SE') };
+    return { name: '', email: '', event: '', mode: 'simples', date: new Date().toLocaleDateString(tt("sv-SE")) };
   }
 };
 
@@ -43,8 +44,8 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
       {step === 'preview' ? (
         <div className="dialog-body">
           <header className="dialog-head">
-            <h2 id="print-title">Prévia da folha · {p.mode === 'cartas' ? 'cartas completas' : 'só a lista'}</h2>
-            <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => ref.current?.close()}>×</button>
+            <h2 id="print-title">{tt("Prévia da folha ·")} {p.mode === 'cartas' ? tt("cartas completas") : tt("só a lista")}</h2>
+            <button type="button" className="icon-btn" aria-label={tt("Fechar")} onClick={() => ref.current?.close()}>×</button>
           </header>
           <div className="ps-preview-wrap">
             <div className="print-sheet is-preview">
@@ -52,7 +53,7 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
             </div>
           </div>
           <footer className="dialog-foot">
-            <button type="button" className="btn btn-secondary" onClick={() => setStep('form')}>Voltar</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setStep('form')}>{tt("Voltar")}</button>
             <button
               type="button"
               className="btn btn-primary"
@@ -79,13 +80,13 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
         }}
       >
         <header className="dialog-head">
-          <h2 id="print-title">Folha de legião</h2>
-          <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => ref.current?.close()}>×</button>
+          <h2 id="print-title">{tt("Folha de legião")}</h2>
+          <button type="button" className="icon-btn" aria-label={tt("Fechar")} onClick={() => ref.current?.close()}>×</button>
         </header>
-        <div className="print-modes" role="radiogroup" aria-label="Versão">
+        <div className="print-modes" role="radiogroup" aria-label={tt("Versão")}>
           {([
-            ['simples', 'Só a lista', 'Uma página com criaturas, melhorias e custos, para entregar no torneio.'],
-            ['cartas', 'Cartas completas', 'As cartas da legião no tamanho real, criatura seguida das melhorias, prontas para recortar e levar à mesa.'],
+            ['simples', tt("Só a lista"), tt("Uma página com criaturas, melhorias e custos, para entregar no torneio.")],
+            ['cartas', tt("Cartas completas"), tt("As cartas da legião no tamanho real, criatura seguida das melhorias, prontas para recortar e levar à mesa.")],
           ] as [Mode, string, string][]).map(([v, l, d]) => (
             <label key={v} className={p.mode === v ? 'style-card is-on' : 'style-card'}>
               <input type="radio" name="print-mode" value={v} checked={p.mode === v} onChange={() => setP({ ...p, mode: v })} />
@@ -94,7 +95,7 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
             </label>
           ))}
         </div>
-        <p className="muted">Os dados do jogador saem no topo da folha.</p>
+        <p className="muted">{tt("Os dados do jogador saem no topo da folha.")}</p>
         <div className="settings-grid">
           <label className="field"><span>Jogador</span><input value={p.name} onChange={set('name')} autoComplete="name" /></label>
           <label className="field"><span>E-mail</span><input type="email" value={p.email} onChange={set('email')} autoComplete="email" /></label>
@@ -103,7 +104,7 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
         </div>
         <footer className="dialog-foot">
           <button type="button" className="btn btn-secondary" onClick={() => ref.current?.close()}>Cancelar</button>
-          <button className="btn btn-primary">Ver prévia</button>
+          <button className="btn btn-primary">{tt("Ver prévia")}</button>
         </footer>
       </form>
       )}
@@ -138,7 +139,7 @@ function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string
     <>
       <header>
         <h1>{name}</h1>
-        <p>{subtitle ?? 'D&D Attack Wing · folha de legião'}</p>
+        <p>{subtitle ?? tt("D&D Attack Wing · folha de legião")}</p>
         <dl>
           <div><dt>Jogador</dt><dd>{p.name || ' '}</dd></div>
           <div><dt>E-mail</dt><dd>{p.email || ' '}</dd></div>
@@ -151,7 +152,7 @@ function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string
       ) : (
       <table>
         <thead>
-          <tr><th>#</th><th>Carta</th><th>Slot</th><th className="num">Base</th><th className="num">Custo</th></tr>
+          <tr><th>#</th><th>{tt("Carta")}</th><th>Slot</th><th className="num">{tt("Base")}</th><th className="num">Custo</th></tr>
         </thead>
         <tbody>
           {legion.creatures.map((c, i) => (
@@ -162,7 +163,7 @@ function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string
           {arts.length > 0 && (
             <tr><td /><td colSpan={3}>Artefatos: {arts.map((a) => a.name).join(', ')}</td><td /></tr>
           )}
-          <tr><td /><td colSpan={3}><strong>Total da legião</strong> · {legion.totalCards()} cartas</td><td className="num"><strong>{legion.totalCost()}</strong></td></tr>
+          <tr><td /><td colSpan={3}><strong>{tt("Total da legião")}</strong> · {legion.totalCards()} cartas</td><td className="num"><strong>{legion.totalCost()}</strong></td></tr>
         </tfoot>
       </table>
       )}
@@ -186,7 +187,7 @@ async function printWhenReady() {
 function CardsSheet({ legion }: { legion: Legion }) {
   return (
     <section className="ps-cards">
-      <p className="ps-cards-total">{legion.creatures.length} criaturas · {legion.totalCards()} cartas · <strong>{legion.totalCost()} pts</strong></p>
+      <p className="ps-cards-total">{legion.creatures.length}  {tt("criaturas ·")} {legion.totalCards()}  {tt("cartas ·")} <strong>{legion.totalCost()} pts</strong></p>
       <div className="ps-cards-grid">
         {legion.creatures.flatMap((c) => [
           <CreatureImage key={c.key} c={c} legion={legion} className="ps-cardimg" eager />,
@@ -224,7 +225,7 @@ function PrintCreature({ c, i, legion }: { c: import('../engine/engine').Creatur
 function FullReference({ legion }: { legion: Legion }) {
   return (
     <section className="ps-full">
-      <h2 className="ps-full-title">Referência das cartas</h2>
+      <h2 className="ps-full-title">{tt("Referência das cartas")}</h2>
       {legion.creatures.map((c, i) => (
         <PrintCreatureFull key={c.key} c={c} n={i + 1} legion={legion} />
       ))}
@@ -253,25 +254,25 @@ function PrintCreatureFull({ c, n, legion }: { c: Creature; n: number; legion: L
       <div className="ps-c-body">
         <div className="ps-c-main">
           <p className="ps-facts">
-            <span>Nível <b>{c.level}</b></span>
+            <span>{tt("Nível")} <b>{c.level}</b></span>
             <span><GameIcon type={c.alignment} color size={14} /> {ALIGN_LABEL[c.alignment]}{c.originalAlignment ? ` (era ${ALIGN_LABEL[c.originalAlignment]})` : ''}</span>
             {elements.map((e) => <span key={e}><GameIcon type={e} color size={14} /> {e}</span>)}
-            <span>Base {BASE_LABEL[c.base] ?? c.base}, {c.flyer ? 'voa' : 'terrestre'}</span>
+            <span>{tt("Base")} {BASE_LABEL[c.base] ?? c.base}, {c.flyer ? 'voa' : 'terrestre'}</span>
           </p>
           <p className="ps-stats">
-            <span><GameIcon type="pwv" color size={16} /> Ataque <b>{c.attack}</b></span>
-            <span><GameIcon type="agility" color size={16} /> Agilidade <b>{c.agility}</b></span>
-            <span><GameIcon type="health" color size={16} /> Vida <b>{c.health}</b></span>
-            <span><GameIcon type="armor" color size={16} /> Armadura <b>{c.baseArmorWithUpgrades()}</b>{c.baseArmorWithUpgrades() !== c.armor ? ` (base ${c.armor})` : ''}</span>
+            <span><GameIcon type="pwv" color size={16} />  {tt("Ataque")} <b>{c.attack}</b></span>
+            <span><GameIcon type="agility" color size={16} />  {tt("Agilidade")} <b>{c.agility}</b></span>
+            <span><GameIcon type="health" color size={16} />  {tt("Vida")} <b>{c.health}</b></span>
+            <span><GameIcon type="armor" color size={16} />  {tt("Armadura")} <b>{c.baseArmorWithUpgrades()}</b>{c.baseArmorWithUpgrades() !== c.armor ? tt(" (base {0})", c.armor) : ''}</span>
           </p>
           <p className="ps-line ps-attacks">
             <b>Ataques:</b>{' '}
             {d.primary_attacks.map((a, k) => (
-              <span key={k}>{k > 0 ? '; ' : ''}{a.description}, {a.type === 'Melee' ? 'corpo a corpo' : 'à distância'}, arco {ARC_LABEL[a.arc] ?? a.arc}, alcance {a.range}</span>
+              <span key={k}>{k > 0 ? '; ' : ''}{a.description}, {a.type === 'Melee' ? 'corpo a corpo' : tt("à distância")}, arco {ARC_LABEL[a.arc] ?? a.arc}{tt(", alcance")} {a.range}</span>
             ))}
           </p>
           <p className="ps-line ps-icons">
-            <b>Ações:</b> {c.actions.map((a) => <span key={a}><GameIcon type={a} size={14} /> {a}</span>)}
+            <b>{tt("Ações:")}</b> {c.actions.map((a) => <span key={a}><GameIcon type={a} size={14} /> {a}</span>)}
           </p>
           <p className="ps-line ps-icons">
             <b>Slots:</b> {c.upgrades.map((s, k) => <span key={k}><GameIcon type={s} size={14} /> {SLOT_LABEL[s] ?? s}</span>)}
@@ -280,7 +281,7 @@ function PrintCreatureFull({ c, n, legion }: { c: Creature; n: number; legion: L
         </div>
         <div className="ps-dials">
           <ManeuverDial grid={c.movement?.flight} label="Voo" />
-          <ManeuverDial grid={c.movement?.ground} label="Solo" />
+          <ManeuverDial grid={c.movement?.ground} label={tt("Solo")} />
         </div>
       </div>
 
@@ -300,14 +301,14 @@ function PrintUpgradeFull({ u, c, legion }: { u: Upgrade; c: Creature; legion: L
   const d = u.data;
   const slot = c.upgrades[c.equipped.indexOf(u)];
   const facts = [
-    d.level ? `nível ${d.level}+` : null,
+    d.level ? tt("nível {0}+", d.level) : null,
     d.element ? d.element : null,
     d.range !== null && d.range !== undefined && d.range !== '' ? `alcance ${d.range}` : null,
     d.arc ? `arco ${ARC_LABEL[d.arc] ?? d.arc}` : null,
-    d.area && d.area !== 'false' ? `área ${d.area}` : null,
+    d.area && d.area !== 'false' ? tt("área {0}", d.area) : null,
     d.dts ? `${d.dts} marcadores` : null,
     d.artifact ? `artefato${d.artifactSet ? ` ${d.artifactSet}` : ''}` : null,
-    d.unique ? 'única' : null,
+    d.unique ? tt("única") : null,
   ].filter(Boolean);
   return (
     <div className="ps-up">

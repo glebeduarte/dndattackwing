@@ -9,6 +9,7 @@ import { TiltCard } from '../ui/TiltCard';
 import { DiceRoll } from '../ui/DiceRoll';
 import { useScrollFx } from '../home/useScrollFx';
 import { PortalTour } from '../home/PortalTour';
+import { tt } from '../i18n/t';
 
 /* Regiões da carta de Vuthala, em porcentagem da imagem, na ordem da legenda. */
 const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = [
@@ -25,12 +26,12 @@ const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = 
 const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
 
 const SLOTS: [string, string, string][] = [
-  ['dragon', 'Dragão', 'sopros, presença aterradora e golpes de cauda, só para dragões'],
-  ['arcane', 'Arcano', 'magias de mago e feiticeiro, com nível mínimo'],
-  ['divine', 'Divino', 'orações e milagres de clérigos e paladinos'],
-  ['heroic', 'Heroico', 'talentos de quem luta: líderes, veteranos, caçadores'],
-  ['equipment', 'Equipamento', 'armas, armaduras, escudos e itens mágicos'],
-  ['monster', 'Monstro', 'instintos e habilidades de feras e gigantes'],
+  ['dragon', tt("Dragão"), tt("sopros, presença aterradora e golpes de cauda, só para dragões")],
+  ['arcane', 'Arcano', tt("magias de mago e feiticeiro, com nível mínimo")],
+  ['divine', 'Divino', tt("orações e milagres de clérigos e paladinos")],
+  ['heroic', 'Heroico', tt("talentos de quem luta: líderes, veteranos, caçadores")],
+  ['equipment', 'Equipamento', tt("armas, armaduras, escudos e itens mágicos")],
+  ['monster', 'Monstro', tt("instintos e habilidades de feras e gigantes")],
 ];
 
 // Carta oficial de um personagem que representa cada onda (imagens em public/home/waves).
@@ -54,7 +55,7 @@ export function Home() {
   }, []);
 
   useEffect(() => {
-    document.title = 'D&D Attack Wing · Construtor de legião';
+    document.title = tt("D&D Attack Wing · Construtor de legião");
   }, []);
 
   const root = useRef<HTMLDivElement>(null);
@@ -100,25 +101,26 @@ export function Home() {
     <div className="home" ref={root}>
       <header className="h-nav">
         <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
-        <nav aria-label="Seções" ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
+        <nav aria-label={tt("Seções")} ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
           <span className="h-nav-ind" aria-hidden />
           <a href="#jogo">O jogo</a>
           <a href="#portal">O portal</a>
           <Link to="/aventuras">Aventuras</Link>
-          <Link to="/jogar">Jogar contra a IA</Link>
+          <Link to="/jogar">{tt("Jogar contra a IA")}</Link>
           <Link to="/regras">Regras</Link>
         </nav>
-        <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? 'Voltar à legião' : 'Construir'}</Link>
+        <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? tt("Voltar à legião") : 'Construir'}</Link>
       </header>
 
       <section className="h-hero" aria-labelledby="h-title">
-        <img className="h-hero-art" src="/home/keyart.webp" alt="Dragão de escamas prateadas solta um sopro de gelo contra uma criatura de cristal" />
+        <img className="h-hero-art" src="/home/keyart.webp" alt={tt("Dragão de escamas prateadas solta um sopro de gelo contra uma criatura de cristal")} />
         <div className="h-hero-mist" aria-hidden />
         <div className="h-hero-copy">
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
-          <h1 id="h-title"><span className="h-title-line"><span>Monte sua legião</span></span> <span className="h-title-line"><span>de dragões</span></span></h1>
+          <h1 id="h-title"><span className="h-title-line"><span>{tt("Monte sua legião")}</span></span> <span className="h-title-line"><span>{tt("de dragões")}</span></span></h1>
           <p className="h-lead">
-            O construtor de legiões de D&D Attack Wing está de volta, com {stats.creatures} criaturas e {stats.upgrades} upgrades. Em volta dele há um portal para jogar: {stats.adventures} aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.
+            
+            {tt("O construtor de legiões de D&D Attack Wing está de volta, com")} {stats.creatures}  {tt("criaturas e")} {stats.upgrades}  {tt("upgrades. Em volta dele há um portal para jogar:")} {stats.adventures}  {tt("aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.")}
           </p>
           <p className="h-stats">
             <span><b data-count={stats.creatures}>{stats.creatures}</b> criaturas</span>
@@ -126,8 +128,8 @@ export function Home() {
             <span><b data-count={stats.adventures}>{stats.adventures}</b> aventuras</span>
           </p>
           <div className="h-cta">
-            <Link className="h-btn" to="/construtor">{hasLegion ? 'Continuar a legião' : 'Construir minha legião'}</Link>
-            <Link className="h-link" to="/gerador">Gerar uma legião pronta</Link>
+            <Link className="h-btn" to="/construtor">{hasLegion ? tt("Continuar a legião") : tt("Construir minha legião")}</Link>
+            <Link className="h-link" to="/gerador">{tt("Gerar uma legião pronta")}</Link>
           </div>
         </div>
       </section>
@@ -136,23 +138,23 @@ export function Home() {
 
       <section className="h-adv h-rise" aria-labelledby="adv-title">
         <div className="h-adv-head h-reveal">
-          <h2 id="adv-title">Campanhas para jogar em sequência</h2>
+          <h2 id="adv-title">{tt("Campanhas para jogar em sequência")}</h2>
           <p>
-            {stats.campaignTitles.join(' e ')} estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.
+            {stats.campaignTitles.join(' e ')}  {tt("estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.")}
           </p>
           <p className="h-adv-stats">
-            <span><strong>{stats.campaignChapters}</strong> capítulos de campanha</span>
-            <span><strong>{stats.portalAdventures}</strong> aventuras do portal</span>
-            <span><strong>{stats.terrainSheets}</strong> PDFs de terreno</span>
+            <span><strong>{stats.campaignChapters}</strong>  {tt("capítulos de campanha")}</span>
+            <span><strong>{stats.portalAdventures}</strong>  {tt("aventuras do portal")}</span>
+            <span><strong>{stats.terrainSheets}</strong>  {tt("PDFs de terreno")}</span>
           </p>
-          <Link className="h-btn h-btn-light" to="/aventuras">Ver as aventuras</Link>
+          <Link className="h-btn h-btn-light" to="/aventuras">{tt("Ver as aventuras")}</Link>
         </div>
         <div className="h-adv-wall h-reveal">
           {stats.heroTiles.map((a) => (
             <Link key={a.slug} to={`/aventuras/${a.slug}`} className="h-adv-tile">
               <img src={a.hero.replace('.webp', '-tile.webp')} width={720} height={540} alt="" loading="lazy" decoding="async" />
               <span className="h-adv-title">{a.title}</span>
-              <span className="h-adv-meta">{a.players} jogadores · {a.points.join(' x ')} pts · {a.playArea}</span>
+              <span className="h-adv-meta">{a.players} jogadores · {a.points.join(' x ')}  {tt("pts ·")} {a.playArea}</span>
             </Link>
           ))}
         </div>
@@ -160,16 +162,18 @@ export function Home() {
 
       <section className="h-play h-rise" aria-labelledby="play-title">
         <div className="h-play-copy h-reveal">
-          <h2 id="play-title">Sem adversário? Jogue contra a IA</h2>
+          <h2 id="play-title">{tt("Sem adversário? Jogue contra a IA")}</h2>
           <p>
-            Jogue uma partida completa na mesa virtual, em escala. Você gira os discos das suas criaturas na tela e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.
+            
+            {tt("Jogue uma partida completa na mesa virtual, em escala. Você gira os discos das suas criaturas na tela e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.")}
           </p>
           <p>
-            Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as {deckSize()} cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.
+            
+            {tt("Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as")} {deckSize()}  {tt("cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.")}
           </p>
           <div className="h-cta">
-            <Link className="h-btn h-btn-light" to="/jogar">Jogar contra a IA</Link>
-            <Link className="h-link h-link-light" to="/dano">Abrir as cartas de dano</Link>
+            <Link className="h-btn h-btn-light" to="/jogar">{tt("Jogar contra a IA")}</Link>
+            <Link className="h-link h-link-light" to="/dano">{tt("Abrir as cartas de dano")}</Link>
           </div>
         </div>
         <div className="h-play-table">
@@ -178,7 +182,7 @@ export function Home() {
             {slots.map((id, i) => {
               const c = damageById(id);
               return (
-                <TiltCard key={i} ref={(n) => { cardRefs.current[i] = n; }} className="h-dcard" label={`Carta de dano: ${c.pt}`} style={{ '--fr': `${[-8, 0, 8][i]}deg` } as CSSProperties}>
+                <TiltCard key={i} ref={(n) => { cardRefs.current[i] = n; }} className="h-dcard" label={tt("Carta de dano: {0}", c.pt)} style={{ '--fr': `${[-8, 0, 8][i]}deg` } as CSSProperties}>
                   <div className="h-flip">
                     <div className="h-face"><DamageCardView card={c} /></div>
                     <div className="h-face h-back" />
@@ -188,7 +192,7 @@ export function Home() {
             })}
           </div>
           <div className="h-play-actions">
-            <button type="button" className="h-btn" onClick={drawDamage}>Comprar carta de dano</button>
+            <button type="button" className="h-btn" onClick={drawDamage}>{tt("Comprar carta de dano")}</button>
             <span className="h-play-note">{DAMAGE_CARDS.length} tipos, {deckSize()} cartas</span>
           </div>
           <DiceRoll />
@@ -197,17 +201,19 @@ export function Home() {
 
       <section id="jogo" className="h-game" aria-labelledby="jogo-title">
         <div className="h-game-copy h-reveal">
-          <h2 id="jogo-title">Dragões em miniatura, manobras às cegas</h2>
+          <h2 id="jogo-title">{tt("Dragões em miniatura, manobras às cegas")}</h2>
           <p>
-            D&D Attack Wing é o jogo de miniaturas da WizKids ambientado nos Reinos Esquecidos, lançado em 2014. Cada jogador comanda uma legião de dragões, gigantes, elfos e anjos pré-pintados e escolhe em segredo a manobra de cada criatura no seu disco. As manobras se revelam ao mesmo tempo, as criaturas se movem pela mesa e o combate se resolve nos dados.
+            
+            {tt("D&D Attack Wing é o jogo de miniaturas da WizKids ambientado nos Reinos Esquecidos, lançado em 2014. Cada jogador comanda uma legião de dragões, gigantes, elfos e anjos pré-pintados e escolhe em segredo a manobra de cada criatura no seu disco. As manobras se revelam ao mesmo tempo, as criaturas se movem pela mesa e o combate se resolve nos dados.")}
           </p>
           <p>
-            A legião é montada antes da partida, contando pontos: cada criatura tem um custo e slots onde entram upgrades, que também custam pontos. É essa conta que o construtor faz por você.
+            
+            {tt("A legião é montada antes da partida, contando pontos: cada criatura tem um custo e slots onde entram upgrades, que também custam pontos. É essa conta que o construtor faz por você.")}
           </p>
         </div>
 
         <figure className="h-anatomy h-reveal">
-          <TiltCard className="h-anatomy-card" label="Carta de Vuthala, Young Black Dragon, custo 28, nível 6">
+          <TiltCard className="h-anatomy-card" label={tt("Carta de Vuthala, Young Black Dragon, custo 28, nível 6")}>
             <img src="/home/vuthala.webp" width={468} height={654} alt="" loading="lazy" />
             {REGIONS.map((r, i) => (
               <span key={i} className="h-halo" data-step={r.step} aria-hidden style={{ left: `${r.l}%`, top: `${r.t}%`, width: `${r.w}%`, height: `${r.h}%` }} />
@@ -217,14 +223,14 @@ export function Home() {
             {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} />)}
           </svg>
           <figcaption>
-            <h3>O que a carta conta</h3>
+            <h3>{tt("O que a carta conta")}</h3>
             <dl>
-              <div><dt>Selo vermelho</dt><dd>o custo em pontos da criatura: Vuthala custa 28</dd></div>
-              <div><dt>Coluna de ícones</dt><dd>os slots de upgrade: três de Dragão e um Arcano</dd></div>
-              <div><dt>Blocos coloridos</dt><dd>ataque, agilidade, vida e armadura</dd></div>
-              <div><dt>Escudos à direita</dt><dd>os ataques, com alcance e tipo</dd></div>
-              <div><dt>Ícones no pé</dt><dd>as ações que a criatura pode fazer</dd></div>
-              <div><dt>Medalhões</dt><dd>alinhamento, elemento e nível</dd></div>
+              <div><dt>Selo vermelho</dt><dd>{tt("o custo em pontos da criatura: Vuthala custa 28")}</dd></div>
+              <div><dt>{tt("Coluna de ícones")}</dt><dd>{tt("os slots de upgrade: três de Dragão e um Arcano")}</dd></div>
+              <div><dt>Blocos coloridos</dt><dd>{tt("ataque, agilidade, vida e armadura")}</dd></div>
+              <div><dt>{tt("Escudos à direita")}</dt><dd>{tt("os ataques, com alcance e tipo")}</dd></div>
+              <div><dt>{tt("Ícones no pé")}</dt><dd>{tt("as ações que a criatura pode fazer")}</dd></div>
+              <div><dt>{tt("Medalhões")}</dt><dd>{tt("alinhamento, elemento e nível")}</dd></div>
             </dl>
           </figcaption>
         </figure>
@@ -232,21 +238,23 @@ export function Home() {
 
       <section id="memoria" className="h-memory" aria-labelledby="memoria-title">
         <div className="h-memory-head h-reveal">
-          <h2 id="memoria-title">Um jogo de 2014 que ainda tem mesa</h2>
+          <h2 id="memoria-title">{tt("Um jogo de 2014 que ainda tem mesa")}</h2>
           <p>
-            D&D Attack Wing chegou em 2014 e cresceu onda após onda: dragões cromáticos e metálicos, gigantes, anjos, elfos, cultistas e heróis como Drizzt. Depois o jogo foi descontinuado. As miniaturas deixaram as lojas, mas continuam nas prateleiras de quem joga, e as partidas seguem acontecendo.
+            
+            {tt("D&D Attack Wing chegou em 2014 e cresceu onda após onda: dragões cromáticos e metálicos, gigantes, anjos, elfos, cultistas e heróis como Drizzt. Depois o jogo foi descontinuado. As miniaturas deixaram as lojas, mas continuam nas prateleiras de quem joga, e as partidas seguem acontecendo.")}
           </p>
           <p>
-            Este construtor guarda essa memória: todas as criaturas e todos os upgrades lançados, com as regras de cada carta, para que qualquer legião daquela época possa ser montada de novo.
+            
+            {tt("Este construtor guarda essa memória: todas as criaturas e todos os upgrades lançados, com as regras de cada carta, para que qualquer legião daquela época possa ser montada de novo.")}
           </p>
         </div>
 
-        <div className="h-fan" role="group" aria-label="Cartas de criatura">
+        <div className="h-fan" role="group" aria-label={tt("Cartas de criatura")}>
           {[
-            ['drizzt', "Carta de Drizzt Do'Urden, Drow Elf Ranger, custo 40"],
-            ['janic', 'Carta de Janic, Adult Brass Dragon, custo 39'],
-            ['vakka', 'Carta de Vakka, Ancient Silver Dragon, custo 57'],
-            ['sarpiel', 'Carta de Sarpiel, Movanic Deva Angel, custo 40'],
+            ['drizzt', tt("Carta de Drizzt Do'Urden, Drow Elf Ranger, custo 40")],
+            ['janic', tt("Carta de Janic, Adult Brass Dragon, custo 39")],
+            ['vakka', tt("Carta de Vakka, Ancient Silver Dragon, custo 57")],
+            ['sarpiel', tt("Carta de Sarpiel, Movanic Deva Angel, custo 40")],
           ].map(([f, alt]) => (
             <TiltCard key={f} label={alt}><img src={`/home/${f}.webp`} alt="" loading="lazy" /></TiltCard>
           ))}
@@ -256,7 +264,7 @@ export function Home() {
 
       <section className="h-timeline" aria-labelledby="waves-title">
         <div className="h-timeline-head">
-          <h3 id="waves-title">Do kit inicial à décima onda</h3>
+          <h3 id="waves-title">{tt("Do kit inicial à décima onda")}</h3>
           <div className="h-wave-bar" aria-hidden><i /></div>
         </div>
         <div className="h-wave-view">
@@ -265,7 +273,7 @@ export function Home() {
               <li key={e.wave} tabIndex={0}>
                 {WAVE_CARDS[e.wave] ? (
                   <figure className="h-wave-card">
-                    <img src={`/home/waves/${WAVE_CARDS[e.wave].file}.webp`} alt={`Carta de ${WAVE_CARDS[e.wave].name}`} width={200} height={280} loading="lazy" decoding="async" />
+                    <img src={`/home/waves/${WAVE_CARDS[e.wave].file}.webp`} alt={tt("Carta de {0}", WAVE_CARDS[e.wave].name)} width={200} height={280} loading="lazy" decoding="async" />
                   </figure>
                 ) : (
                   <div className="h-minis" aria-hidden>
@@ -281,18 +289,19 @@ export function Home() {
             ))}
           </ol>
         </div>
-        <p className="h-waves-note">Além das ondas, {stats.op} kits de jogo organizado trouxeram cartas promocionais para os torneios. Todas estão no catálogo.</p>
+        <p className="h-waves-note">{tt("Além das ondas,")} {stats.op}  {tt("kits de jogo organizado trouxeram cartas promocionais para os torneios. Todas estão no catálogo.")}</p>
       </section>
 
       <section id="upgrades" className="h-upgrades" aria-labelledby="upgrades-title">
         <div className="h-up-cards">
-          <TiltCard label="Carta de upgrade Frightful Presence, custo 4"><img src="/home/frightful-presence.webp" width={375} height={525} alt="" loading="lazy" /></TiltCard>
-          <TiltCard label="Carta de upgrade Witch Bolt, magia arcana, custo 3"><img src="/home/witch-bolt.webp" width={240} height={336} alt="" loading="lazy" /></TiltCard>
+          <TiltCard label={tt("Carta de upgrade Frightful Presence, custo 4")}><img src="/home/frightful-presence.webp" width={375} height={525} alt="" loading="lazy" /></TiltCard>
+          <TiltCard label={tt("Carta de upgrade Witch Bolt, magia arcana, custo 3")}><img src="/home/witch-bolt.webp" width={240} height={336} alt="" loading="lazy" /></TiltCard>
         </div>
         <div className="h-up-copy h-reveal">
           <h2 id="upgrades-title">Upgrades decidem a batalha</h2>
           <p>
-            Cada ícone na coluna da criatura é um slot, e cada slot aceita um tipo de upgrade. O construtor só oferece o que cabe: confere o tipo do slot, o nível, o alinhamento, o tamanho da base e as cartas que já estão equipadas, e calcula custos que mudam de criatura para criatura, como os sopros que custam o ataque do dragão.
+            
+            {tt("Cada ícone na coluna da criatura é um slot, e cada slot aceita um tipo de upgrade. O construtor só oferece o que cabe: confere o tipo do slot, o nível, o alinhamento, o tamanho da base e as cartas que já estão equipadas, e calcula custos que mudam de criatura para criatura, como os sopros que custam o ataque do dragão.")}
           </p>
           <ul className="h-slots">
             {SLOTS.map(([icon, name, desc]) => (
@@ -307,30 +316,31 @@ export function Home() {
 
       <section id="manual" className="h-manual" aria-labelledby="manual-title">
         <a className="h-manual-cover h-reveal" href={MANUAL} download>
-          <img src="/manual/capa.webp" width={579} height={819} alt="Capa do livro de regras de D&D Attack Wing" loading="lazy" />
+          <img src="/manual/capa.webp" width={579} height={819} alt={tt("Capa do livro de regras de D&D Attack Wing")} loading="lazy" />
         </a>
         <div className="h-manual-copy h-reveal">
-          <h2 id="manual-title">As regras, do jeito mais fácil</h2>
+          <h2 id="manual-title">{tt("As regras, do jeito mais fácil")}</h2>
           <p>
-            Um guia completo para ler na tela, com diagramas de manobras, alcance, arcos e ataques em área, um combate passo a passo e um resumo para a mesa. O livro de regras original, com 40 páginas em PDF, continua disponível para baixar.
+            
+            {tt("Um guia completo para ler na tela, com diagramas de manobras, alcance, arcos e ataques em área, um combate passo a passo e um resumo para a mesa. O livro de regras original, com 40 páginas em PDF, continua disponível para baixar.")}
           </p>
           <div className="h-cta">
-            <Link className="h-btn" to="/regras">Ler as regras no portal</Link>
-            <a className="h-link h-link-dark" href={MANUAL} download>Baixar o PDF</a>
-            <Link className="h-link h-link-dark" to="/aventuras">Jogar as aventuras do livro</Link>
+            <Link className="h-btn" to="/regras">{tt("Ler as regras no portal")}</Link>
+            <a className="h-link h-link-dark" href={MANUAL} download>{tt("Baixar o PDF")}</a>
+            <Link className="h-link h-link-dark" to="/aventuras">{tt("Jogar as aventuras do livro")}</Link>
           </div>
-          <p className="h-manual-meta">PDF do livro: 1,2 MB, gratuito.</p>
+          <p className="h-manual-meta">{tt("PDF do livro: 1,2 MB, gratuito.")}</p>
         </div>
       </section>
 
       <section className="h-invite" aria-labelledby="invite-title">
         <img className="h-invite-mark" src="/brand-dragon-light.png" width={329} height={362} alt="" aria-hidden />
         <div className="h-invite-copy h-reveal">
-          <h2 id="invite-title">Sua legião começa com uma criatura</h2>
-          <p>Escolha um dragão, preencha os slots, peça a análise da legião e leve a lista para a mesa: salve no navegador, exporte para um arquivo, compartilhe por link ou imprima a folha para o torneio.</p>
+          <h2 id="invite-title">{tt("Sua legião começa com uma criatura")}</h2>
+          <p>{tt("Escolha um dragão, preencha os slots, peça a análise da legião e leve a lista para a mesa: salve no navegador, exporte para um arquivo, compartilhe por link ou imprima a folha para o torneio.")}</p>
           <div className="h-cta">
-            <Link className="h-btn h-btn-light" to="/construtor">Construir minha legião</Link>
-            <Link className="h-link h-link-light" to="/gerador">Gerar uma legião pelas regras</Link>
+            <Link className="h-btn h-btn-light" to="/construtor">{tt("Construir minha legião")}</Link>
+            <Link className="h-link h-link-light" to="/gerador">{tt("Gerar uma legião pelas regras")}</Link>
           </div>
         </div>
       </section>
@@ -338,7 +348,8 @@ export function Home() {
       <footer className="h-footer">
         <p className="h-footer-name"><Mark size={26} light /> Attack Wing</p>
         <p>
-          Ferramenta de fã, gratuita e sem fins comerciais. D&D Attack Wing, nomes, textos, ilustrações e ícones das cartas são da WizKids e da Wizards of the Coast. Dados reconstruídos a partir do antigo construtor do dndaw.com.
+          
+          {tt("Ferramenta de fã, gratuita e sem fins comerciais. D&D Attack Wing, nomes, textos, ilustrações e ícones das cartas são da WizKids e da Wizards of the Coast. Dados reconstruídos a partir do antigo construtor do dndaw.com.")}
         </p>
       </footer>
     </div>

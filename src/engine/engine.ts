@@ -2,6 +2,7 @@
 // As classes são mutáveis, como no original; a camada de estado (store.ts) avisa a interface após cada mudança.
 
 import type { Alignment, CreatureData, Rule, UpgradeData } from './types';
+import { tt } from '../i18n/t';
 
 export const ENUM_ALIGNMENTS = ['Good', 'Evil', 'Neutral'] as const;
 export const ENUM_ELEMENTS = ['Acid', 'Cold', 'Disease', 'Fire', 'Lightning', 'Negative', 'Poison', 'Positive', 'Thunder'] as const;
@@ -187,7 +188,7 @@ export const COMMANDS: Record<string, CommandFactory> = {
     test(ctx, undoing) {
       const num = cmd.params.num ?? 1;
       if (undoing && ctx.creature.numberOpenUpgradeSlotsOfType(cmd.params.type, true) < num) {
-        cmd.error = `Libere ${num > 1 ? `${num} slots` : 'o slot'} ${cmd.params.type} antes de remover este upgrade.`;
+        cmd.error = tt("Libere {0} {1} antes de remover este upgrade.", num > 1 ? `${num} slots` : 'o slot', cmd.params.type);
         return false;
       }
       return true;
@@ -228,7 +229,7 @@ export const COMMANDS: Record<string, CommandFactory> = {
     test(ctx, undoing) {
       const t = cmd.params.token;
       if (undoing && (ctx.legion.tokens[t] ?? 0) < 1) {
-        cmd.error = `É preciso ter um marcador ${t} livre para remover este upgrade.`;
+        cmd.error = tt("É preciso ter um marcador {0} livre para remover este upgrade.", t);
         return false;
       }
       return true;
@@ -310,7 +311,7 @@ export const COMMANDS: Record<string, CommandFactory> = {
   remove_own_slot: (cmd) => ({
     execute(ctx) {
       if (!ctx.creature.removeUpgradeSlotOfType(cmd.params.type)) {
-        cmd.error = `É preciso um slot ${cmd.params.type} livre para remover.`;
+        cmd.error = tt("É preciso um slot {0} livre para remover.", cmd.params.type);
         return false;
       }
       cmd.remove = true;
@@ -330,7 +331,7 @@ export const COMMANDS: Record<string, CommandFactory> = {
     },
     test(ctx, undoing) {
       if (undoing && ctx.upgrade.uid === cmd.uid && ctx.legion.legionArtifacts().length > 1) {
-        cmd.error = 'Não é possível remover com mais de um artefato na legião.';
+        cmd.error = tt("Não é possível remover com mais de um artefato na legião.");
         return false;
       }
       return true;
@@ -394,7 +395,7 @@ export function processCommands(cmds: Command[], ctx: Ctx, undoing = false): str
         if (undoing) d.execute(ctx);
         else if (d.undo) d.undo(ctx);
       }
-      return cmd.error || 'Erro desconhecido';
+      return cmd.error || tt("Erro desconhecido");
     }
     done.push(cmd);
   }
@@ -698,7 +699,7 @@ export class Creature {
 
   /** Equipa um upgrade novo. Retorna null em caso de sucesso, ou a mensagem de erro. */
   equipUpgrade(u: Upgrade, legion: Legion): string | null {
-    if (!this.canEquipUpgrade(u)) return `${u.name} não pode ser equipado em ${this.name}.`;
+    if (!this.canEquipUpgrade(u)) return tt("{0} não pode ser equipado em {1}.", u.name, this.name);
     const ctx: Ctx = { creature: this, upgrade: u, legion };
 
     let err = processCommands(u.preEquipCommands(), ctx, false);
@@ -722,7 +723,7 @@ export class Creature {
     if (slot === null) {
       processCommands(this.pre_equip_commands, ctx, true);
       processCommands(u.preEquipCommands(), ctx, true);
-      return `Não há slot livre para ${u.name}.`;
+      return tt("Não há slot livre para {0}.", u.name);
     }
     if (u.own_slot_from !== null) depUid = u.own_slot_from;
 
@@ -741,8 +742,8 @@ export class Creature {
 
   unequipUpgrade(u: Upgrade, legion: Legion): string | null {
     const slot = this.equipped.indexOf(u);
-    if (slot < 0) return `Não foi possível remover ${u.name}.`;
-    if (u.isDependedOn()) return `${u.name} não pode ser removido por causa de ${u.dependedOnBy.map((d) => d.name).join(', ')}.`;
+    if (slot < 0) return tt("Não foi possível remover {0}.", u.name);
+    if (u.isDependedOn()) return tt("{0} não pode ser removido por causa de {1}.", u.name, u.dependedOnBy.map((d) => d.name).join(', '));
     const ctx: Ctx = { creature: this, upgrade: u, legion };
 
     let err = processCommands(u.preEquipCommands(), ctx, true);
@@ -813,7 +814,7 @@ export class Legion {
     if (data.unique) {
       const key = data.uniquename || data.name;
       if (this.creatures.some((c) => c.unique && (c.name === data.name || c.uniqueName === key))) {
-        return `${data.name} já está na sua legião.`;
+        return tt("{0} já está na sua legião.", data.name);
       }
     }
     this.creatures.push(new Creature(data));
@@ -821,7 +822,7 @@ export class Legion {
   }
 
   removeCreature(c: Creature): string | null {
-    if (c.originalAlignment) return 'Restaure o alinhamento antes de remover esta criatura.';
+    if (c.originalAlignment) return tt("Restaure o alinhamento antes de remover esta criatura.");
     // Remove primeiro quem depende de alguém, do último slot para o primeiro.
     let guard = 0;
     while (c.equippedUpgrades().length && guard++ < 50) {
@@ -830,7 +831,7 @@ export class Legion {
       const err = c.unequipUpgrade(next, this);
       if (err) return err;
     }
-    if (c.equippedUpgrades().length) return `Não foi possível remover os upgrades de ${c.name}.`;
+    if (c.equippedUpgrades().length) return tt("Não foi possível remover os upgrades de {0}.", c.name);
     this.creatures = this.creatures.filter((x) => x !== c);
     return null;
   }
@@ -852,25 +853,25 @@ export class Legion {
 
   /** Motivo, em palavras, pelo qual um upgrade não entra numa criatura. */
   whyNot(c: Creature, u: Upgrade): string | null {
-    if (u.unique && this.containsUpgrade(u)) return 'Único: já está na legião';
-    if (c.slotContainingUpgrade(u) > -1) return 'Já equipado nesta criatura';
+    if (u.unique && this.containsUpgrade(u)) return tt("Único: já está na legião");
+    if (c.slotContainingUpgrade(u) > -1) return tt("Já equipado nesta criatura");
     if (u.artifact && this.legionArtifacts().length > 0 && !this.canCreatureEquipUpgrade(c, u)) {
-      return c.hasArtifactEquipped() ? 'Um artefato por criatura' : 'Limite de artefatos da legião';
+      return c.hasArtifactEquipped() ? tt("Um artefato por criatura") : tt("Limite de artefatos da legião");
     }
     const fits =
       c.openUpgradeSlotOfType(u.upgrade) !== null ||
       c.openUpgradeSlotOfType(u.hasAlternateSlot(c)) !== null ||
       c.openUpgradeSlotOfType(c.alternateSlotCommandFor(u)?.params?.slot ?? null) !== null ||
       !!c.upgradeAddsOwnSlot(u);
-    if (!fits) return c.upgrades.some((s) => s === u.upgrade) || u.upgrade === 'Universal' ? 'Sem slot livre' : `Sem slot ${u.upgrade}`;
-    if (!u.creatureCanEquip(c)) return 'Restrição da carta';
+    if (!fits) return c.upgrades.some((s) => s === u.upgrade) || u.upgrade === 'Universal' ? tt("Sem slot livre") : tt("Sem slot {0}", u.upgrade);
+    if (!u.creatureCanEquip(c)) return tt("Restrição da carta");
     return null;
   }
 
   equip(c: Creature, data: UpgradeData): string | null {
     const u = new Upgrade(data);
-    if (u.unique && this.containsUpgrade(u)) return `Você já equipou ${u.name}.`;
-    if (!this.canCreatureEquipUpgrade(c, u)) return this.whyNot(c, u) ?? `${u.name} não pode ser equipado em ${c.name}.`;
+    if (u.unique && this.containsUpgrade(u)) return tt("Você já equipou {0}.", u.name);
+    if (!this.canCreatureEquipUpgrade(c, u)) return this.whyNot(c, u) ?? tt("{0} não pode ser equipado em {1}.", u.name, c.name);
     return c.equipUpgrade(u, this);
   }
 
@@ -882,7 +883,7 @@ export class Legion {
     if (!c.validateUpgrades()) {
       c.alignment = original;
       c.originalAlignment = null;
-      return 'Um upgrade impede a mudança de alinhamento.';
+      return tt("Um upgrade impede a mudança de alinhamento.");
     }
     this.tokens.Evil -= 1;
     return null;
@@ -894,7 +895,7 @@ export class Legion {
     c.alignment = c.originalAlignment;
     if (!c.validateUpgrades()) {
       c.alignment = current;
-      return 'Um upgrade impede a mudança de alinhamento.';
+      return tt("Um upgrade impede a mudança de alinhamento.");
     }
     c.originalAlignment = null;
     this.tokens.Evil += 1;
@@ -935,7 +936,7 @@ export function loadLegionFromCode(code: string, catalog: Catalog): LoadResult {
   try {
     text = decodeLegionCode(code);
   } catch {
-    return { legion, problems: ['Código de legião inválido.'] };
+    return { legion, problems: [tt("Código de legião inválido.")] };
   }
   if (!text) return { legion, problems };
   const alignments: string[] = [];
@@ -946,7 +947,7 @@ export function loadLegionFromCode(code: string, catalog: Catalog): LoadResult {
     const [cuid, ...slots] = main.split(':');
     const data = catalog.creatureByUid.get(Number(cuid));
     if (!data) {
-      problems.push(`Criatura ${cuid} não encontrada.`);
+      problems.push(tt("Criatura {0} não encontrada.", cuid));
       continue;
     }
     const err = legion.addCreature(data);
@@ -969,7 +970,7 @@ export function loadLegionFromCode(code: string, catalog: Catalog): LoadResult {
   for (const p of pending) {
     p.uids = p.uids.filter((uid) => {
       if (catalog.upgradeByUid.has(uid)) return true;
-      problems.push(`Upgrade ${uid} não encontrado.`);
+      problems.push(tt("Upgrade {0} não encontrado.", uid));
       return false;
     });
   }
@@ -986,7 +987,7 @@ export function loadLegionFromCode(code: string, catalog: Catalog): LoadResult {
     if (!progress) break;
   }
   for (const p of pending) {
-    for (const uid of p.uids) problems.push(`${catalog.upgradeByUid.get(uid)?.name ?? uid} não coube em ${p.creature.name}.`);
+    for (const uid of p.uids) problems.push(tt("{0} não coube em {1}.", catalog.upgradeByUid.get(uid)?.name ?? uid, p.creature.name));
   }
   for (const a of alignments) legion.tokens[a] = (legion.tokens[a] ?? 0) - 1;
   return { legion, problems };

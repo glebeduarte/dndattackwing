@@ -5,6 +5,7 @@ import {
 } from '../engine/table';
 import { avatarFor } from '../data/avatars';
 import type { ScState, ScToken } from '../engine/scenarioHooks';
+import { tt } from '../i18n/t';
 
 /* Mesa de 90 x 90 cm desenhada em escala: bases, arcos, régua de alcance e gabaritos de manobra. */
 
@@ -36,7 +37,7 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
           <text y={img ? s / 2 + 13 : s / 2 - 6 > 8 ? 10 : 6} textAnchor="middle" fontSize={Math.max(9, Math.min(13, s / 5))} fontWeight={600} fill="#1d1815" style={{ pointerEvents: 'none' }}>
             {u.name.length > 14 ? `${u.name.slice(0, 13)}…` : u.name}
           </text>
-          {u.flyer && <text y={-s / 2 - 4} textAnchor="middle" fontSize={11} fill="#5d554c" style={{ pointerEvents: 'none' }}>{u.air ? 'no ar' : 'no solo'}</text>}
+          {u.flyer && <text y={-s / 2 - 4} textAnchor="middle" fontSize={11} fill="#5d554c" style={{ pointerEvents: 'none' }}>{u.air ? tt("no ar") : tt("no solo")}</text>}
         </g>
       )}
     </g>
@@ -252,7 +253,7 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   return (
     <div className="tb">
       <div className="tb-board">
-        <svg ref={svg} viewBox="-12 -12 924 924" onPointerMove={move} onPointerUp={up} onPointerLeave={up} onPointerDown={() => { setSel(null); setPreview(null); }} role="img" aria-label="Mesa de 90 por 90 centímetros">
+        <svg ref={svg} viewBox="-12 -12 924 924" onPointerMove={move} onPointerUp={up} onPointerLeave={up} onPointerDown={() => { setSel(null); setPreview(null); }} role="img" aria-label={tt("Mesa de 90 por 90 centímetros")}>
           <rect x={0} y={0} width={BOARD} height={BOARD} fill="#e9e2d4" stroke="#5d554c" strokeWidth={2} />
           {Array.from({ length: 11 }, (_, i) => (i + 1) * RANGE_BAND).map((v) => (
             <g key={v} stroke="#d8cfbf" strokeWidth={1}><line x1={v} y1={0} x2={v} y2={BOARD} /><line x1={0} y1={v} x2={BOARD} y2={v} /></g>
@@ -292,7 +293,7 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
           ))}
           {ghost && su && <Base u={su} p={ghost.pose} ghost />}
           {su && sp && (mode === 'free' || (mode === 'place' && movable?.(su.id))) && (() => { const h = { x: sp.x + fwd(sp.a).x * (sizeOf(su) / 2 + 22), y: sp.y + fwd(sp.a).y * (sizeOf(su) / 2 + 22) }; return (
-            <circle cx={h.x} cy={h.y} r={10} fill="#fff" stroke="#1d1815" strokeWidth={2} style={{ cursor: 'grab', touchAction: 'none' }} onPointerDown={(e) => down(e, su.id, 'rotate')}><title>Arraste para girar</title></circle>
+            <circle cx={h.x} cy={h.y} r={10} fill="#fff" stroke="#1d1815" strokeWidth={2} style={{ cursor: 'grab', touchAction: 'none' }} onPointerDown={(e) => down(e, su.id, 'rotate')}><title>{tt("Arraste para girar")}</title></circle>
           ); })()}
           {meas && (() => {
             const pa = view[meas.a.id], pb = view[meas.b.id];
@@ -300,12 +301,12 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
               <g pointerEvents="none">
                 <line x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#1d1815" strokeWidth={2} strokeDasharray="10 6" />
                 <rect x={(pa.x + pb.x) / 2 - 62} y={(pa.y + pb.y) / 2 - 16} width={124} height={30} rx={8} fill="#1d1815" />
-                <text x={(pa.x + pb.x) / 2} y={(pa.y + pb.y) / 2 + 5} textAnchor="middle" fontSize={15} fill="#fff" fontWeight={600}>{meas.r ? `Alcance ${meas.r}` : 'Fora de alcance'}</text>
+                <text x={(pa.x + pb.x) / 2} y={(pa.y + pb.y) / 2 + 5} textAnchor="middle" fontSize={15} fill="#fff" fontWeight={600}>{meas.r ? tt("Alcance {0}", meas.r) : tt("Fora de alcance")}</text>
               </g>
             );
           })()}
-          <text x={BOARD / 2} y={-2} textAnchor="middle" fontSize={11} fill="#5d554c">{scene ? `N${scene.edges.find((e) => e.edge === 'N') ? ` · ${scene.edges.find((e) => e.edge === 'N')!.label}` : ''}` : 'N · área inicial da IA'}</text>
-          <text x={BOARD / 2} y={BOARD + 11} textAnchor="middle" fontSize={11} fill="#5d554c">{scene ? `S${scene.edges.find((e) => e.edge === 'S') ? ` · ${scene.edges.find((e) => e.edge === 'S')!.label}` : ''}` : 'S · sua área inicial'}</text>
+          <text x={BOARD / 2} y={-2} textAnchor="middle" fontSize={11} fill="#5d554c">{scene ? `N${scene.edges.find((e) => e.edge === 'N') ? ` · ${scene.edges.find((e) => e.edge === 'N')!.label}` : ''}` : tt("N · área inicial da IA")}</text>
+          <text x={BOARD / 2} y={BOARD + 11} textAnchor="middle" fontSize={11} fill="#5d554c">{scene ? `S${scene.edges.find((e) => e.edge === 'S') ? ` · ${scene.edges.find((e) => e.edge === 'S')!.label}` : ''}` : tt("S · sua área inicial")}</text>
           {scene?.edges.filter((e) => e.edge === 'W' || e.edge === 'E').map((e) => (
             <text key={e.edge} x={e.edge === 'W' ? -3 : BOARD + 3} y={BOARD / 2} textAnchor="middle" fontSize={11} fill="#5d554c" transform={`rotate(${e.edge === 'W' ? -90 : 90} ${e.edge === 'W' ? -3 : BOARD + 3} ${BOARD / 2})`}>{e.edge === 'W' ? 'O' : 'L'} · {e.label}</text>
           ))}
@@ -313,11 +314,11 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
       </div>
 
       {!hideSide && <div className="tb-side">
-        {!su && <p className="muted">Toque numa base para selecionar. Arraste para mover; arraste o círculo branco à frente dela para girar. A régua mostra os quatro alcances a partir da borda da base.</p>}
+        {!su && <p className="muted">{tt("Toque numa base para selecionar. Arraste para mover; arraste o círculo branco à frente dela para girar. A régua mostra os quatro alcances a partir da borda da base.")}</p>}
         {su && sp && (
           <>
             <h3 className={`tb-name side-${su.side}`}>{su.name}</h3>
-            <p className="muted">Base {su.base === 'Large' ? 'grande' : su.base === 'Huge' ? 'enorme' : 'pequena'} · {Math.round(sizeOf(su))} mm · nível {su.level}</p>
+            <p className="muted">{tt("Base")} {su.base === 'Large' ? 'grande' : su.base === 'Huge' ? 'enorme' : 'pequena'} · {Math.round(sizeOf(su))}  {tt("mm · nível")} {su.level}</p>
             <div className="tb-row">
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => rotate(-45)}>↺ 45°</button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => rotate(-15)}>↺ 15°</button>
@@ -325,8 +326,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => rotate(45)}>45° ↻</button>
             </div>
             <div className="tb-row">
-              <button type="button" className={`btn btn-sm ${measure === su.id ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMeasure(measure === su.id ? null : su.id)}>{measure === su.id ? 'Toque no alvo…' : 'Medir a partir dela'}</button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowRings((v) => !v)}>{showRings ? 'Esconder régua' : 'Mostrar régua'}</button>
+              <button type="button" className={`btn btn-sm ${measure === su.id ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMeasure(measure === su.id ? null : su.id)}>{measure === su.id ? tt("Toque no alvo…") : 'Medir a partir dela'}</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowRings((v) => !v)}>{showRings ? tt("Esconder régua") : tt("Mostrar régua")}</button>
               {su.flyer && onAltitude && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAltitude(su.id, !su.air)}>{su.air ? 'Pousar' : 'Decolar'}</button>}
             </div>
             {maneuvers.length > 0 && (
@@ -366,9 +367,9 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
         )}
         {meas && (
           <div className="tb-meas">
-            <p><strong>{meas.a.name}</strong> até <strong>{meas.b.name}</strong></p>
-            <p className="tb-big">{meas.r ? `Alcance ${meas.r}` : 'Fora de alcance'} <span className="muted">· {(meas.d / 10).toFixed(1)} cm</span></p>
-            <p>{meas.front ? 'Dentro do arco frontal.' : meas.rear ? 'No arco traseiro.' : 'Fora dos arcos.'}</p>
+            <p><strong>{meas.a.name}</strong>  {tt("até")} <strong>{meas.b.name}</strong></p>
+            <p className="tb-big">{meas.r ? tt("Alcance {0}", meas.r) : tt("Fora de alcance")} <span className="muted">· {(meas.d / 10).toFixed(1)} cm</span></p>
+            <p>{meas.front ? tt("Dentro do arco frontal.") : meas.rear ? tt("No arco traseiro.") : tt("Fora dos arcos.")}</p>
           </div>
         )}
       </div>}

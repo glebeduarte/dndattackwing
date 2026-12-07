@@ -3,6 +3,7 @@
 
 import { damageById, shuffledDeck } from '../data/damage';
 import type { Maneuver, Rng, Unit } from './opponent';
+import { tt } from '../i18n/t';
 
 export interface DmgCard { key: number; id: string; tokens: number }
 export interface DeckHolder { deck?: string[]; cardSeq?: number }
@@ -38,27 +39,27 @@ export function applyCrit(u: Unit, h: DeckHolder, rng: Rng, out: DrawLog[] = [])
   let note = card.effect ? `Efeito: ${card.effect}` : '';
   switch (id) {
     case 'double-damage':
-      u.dmg += 1; flipDown(u, key); note = 'Sofreu 1 dano normal a mais.'; break;
+      u.dmg += 1; flipDown(u, key); note = tt("Sofreu 1 dano normal a mais."); break;
     case 'crushed': {
       const f = ATK_FACE(rng);
       flipDown(u, key);
-      if (f === 'hit') { u.dmg += 1; note = 'Rolou um acerto: sofreu 1 dano normal.'; }
-      else if (f === 'crit') { note = 'Rolou um crítico: sofreu mais 1 dano crítico.'; out.push({ unitId: u.id, unit: u.name, card: id, note }); return applyCrit(u, h, rng, out); }
-      else note = 'Rolou sem efeito.';
+      if (f === 'hit') { u.dmg += 1; note = tt("Rolou um acerto: sofreu 1 dano normal."); }
+      else if (f === 'crit') { note = tt("Rolou um crítico: sofreu mais 1 dano crítico."); out.push({ unitId: u.id, unit: u.name, card: id, note }); return applyCrit(u, h, rng, out); }
+      else note = tt("Rolou sem efeito.");
       break;
     }
     case 'shattered': {
       const had = effArmor(u);
       u.armorLost = Math.min((u.armorLost ?? 0) + 1, u.armor); flipDown(u, key);
-      note = had ? `Uma ficha de Armadura virou para baixo (Armadura ${had} → ${effArmor(u)}).` : 'Ela não tem mais Armadura para perder.'; break;
+      note = had ? tt("Uma ficha de Armadura virou para baixo (Armadura {0} → {1}).", had, effArmor(u)) : tt("Ela não tem mais Armadura para perder."); break;
     }
     case 'disarmed': {
       const s = (u.specials ?? []).find((x) => !x.spent && x.slot === 'Equipment');
-      if (s) { s.spent = true; note = `Descartou ${s.name}.`; } else note = 'Descarte 1 Artefato ou melhoria de Equipamento, se houver.';
+      if (s) { s.spent = true; note = `Descartou ${s.name}.`; } else note = tt("Descarte 1 Artefato ou melhoria de Equipamento, se houver.");
       flipDown(u, key); break;
     }
     case 'fatigued':
-      u.tokens.exhausted = true; flipDown(u, key); note = 'Recebeu 1 ficha de Exaustão.'; break;
+      u.tokens.exhausted = true; flipDown(u, key); note = tt("Recebeu 1 ficha de Exaustão."); break;
     default:
       if (card.tokens) note = `${card.tokens} ampulheta(s). Enquanto durar: ${card.effect}`;
   }
@@ -79,8 +80,8 @@ export const canAttack = (u: Unit) => !hasCard(u, 'stunned') && !u.noAttack;
 export const canCastSpell = (u: Unit) => !hasCard(u, 'confused');
 
 export function whyNoAttack(u: Unit) {
-  if (hasCard(u, 'stunned')) return 'Paralisado: ela não pode atacar enquanto a carta tiver ampulhetas.';
-  if (u.noAttack) return 'Ela usou nesta rodada uma ação que impede o ataque (Em pânico, Sarpiel, Pacatus ou Valen).';
+  if (hasCard(u, 'stunned')) return tt("Paralisado: ela não pode atacar enquanto a carta tiver ampulhetas.");
+  if (u.noAttack) return tt("Ela usou nesta rodada uma ação que impede o ataque (Em pânico, Sarpiel, Pacatus ou Valen).");
   return '';
 }
 
@@ -95,16 +96,16 @@ export function adjustManeuvers(u: Unit, list: Maneuver[]): Maneuver[] {
 /** Lembretes do que as cartas viradas para cima impedem, para mostrar em cada fase. */
 export function restrictions(u: Unit): string[] {
   const r: string[] = [];
-  if (hasCard(u, 'staggered')) r.push('não escolhe manobra acima de 1');
+  if (hasCard(u, 'staggered')) r.push(tt("não escolhe manobra acima de 1"));
   if (hasCard(u, 'crippled')) r.push('curvas contam como vermelhas');
-  if (hasCard(u, 'dazed')) r.push('sem ações');
-  else if (hasCard(u, 'subdued')) r.push('sem ações da barra');
-  if (hasCard(u, 'confused')) r.push('sem ações de magia');
-  if (hasCard(u, 'stunned')) r.push('não ataca');
+  if (hasCard(u, 'dazed')) r.push(tt("sem ações"));
+  else if (hasCard(u, 'subdued')) r.push(tt("sem ações da barra"));
+  if (hasCard(u, 'confused')) r.push(tt("sem ações de magia"));
+  if (hasCard(u, 'stunned')) r.push(tt("não ataca"));
   if (hasCard(u, 'debilitated')) r.push('arma −1');
-  if (hasCard(u, 'hamstrung')) r.push('Agilidade −1');
-  if (hasCard(u, 'panicked')) r.push('−1 dado de ataque e de defesa');
-  if (hasCard(u, 'deep-wound')) r.push('rola 1 dado no início do combate');
+  if (hasCard(u, 'hamstrung')) r.push(tt("Agilidade −1"));
+  if (hasCard(u, 'panicked')) r.push(tt("−1 dado de ataque e de defesa"));
+  if (hasCard(u, 'deep-wound')) r.push(tt("rola 1 dado no início do combate"));
   return r;
 }
 
@@ -118,7 +119,7 @@ export function cardActions(u: Unit): CardAction[] {
     const d = damageById(c.id);
     if (!d.action) return [];
     const roll = /Role 1 dado/.test(d.action);
-    return [{ key: c.key, id: c.id, label: `${d.pt}: ${roll ? 'rolar para virar' : 'virar para baixo'}`, roll }];
+    return [{ key: c.key, id: c.id, label: `${d.pt}: ${roll ? tt("rolar para virar") : tt("virar para baixo")}`, roll }];
   });
 }
 
@@ -129,12 +130,12 @@ export function doCardAction(u: Unit, key: number, rng: Rng): string {
   const d = damageById(c.id);
   if (/Role 1 dado/.test(d.action ?? '')) {
     const f = ATK_FACE(rng);
-    if (f === 'hit' || f === 'crit') { flipDown(u, key); return `${d.pt}: rolou ${f === 'crit' ? 'um crítico' : 'um acerto'} e a carta virou para baixo.`; }
-    return `${d.pt}: rolou sem acerto, a carta continua.`;
+    if (f === 'hit' || f === 'crit') { flipDown(u, key); return tt("{0}: rolou {1} e a carta virou para baixo.", d.pt, f === 'crit' ? tt("um crítico") : tt("um acerto")); }
+    return tt("{0}: rolou sem acerto, a carta continua.", d.pt);
   }
   flipDown(u, key);
-  if (c.id === 'panicked') { u.noAttack = true; return `${d.pt}: a carta virou para baixo e ela não ataca nesta rodada.`; }
-  return `${d.pt}: a carta virou para baixo.`;
+  if (c.id === 'panicked') { u.noAttack = true; return tt("{0}: a carta virou para baixo e ela não ataca nesta rodada.", d.pt); }
+  return tt("{0}: a carta virou para baixo.", d.pt);
 }
 
 /** Qual ação de carta a IA faz no lugar da ação normal, se alguma valer a pena. */
@@ -148,8 +149,8 @@ export function aiCardAction(u: Unit, enemyAhead: boolean): CardAction | null {
 export function deepWoundCheck(u: Unit, rng: Rng): string | null {
   if (!u.alive || !hasCard(u, 'deep-wound')) return null;
   const f = ATK_FACE(rng);
-  if (f === 'hit') { u.dmg += 1; return `${u.name} (Ferida profunda): rolou um acerto e sofreu 1 dano.`; }
-  return `${u.name} (Ferida profunda): rolou sem acerto.`;
+  if (f === 'hit') { u.dmg += 1; return tt("{0} (Ferida profunda): rolou um acerto e sofreu 1 dano.", u.name); }
+  return tt("{0} (Ferida profunda): rolou sem acerto.", u.name);
 }
 
 /** Fase final: sai 1 ampulheta de cada carta; sem ampulhetas, a carta vira para baixo. */
@@ -159,7 +160,7 @@ export function endPhaseCards(u: Unit): string[] {
   for (const c of [...(u.cards ?? [])]) {
     if (c.tokens <= 0) continue;
     c.tokens -= 1;
-    if (c.tokens === 0) { flipDown(u, c.key); notes.push(`${u.name}: ${damageById(c.id).pt} perdeu a última ampulheta e virou para baixo.`); }
+    if (c.tokens === 0) { flipDown(u, c.key); notes.push(tt("{0}: {1} perdeu a última ampulheta e virou para baixo.", u.name, damageById(c.id).pt)); }
   }
   return notes;
 }

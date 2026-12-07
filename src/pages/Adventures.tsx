@@ -7,6 +7,7 @@ import { CAMPAIGN_RULES, coverFor, adventureBySlug, campaignBySlug, campaignChap
 import { Legion, loadLegionFromCode } from '../engine/engine';
 import { catalog, useStore } from '../store';
 import { Shell } from '../ui/Shell';
+import { tt } from '../i18n/t';
 
 const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
 
@@ -17,7 +18,7 @@ function AdventureMap({ map, sides }: { map: MapSpec; sides: Adventure['sides'] 
   const except = wall?.except ? map.areas.find((a) => a.side === wall.except) : undefined;
   return (
     <figure className="adv-map">
-      <svg viewBox="-8 -8 106 106" role="img" aria-label="Mapa da área de jogo">
+      <svg viewBox="-8 -8 106 106" role="img" aria-label={tt("Mapa da área de jogo")}>
         <defs>
           <radialGradient id="portal"><stop offset="0" stopColor="#ffb347" /><stop offset="0.55" stopColor="#c0282d" /><stop offset="1" stopColor="#3a0d0d" /></radialGradient>
           <linearGradient id="river" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#7fb6d8" /><stop offset="0.5" stopColor="#3a7cb0" /><stop offset="1" stopColor="#7fb6d8" /></linearGradient>
@@ -80,25 +81,25 @@ function AdventureMap({ map, sides }: { map: MapSpec; sides: Adventure['sides'] 
       <figcaption>
         <ul className="adv-legend">
           {map.areas.map((a) => (
-            <li key={a.side}><span className="sw" style={{ background: color(a.side) }} /> Área inicial: {a.label}</li>
+            <li key={a.side}><span className="sw" style={{ background: color(a.side) }} />  {tt("Área inicial:")} {a.label}</li>
           ))}
           {map.terrain ? (
             <>
-              {map.tokens.length > 0 && <li><span className="sw" style={{ background: '#b9a57b' }} /> Altares rúnicos (1 a 3)</li>}
-              {map.terrain.some((t) => t.kind === 'portal') && <li><span className="sw sw-dot" style={{ background: '#c0282d' }} /> Portal de Avernus (Tiamat começa aqui)</li>}
-              {map.terrain.some((t) => t.kind === 'mask') && <li><span className="sw" style={{ background: 'linear-gradient(90deg,#1d1815 20%,#2f5fb0 20% 40%,#3f8a4a 40% 60%,#c0282d 60% 80%,#e8e8ea 80%)' }} /> Máscaras Dracônicas (negra, azul, verde, vermelha e branca)</li>}
+              {map.tokens.length > 0 && <li><span className="sw" style={{ background: '#b9a57b' }} />  {tt("Altares rúnicos (1 a 3)")}</li>}
+              {map.terrain.some((t) => t.kind === 'portal') && <li><span className="sw sw-dot" style={{ background: '#c0282d' }} />  {tt("Portal de Avernus (Tiamat começa aqui)")}</li>}
+              {map.terrain.some((t) => t.kind === 'mask') && <li><span className="sw" style={{ background: 'linear-gradient(90deg,#1d1815 20%,#2f5fb0 20% 40%,#3f8a4a 40% 60%,#c0282d 60% 80%,#e8e8ea 80%)' }} />  {tt("Máscaras Dracônicas (negra, azul, verde, vermelha e branca)")}</li>}
               {map.terrain.some((t) => t.kind === 'river') && <li><span className="sw" style={{ background: '#3a7cb0' }} /> Rio</li>}
               {map.terrain.some((t) => t.kind === 'road') && <li><span className="sw" style={{ background: '#d9c9a8' }} /> Estrada</li>}
-              {map.terrain.some((t) => t.kind === 'wagon') && <li><span className="sw" style={{ background: '#7a5532' }} /> Carroças do tesouro (1 a 3)</li>}
+              {map.terrain.some((t) => t.kind === 'wagon') && <li><span className="sw" style={{ background: '#7a5532' }} />  {tt("Carroças do tesouro (1 a 3)")}</li>}
               {map.terrain.some((t) => t.kind === 'grove') && <li><span className="sw sw-dot" style={{ background: '#3f7a44' }} /> Bosques</li>}
-              {map.terrain.some((t) => t.kind === 'ruin') && <li><span className="sw" style={{ background: '#8a8178' }} /> Ruína da estalagem</li>}
-              {map.terrain.some((t) => t.kind === 'lava') && <li><span className="sw" style={{ background: '#e2461d' }} /> Rio de lava</li>}
-              {map.terrain.some((t) => t.kind === 'bridge') && <li><span className="sw" style={{ background: '#2b2622' }} /> {map.terrain.find((t) => t.kind === 'bridge')!.label.startsWith('Ponte de B') ? 'Ponte de Boareskyr' : 'Pontes de obsidiana'}</li>}
-              {map.terrain.some((t) => t.kind === 'pillar') && <li><span className="sw sw-dot" style={{ background: '#4a4540' }} /> {map.terrain.find((t) => t.kind === 'pillar')!.label === 'Rocha' ? 'Rochas de basalto' : 'Pilares de basalto'}</li>}
-              {map.terrain.some((t) => t.kind === 'ash') && <li><span className="sw sw-dot" style={{ background: '#b3aca6' }} /> Nuvens de cinzas</li>}
+              {map.terrain.some((t) => t.kind === 'ruin') && <li><span className="sw" style={{ background: '#8a8178' }} />  {tt("Ruína da estalagem")}</li>}
+              {map.terrain.some((t) => t.kind === 'lava') && <li><span className="sw" style={{ background: '#e2461d' }} />  {tt("Rio de lava")}</li>}
+              {map.terrain.some((t) => t.kind === 'bridge') && <li><span className="sw" style={{ background: '#2b2622' }} /> {map.terrain.find((t) => t.kind === 'bridge')!.label.startsWith('Ponte de B') ? tt("Ponte de Boareskyr") : tt("Pontes de obsidiana")}</li>}
+              {map.terrain.some((t) => t.kind === 'pillar') && <li><span className="sw sw-dot" style={{ background: '#4a4540' }} /> {map.terrain.find((t) => t.kind === 'pillar')!.label === 'Rocha' ? tt("Rochas de basalto") : tt("Pilares de basalto")}</li>}
+              {map.terrain.some((t) => t.kind === 'ash') && <li><span className="sw sw-dot" style={{ background: '#b3aca6' }} />  {tt("Nuvens de cinzas")}</li>}
             </>
-          ) : <li><span className="sw sw-dot" /> Fichas de objetivo</li>}
-          {map.center && <li><span className="sw sw-center" /> Centro da área</li>}
+          ) : <li><span className="sw sw-dot" />  {tt("Fichas de objetivo")}</li>}
+          {map.center && <li><span className="sw sw-center" />  {tt("Centro da área")}</li>}
           {map.walls?.map((w) => (
             <li key={w.label}><span className="sw sw-line" style={{ background: w.color }} /> {w.label}</li>
           ))}
@@ -125,7 +126,7 @@ export function AdventuresPage() {
           <div>
             <h2 id="camp-title">{CAMPAIGN_RULES.title}</h2>
             <p>{CAMPAIGN_RULES.intro}</p>
-            <h3>Como jogar uma aventura</h3>
+            <h3>{tt("Como jogar uma aventura")}</h3>
             <ol>
               {CAMPAIGN_RULES.howTo.map((t, i) => <li key={i}>{t}</li>)}
             </ol>
@@ -141,8 +142,9 @@ export function AdventuresPage() {
           </dl>
         </section>
         <p className="adv-source">
-          Os capítulos da campanha são guias escritos a partir do livro de regras de D&D Attack Wing, páginas 34 a 38; o texto completo, com os parágrafos de história, está no{' '}
-          <a className="text-link" href={MANUAL} target="_blank" rel="noopener">livro de regras em PDF</a>.
+          
+          {tt("Os capítulos da campanha são guias escritos a partir do livro de regras de D&D Attack Wing, páginas 34 a 38; o texto completo, com os parágrafos de história, está no")}{' '}
+          <a className="text-link" href={MANUAL} target="_blank" rel="noopener">{tt("livro de regras em PDF")}</a>.
         </p>
       </div>
       <AdvDrawer a={open} onClose={() => setOpen(null)} onOpen={setOpen} />
@@ -158,7 +160,7 @@ export function AdventurePage() {
   const [printing, setPrinting] = useState<{ legion: Legion; name: string; subtitle: string } | null>(null);
 
   useEffect(() => {
-    document.title = a ? `${a.title} · Aventuras · Attack Wing` : 'Aventura não encontrada · Attack Wing';
+    document.title = a ? `${a.title} · Aventuras · Attack Wing` : tt("Aventura não encontrada · Attack Wing");
     window.scrollTo(0, 0);
   }, [a]);
 
@@ -166,8 +168,8 @@ export function AdventurePage() {
     return (
       <Shell>
         <div className="page">
-          <h1 className="page-title">Aventura não encontrada</h1>
-          <p><Link className="text-link" to="/aventuras">Ver todas as aventuras</Link></p>
+          <h1 className="page-title">{tt("Aventura não encontrada")}</h1>
+          <p><Link className="text-link" to="/aventuras">{tt("Ver todas as aventuras")}</Link></p>
         </div>
       </Shell>
     );
@@ -179,7 +181,7 @@ export function AdventurePage() {
     if (d) l.addCreature(d);
     replace(l, `${a.title}: ${side.name}`);
     setSettings({ target: side.points });
-    notify('ok', d ? `Legião de ${side.name} com limite de ${side.points} pontos. Complete com criaturas e melhorias.` : `Limite de ${side.points} pontos para ${side.name}. ${side.requires ?? ''}`);
+    notify('ok', d ? tt("Legião de {0} com limite de {1} pontos. Complete com criaturas e melhorias.", side.name, side.points) : tt("Limite de {0} pontos para {1}. {2}", side.points, side.name, side.requires ?? ''));
     navigate('/construtor');
   };
 
@@ -197,7 +199,7 @@ export function AdventurePage() {
           <img src={a.hero ?? coverFor(a.chapter) ?? '/home/keyart.webp'} alt="" aria-hidden style={a.heroPosition ? { objectPosition: a.heroPosition } : undefined} />
           <div className="adv-hero-copy">
             <nav className="adv-crumbs" aria-label="Trilha">
-              <Link to="/aventuras">Aventuras</Link> / {camp ? `${camp.title}, capítulo ${a.chapter}` : 'Aventura do portal'}
+              <Link to="/aventuras">Aventuras</Link> / {camp ? tt("{0}, capítulo {1}", camp.title, a.chapter) : tt("Aventura do portal")}
             </nav>
             <h1>{a.title}</h1>
             <p className="adv-orig-light">{a.original} · {a.source}</p>
@@ -207,12 +209,12 @@ export function AdventurePage() {
         <div className="adv-body">
           <div className="adv-main">
             <section className="adv-block">
-              <h2>A história</h2>
+              <h2>{tt("A história")}</h2>
               {a.synopsis.map((p, i) => <p key={i}>{p}</p>)}
             </section>
 
             <section className="adv-block">
-              <h2>Preparação</h2>
+              <h2>{tt("Preparação")}</h2>
               <ol className="adv-steps">
                 {a.setup.map((s, i) => <li key={i}>{s}</li>)}
               </ol>
@@ -220,7 +222,7 @@ export function AdventurePage() {
 
             <section className="adv-block">
               <h2>Regras especiais</h2>
-              <p className="muted">Valem acima de qualquer outra regra ou habilidade.</p>
+              <p className="muted">{tt("Valem acima de qualquer outra regra ou habilidade.")}</p>
               <dl className="adv-special">
                 {a.specialRules.map((r) => (
                   <div key={r.title}>
@@ -247,7 +249,7 @@ export function AdventurePage() {
             </section>
 
             <section className="adv-block">
-              <h2>Depois da batalha</h2>
+              <h2>{tt("Depois da batalha")}</h2>
               <ol className="adv-outcomes">
                 {a.outcomes.map((o) => (
                   <li key={o.id}>
@@ -267,23 +269,23 @@ export function AdventurePage() {
           <aside className="adv-side">
             <AdventureMap map={a.map} sides={a.sides} />
             <section className="adv-facts">
-              <h2>Em resumo</h2>
+              <h2>{tt("Em resumo")}</h2>
               <dl>
                 <div><dt>Jogadores</dt><dd>{a.players}</dd></div>
-                <div><dt>Área</dt><dd>{a.playArea}</dd></div>
-                <div><dt>Componentes</dt><dd>{a.components.join('; ')}{a.tokenSheet && <> <a className="text-link" href={a.tokenSheet} download>Baixar a folha de terrenos (PDF)</a></>}</dd></div>
+                <div><dt>{tt("Área")}</dt><dd>{a.playArea}</dd></div>
+                <div><dt>Componentes</dt><dd>{a.components.join('; ')}{a.tokenSheet && <> <a className="text-link" href={a.tokenSheet} download>{tt("Baixar a folha de terrenos (PDF)")}</a></>}</dd></div>
               </dl>
             </section>
             {PLAYABLE_ADVENTURES.includes(a.slug) && (
               <section className="adv-build adv-play">
-                <h2>Jogar contra a IA</h2>
-                <p className="muted">O simulador monta as duas legiões com os pontos da aventura, arma a mesa como no mapa e aplica as regras especiais e os objetivos. Você escolhe o lado; a IA fica com o outro.</p>
-                <Link className="btn btn-primary" to={`/jogar?aventura=${a.slug}`}>Jogar esta aventura</Link>
+                <h2>{tt("Jogar contra a IA")}</h2>
+                <p className="muted">{tt("O simulador monta as duas legiões com os pontos da aventura, arma a mesa como no mapa e aplica as regras especiais e os objetivos. Você escolhe o lado; a IA fica com o outro.")}</p>
+                <Link className="btn btn-primary" to={`/jogar?aventura=${a.slug}`}>{tt("Jogar esta aventura")}</Link>
               </section>
             )}
             <section className="adv-build">
-              <h2>Montar a legião</h2>
-              <p className="muted">Abre o construtor com o dragão do lado escolhido e o limite de pontos da aventura. Quando há uma legião sugerida, você pode abrir a sugestão e trocar criaturas e melhorias, desde que respeite os requisitos e o limite de pontos.</p>
+              <h2>{tt("Montar a legião")}</h2>
+              <p className="muted">{tt("Abre o construtor com o dragão do lado escolhido e o limite de pontos da aventura. Quando há uma legião sugerida, você pode abrir a sugestão e trocar criaturas e melhorias, desde que respeite os requisitos e o limite de pontos.")}</p>
               {a.sides.map((s) => (
                 <div key={s.id} className="adv-side-opt">
                   <button className="adv-side-btn" onClick={() => build(s)}>
@@ -294,18 +296,18 @@ export function AdventurePage() {
                   {s.requires && <p className="adv-requires">{s.requires}</p>}
                   {s.suggested && (
                     <div className="adv-suggest">
-                      <p className="adv-suggest-title">Legião sugerida · <span className="num">{s.suggested.total} pts</span></p>
+                      <p className="adv-suggest-title">{tt("Legião sugerida ·")} <span className="num">{s.suggested.total} pts</span></p>
                       <ul>{s.suggested.list.map((x) => <li key={x}>{x}</li>)}</ul>
                       {s.suggested.note && <p className="muted">{s.suggested.note}</p>}
                       <button className="btn btn-ghost btn-sm" onClick={() => {
                         const { legion } = loadLegionFromCode(s.suggested!.code, catalog);
                         replace(legion, `${a.title}: ${s.name}`);
                         setSettings({ target: s.points });
-                        notify('ok', `Legião sugerida de ${s.name} aberta. Troque o que quiser, sem passar de ${s.points} pontos e mantendo os requisitos.`);
+                        notify('ok', tt("Legião sugerida de {0} aberta. Troque o que quiser, sem passar de {1} pontos e mantendo os requisitos.", s.name, s.points));
                         navigate('/construtor');
-                      }}>Abrir a sugestão no construtor</button>
+                      }}>{tt("Abrir a sugestão no construtor")}</button>
                       <button className="btn btn-ghost btn-sm adv-print-btn" onClick={() => {
-                        setPrinting({ legion: loadLegionFromCode(s.suggested!.code, catalog).legion, name: `${s.name} · ${s.suggested!.total} pontos`, subtitle: `${a.title} · legião sugerida` });
+                        setPrinting({ legion: loadLegionFromCode(s.suggested!.code, catalog).legion, name: tt("{0} · {1} pontos", s.name, s.suggested!.total), subtitle: tt("{0} · legião sugerida", a.title) });
                         setTimeout(() => window.print(), 80);
                       }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6Z" /></svg>
@@ -318,17 +320,20 @@ export function AdventurePage() {
             </section>
             {next && (
               <Link className="adv-next" to={`/aventuras/${next.slug}`}>
-                Capítulo {next.chapter}: {next.title} →
+                
+                {tt("Capítulo")} {next.chapter}: {next.title} →
               </Link>
             )}
             {prev && (
               <Link className="adv-prev" to={`/aventuras/${prev.slug}`}>
-                ← Capítulo {prev.chapter}: {prev.title}
+                
+                {tt("← Capítulo")} {prev.chapter}: {prev.title}
               </Link>
             )}
             {camp && !next && camp.planned?.[0] && (
               <p className="adv-pending">
-                Próximo na campanha: capítulo {camp.planned[0].code}, {camp.planned[0].title} (expansão {camp.planned[0].expansion}). O guia entra aqui quando o texto da aventura estiver disponível.
+                
+                {tt("Próximo na campanha: capítulo")} {camp.planned[0].code}, {camp.planned[0].title}  {tt("(expansão")} {camp.planned[0].expansion}{tt("). O guia entra aqui quando o texto da aventura estiver disponível.")}
               </p>
             )}
           </aside>

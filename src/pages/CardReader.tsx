@@ -7,6 +7,7 @@ import { SLOT_LABEL } from '../ui/bits';
 import { Shell } from '../ui/Shell';
 import { detectCard, refineQuad, scaleQuad, uprightQuad, warpCard, type Quad } from '../reader/detect';
 import { normName, rankByText, readBand, type Candidate } from '../reader/identify';
+import { tt } from '../i18n/t';
 
 const OUT_W = 600;
 const OUT_H = 840; // proporção 5:7 das cartas
@@ -101,7 +102,7 @@ export function CardReaderPage() {
   const saved = useMemo(() => new Set(keys), [keys]);
 
   useEffect(() => {
-    document.title = 'Leitor de cartas · Attack Wing';
+    document.title = tt("Leitor de cartas · Attack Wing");
   }, []);
 
   const results = useMemo(() => {
@@ -151,7 +152,7 @@ export function CardReaderPage() {
       }
       return null;
     } catch {
-      notify('error', 'Não consegui carregar o leitor de texto. Escolha a carta pelo nome.');
+      notify('error', tt("Não consegui carregar o leitor de texto. Escolha a carta pelo nome."));
       return null;
     } finally {
       setReading(false);
@@ -165,7 +166,7 @@ export function CardReaderPage() {
     const blob: Blob | null = await new Promise((r) => out.toBlob(r, 'image/webp', 0.88));
     if (blob) {
       await putImage(imageKey(p.kind, p.uid), blob);
-      notify('ok', `Foto de ${p.name} salva. Ela aparece no construtor.`);
+      notify('ok', tt("Foto de {0} salva. Ela aparece no construtor.", p.name));
     }
     setSaving(false);
     return !!blob;
@@ -198,7 +199,7 @@ export function CardReaderPage() {
   };
 
   const loadFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) return notify('error', 'Escolha uma imagem.');
+    if (!file.type.startsWith('image/')) return notify('error', tt("Escolha uma imagem."));
     const bmp = await createImageBitmap(file);
     const max = 2000;
     const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -214,13 +215,14 @@ export function CardReaderPage() {
   return (
     <Shell>
       <div className="rd">
-        <PageHead group="Consultar" title="Leitor de cartas">
-          Aponte a câmera para uma carta original. O leitor acha as bordas da carta, corrige a perspectiva, lê o nome para saber qual carta é e guarda a foto neste navegador. O construtor passa a mostrar a carta original no lugar da ficha desenhada.
+        <PageHead group="Consultar" title={tt("Leitor de cartas")}>
+          
+          {tt("Aponte a câmera para uma carta original. O leitor acha as bordas da carta, corrige a perspectiva, lê o nome para saber qual carta é e guarda a foto neste navegador. O construtor passa a mostrar a carta original no lugar da ficha desenhada.")}
         </PageHead>
 
         <div className="rd-work">
           <section className="rd-step rd-step-photo" aria-labelledby="rd-1">
-            <h2 id="rd-1"><span>1</span> A carta</h2>
+            <h2 id="rd-1"><span>1</span>  {tt("A carta")}</h2>
             <div
               className={`rd-drop${source || camOn ? ' has-image' : ''}`}
               onDragOver={(e) => e.preventDefault()}
@@ -240,22 +242,22 @@ export function CardReaderPage() {
                     <CropView crop={crop} />
                   )}
                   <div className="rd-tools">
-                    <button className="btn btn-secondary btn-sm" onClick={() => setAdjust((a) => !a)}>{adjust ? 'Ver recorte' : 'Ajustar cantos'}</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => setAdjust((a) => !a)}>{adjust ? tt("Ver recorte") : 'Ajustar cantos'}</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => setQuad(rot180(quad))}>Girar 180°</button>
-                    <button className="btn btn-text btn-sm" onClick={() => identify(source, quad)} disabled={reading}>Ler o nome de novo</button>
-                    <button className="btn btn-text btn-sm" onClick={() => { reset(); setCamOn(true); }}>Outra foto</button>
+                    <button className="btn btn-text btn-sm" onClick={() => identify(source, quad)} disabled={reading}>{tt("Ler o nome de novo")}</button>
+                    <button className="btn btn-text btn-sm" onClick={() => { reset(); setCamOn(true); }}>{tt("Outra foto")}</button>
                   </div>
                   <p className="rd-hint">
                     {found
-                      ? 'Bordas encontradas e perspectiva corrigida. Se o recorte pegou fundo ou cortou a carta, use Ajustar cantos.'
-                      : 'Não achei as bordas com segurança. Arraste os quatro cantos até os cantos da carta.'}
+                      ? tt("Bordas encontradas e perspectiva corrigida. Se o recorte pegou fundo ou cortou a carta, use Ajustar cantos.")
+                      : tt("Não achei as bordas com segurança. Arraste os quatro cantos até os cantos da carta.")}
                   </p>
                 </>
               ) : (
                 <div className="rd-empty">
-                  <button className="btn btn-primary" onClick={() => setCamOn(true)}>Abrir a câmera</button>
-                  <button className="btn btn-secondary" onClick={() => fileRef.current?.click()}>Enviar uma imagem</button>
-                  <p className="rd-hint">Coloque a carta sobre um fundo liso e de cor diferente da borda da carta, sem reflexo. A carta pode estar inclinada: o leitor endireita.</p>
+                  <button className="btn btn-primary" onClick={() => setCamOn(true)}>{tt("Abrir a câmera")}</button>
+                  <button className="btn btn-secondary" onClick={() => fileRef.current?.click()}>{tt("Enviar uma imagem")}</button>
+                  <p className="rd-hint">{tt("Coloque a carta sobre um fundo liso e de cor diferente da borda da carta, sem reflexo. A carta pode estar inclinada: o leitor endireita.")}</p>
                 </div>
               )}
               <input
@@ -272,38 +274,39 @@ export function CardReaderPage() {
             </div>
             <label className="rd-check">
               <input type="checkbox" checked={autoSave} onChange={(e) => setAutoSave(e.target.checked)} />
-              Salvar sozinho quando reconhecer a carta pela câmera e voltar para a próxima
+              
+              {tt("Salvar sozinho quando reconhecer a carta pela câmera e voltar para a próxima")}
             </label>
           </section>
 
           <section className="rd-step" aria-labelledby="rd-2">
-            <h2 id="rd-2"><span>2</span> Qual carta</h2>
-            {reading && <p className="rd-reading">Lendo o nome da carta…</p>}
+            <h2 id="rd-2"><span>2</span>  {tt("Qual carta")}</h2>
+            {reading && <p className="rd-reading">{tt("Lendo o nome da carta…")}</p>}
             {pick ? (
               <div className="rd-picked">
                 <div>
                   <strong>{pick.name}</strong>
-                  <span>{pick.kind === 'creature' ? 'Criatura' : 'Melhoria'} · {pick.sub}</span>
-                  {saved.has(imageKey(pick.kind, pick.uid)) && <span className="rd-has">Já tem foto; salvar de novo substitui.</span>}
+                  <span>{pick.kind === 'creature' ? tt("Criatura") : tt("Melhoria")} · {pick.sub}</span>
+                  {saved.has(imageKey(pick.kind, pick.uid)) && <span className="rd-has">{tt("Já tem foto; salvar de novo substitui.")}</span>}
                 </div>
                 <button className="btn btn-secondary btn-sm" onClick={() => { lockedPick.current = false; setPick(null); }}>Trocar</button>
               </div>
             ) : (
-              <input className="rd-search" type="search" placeholder="Nome da carta, ex.: Balagos, Fire Breath" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="rd-search" type="search" placeholder={tt("Nome da carta, ex.: Balagos, Fire Breath")} value={q} onChange={(e) => setQ(e.target.value)} />
             )}
             {!pick && results.length > 0 && <PickList items={results} saved={saved} onPick={choose} />}
             {cands.length > 0 && (
               <>
-                <p className="rd-sub">{pick ? 'Outras cartas com nome parecido' : 'O leitor achou estas cartas; escolha a certa'}</p>
+                <p className="rd-sub">{pick ? tt("Outras cartas com nome parecido") : tt("O leitor achou estas cartas; escolha a certa")}</p>
                 <PickList items={cands.map((c) => c.item).filter((p) => p !== pick)} saved={saved} onPick={choose} scores={new Map(cands.map((c) => [c.item, c.score]))} />
               </>
             )}
           </section>
 
           <section className="rd-step" aria-labelledby="rd-3">
-            <h2 id="rd-3"><span>3</span> Salvar</h2>
+            <h2 id="rd-3"><span>3</span>  {tt("Salvar")}</h2>
             <button className="btn btn-primary btn-lg" disabled={!pick || !source || saving} onClick={save}>
-              {saving ? 'Salvando…' : pick ? `Salvar foto de ${pick.name}` : 'Falta a carta ou a foto'}
+              {saving ? 'Salvando…' : pick ? tt("Salvar foto de {0}", pick.name) : tt("Falta a carta ou a foto")}
             </button>
             {pick && <PickedPreview pick={pick} />}
           </section>
@@ -323,10 +326,10 @@ function PickList({ items, saved, onPick, scores }: { items: Pick[]; saved: Set<
           <button onClick={() => onPick(p)}>
             <span className="rd-r-name">
               {p.name}
-              {saved.has(imageKey(p.kind, p.uid)) && <span className="rd-dot" title="Já tem foto" />}
+              {saved.has(imageKey(p.kind, p.uid)) && <span className="rd-dot" title={tt("Já tem foto")} />}
               {scores?.has(p) && <span className="rd-score">{Math.round(scores.get(p)! * 100)}%</span>}
             </span>
-            <span className="rd-r-sub">{p.kind === 'creature' ? 'Criatura' : 'Melhoria'} · {p.sub}</span>
+            <span className="rd-r-sub">{p.kind === 'creature' ? tt("Criatura") : tt("Melhoria")} · {p.sub}</span>
           </button>
         </li>
       ))}
@@ -391,7 +394,7 @@ function CornerEditor({ src, quad, onChange }: { src: Src; quad: Quad; onChange:
           key={i}
           className={`rd-handle${i === 0 ? ' is-top' : ''}`}
           style={{ left: p.x * k, top: p.y * k }}
-          title={i === 0 ? 'Canto superior esquerdo da carta' : undefined}
+          title={i === 0 ? tt("Canto superior esquerdo da carta") : undefined}
           onPointerDown={(e) => { (e.currentTarget.parentElement as HTMLElement).setPointerCapture(e.pointerId); dragging.current = i; }}
         />
       ))}
@@ -404,7 +407,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
   const video = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState('');
-  const [status, setStatus] = useState('Procurando a carta…');
+  const [status, setStatus] = useState(tt("Procurando a carta…"));
   const cb = useRef(onCapture);
   cb.current = onCapture;
 
@@ -431,7 +434,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
         v.srcObject = stream;
         await v.play();
       } catch {
-        setError('Não consegui abrir a câmera. Confira a permissão do navegador ou envie uma imagem.');
+        setError(tt("Não consegui abrir a câmera. Confira a permissão do navegador ou envie uma imagem."));
         return;
       }
       const tick = () => {
@@ -456,7 +459,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
             det.quad.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
             g.closePath();
             g.stroke();
-            setStatus(steady >= 2 ? 'Segure firme…' : 'Carta encontrada. Segure parado.');
+            setStatus(steady >= 2 ? 'Segure firme…' : tt("Carta encontrada. Segure parado."));
             if (steady >= 5) {
               setStatus('Capturando');
               grab();
@@ -465,7 +468,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
           } else {
             steady = 0;
             last = null;
-            setStatus('Procurando a carta…');
+            setStatus(tt("Procurando a carta…"));
           }
         }
         timer = window.setTimeout(tick, 120);
@@ -483,7 +486,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
     return (
       <div className="rd-empty">
         <p>{error}</p>
-        <button className="btn btn-secondary" onClick={onClose}>Voltar</button>
+        <button className="btn btn-secondary" onClick={onClose}>{tt("Voltar")}</button>
       </div>
     );
   return (
@@ -495,7 +498,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
       </div>
       <div className="rd-tools">
         <button className="btn btn-primary btn-sm" onClick={grab}>Capturar agora</button>
-        <button className="btn btn-text btn-sm" onClick={onClose}>Fechar a câmera</button>
+        <button className="btn btn-text btn-sm" onClick={onClose}>{tt("Fechar a câmera")}</button>
       </div>
     </>
   );
@@ -506,7 +509,7 @@ function PickedPreview({ pick }: { pick: Pick }) {
   if (!url) return null;
   return (
     <figure className="rd-current">
-      <img src={url} alt={`Foto atual de ${pick.name}`} />
+      <img src={url} alt={tt("Foto atual de {0}", pick.name)} />
       <figcaption>Foto salva agora</figcaption>
     </figure>
   );
@@ -521,7 +524,7 @@ function Thumb({ k }: { k: string }) {
     <li>
       <Link to={`/card/${kind}/${uid}`}>{url ? <img src={url} alt={name ?? k} loading="lazy" /> : <span className="rd-thumb-empty" />}</Link>
       <span className="rd-thumb-name">{name ?? k}</span>
-      <button className="text-btn" onClick={() => window.confirm(`Apagar a foto de ${name}?`) && deleteImage(k)}>Apagar</button>
+      <button className="text-btn" onClick={() => window.confirm(tt("Apagar a foto de {0}?", name)) && deleteImage(k)}>Apagar</button>
     </li>
   );
 }
@@ -536,7 +539,7 @@ function Gallery() {
     const blob = await exportPack();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `attack-wing-cartas-${new Date().toLocaleDateString('sv-SE')}.json`;
+    a.download = tt("attack-wing-cartas-{0}.json", new Date().toLocaleDateString(tt("sv-SE")));
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -545,13 +548,13 @@ function Gallery() {
     <section className="rd-gallery" aria-labelledby="rd-gal">
       <div className="rd-gal-head">
         <div>
-          <h2 id="rd-gal">Cartas lidas</h2>
+          <h2 id="rd-gal">{tt("Cartas lidas")}</h2>
           <p>
-            {keys.length} de {catalog.creatures.length + catalog.upgrades.length} cartas com foto: {creatures} criaturas e {keys.length - creatures} melhorias. As fotos ficam só neste navegador.
+            {keys.length} de {catalog.creatures.length + catalog.upgrades.length}  {tt("cartas com foto:")} {creatures}  {tt("criaturas e")} {keys.length - creatures}  {tt("melhorias. As fotos ficam só neste navegador.")}
           </p>
         </div>
         <div className="rd-gal-actions">
-          <button className="btn btn-secondary" onClick={doExport} disabled={!keys.length}>Exportar pacote</button>
+          <button className="btn btn-secondary" onClick={doExport} disabled={!keys.length}>{tt("Exportar pacote")}</button>
           <button className="btn btn-secondary" onClick={() => importRef.current?.click()}>Importar pacote</button>
           <input
             ref={importRef}
@@ -564,7 +567,7 @@ function Gallery() {
               if (!f) return;
               try {
                 const n = await importPack(f);
-                notify('ok', `${n} fotos de cartas importadas.`);
+                notify('ok', tt("{0} fotos de cartas importadas.", n));
               } catch (err) {
                 notify('error', (err as Error).message);
               }
@@ -574,16 +577,16 @@ function Gallery() {
       </div>
       {keys.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">Nenhuma carta lida ainda</p>
-          <p className="muted">São três passos: escolha a carta pelo nome, tire ou envie a foto e salve. Comece pelas criaturas que você mais usa, porque elas aparecem em destaque no construtor.</p>
+          <p className="empty-title">{tt("Nenhuma carta lida ainda")}</p>
+          <p className="muted">{tt("São três passos: escolha a carta pelo nome, tire ou envie a foto e salve. Comece pelas criaturas que você mais usa, porque elas aparecem em destaque no construtor.")}</p>
           <div className="empty-actions">
-            <button className="btn btn-primary" onClick={() => { const i = document.querySelector<HTMLInputElement>('.rd-search'); i?.scrollIntoView({ behavior: 'smooth', block: 'center' }); i?.focus(); }}>Escolher a primeira carta</button>
+            <button className="btn btn-primary" onClick={() => { const i = document.querySelector<HTMLInputElement>('.rd-search'); i?.scrollIntoView({ behavior: 'smooth', block: 'center' }); i?.focus(); }}>{tt("Escolher a primeira carta")}</button>
           </div>
         </div>
       ) : (
         <ul className="rd-thumbs">{keys.sort().map((k) => <Thumb key={k} k={k} />)}</ul>
       )}
-      <p className="rd-note">Para levar as fotos a outro aparelho ou dividir com o grupo, exporte o pacote e importe no outro navegador. As imagens das cartas são da WizKids e da Wizards of the Coast; use as fotos para consulta pessoal.</p>
+      <p className="rd-note">{tt("Para levar as fotos a outro aparelho ou dividir com o grupo, exporte o pacote e importe no outro navegador. As imagens das cartas são da WizKids e da Wizards of the Coast; use as fotos para consulta pessoal.")}</p>
     </section>
   );
 }

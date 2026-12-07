@@ -7,13 +7,14 @@ import { Upgrade } from '../engine/engine';
 import type { CreatureData, UpgradeData } from '../engine/types';
 import { useStore } from '../store';
 import { ALIGN_LABEL, ARC_LABEL, BASE_LABEL, CardText, GameIcon, ManeuverDial, SLOT_LABEL } from './bits';
+import { tt } from '../i18n/t';
 
 /* Cartas desenhadas como as originais do Attack Wing: selo de custo, coluna de atributos e slots,
    faixa com o nome, texto sobre o pergaminho e os ataques em escudos no canto. */
 
 function CostSeal({ value, unique }: { value: number | string; unique?: boolean }) {
   return (
-    <span className={`seal${unique ? ' is-unique' : ''}`} title={unique ? 'Custo, carta única' : 'Custo'}>
+    <span className={`seal${unique ? ' is-unique' : ''}`} title={unique ? tt("Custo, carta única") : 'Custo'}>
       <span className="seal-label">Custo</span>
       <span className="seal-value">{value}</span>
     </span>
@@ -22,7 +23,7 @@ function CostSeal({ value, unique }: { value: number | string; unique?: boolean 
 
 function LevelBadge({ value, plus }: { value: number; plus?: boolean }) {
   return (
-    <span className="lvl" title="Nível">
+    <span className="lvl" title={tt("Nível")}>
       <span className="lvl-label">Nv</span>
       <span className="lvl-value">{value}{plus ? '+' : ''}</span>
     </span>
@@ -33,9 +34,9 @@ function LevelBadge({ value, plus }: { value: number; plus?: boolean }) {
 export function LangToggle() {
   const { lang, setLang } = useCardLang();
   return (
-    <div className="card-lang" role="group" aria-label="Idioma do texto das cartas">
-      <button className={lang === 'en' ? 'is-on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>Inglês</button>
-      <button className={lang === 'pt' ? 'is-on' : ''} aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>Português</button>
+    <div className="card-lang" role="group" aria-label={tt("Idioma do texto das cartas")}>
+      <button className={lang === 'en' ? 'is-on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>{tt("Inglês")}</button>
+      <button className={lang === 'pt' ? 'is-on' : ''} aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>{tt("Português")}</button>
     </div>
   );
 }
@@ -50,7 +51,7 @@ function CardFace({ kind, uid, name, text, children }: { kind: CardKind; uid: nu
       <>
         <div className="card-bar"><LangToggle /></div>
         {children}
-        <Link className="card-photo-link" to={`/leitor?tipo=${kind}&uid=${uid}`}>Adicionar foto da carta original</Link>
+        <Link className="card-photo-link" to={`/leitor?tipo=${kind}&uid=${uid}`}>{tt("Adicionar foto da carta original")}</Link>
       </>
     );
   }
@@ -58,20 +59,20 @@ function CardFace({ kind, uid, name, text, children }: { kind: CardKind; uid: nu
   return (
     <>
       <div className="card-bar">
-        <div className="card-view" role="tablist" aria-label="Versão da carta">
-          <button role="tab" aria-selected={view === 'original'} className={view === 'original' ? 'is-on' : ''} onClick={() => setView('original')}>Carta original</button>
-          <button role="tab" aria-selected={view === 'sistema'} className={view === 'sistema' ? 'is-on' : ''} onClick={() => setView('sistema')}>Ficha do sistema</button>
+        <div className="card-view" role="tablist" aria-label={tt("Versão da carta")}>
+          <button role="tab" aria-selected={view === 'original'} className={view === 'original' ? 'is-on' : ''} onClick={() => setView('original')}>{tt("Carta original")}</button>
+          <button role="tab" aria-selected={view === 'sistema'} className={view === 'sistema' ? 'is-on' : ''} onClick={() => setView('sistema')}>{tt("Ficha do sistema")}</button>
         </div>
         <LangToggle />
       </div>
       {view === 'original' ? (
         <>
           <figure className="card-photo">
-            <img src={url} alt={`Carta original de ${name}`} />
+            <img src={url} alt={tt("Carta original de {0}", name)} />
           </figure>
           {lang === 'pt' && translated && translated !== text && (
             <div className="card-photo-tr">
-              <p className="card-photo-tr-title">Texto da carta em português</p>
+              <p className="card-photo-tr-title">{tt("Texto da carta em português")}</p>
               <CardText text={translated} iconSize={15} />
             </div>
           )}
@@ -84,10 +85,10 @@ function CardFace({ kind, uid, name, text, children }: { kind: CardKind; uid: nu
 }
 
 const STAT_DEFS = [
-  ['pwv', 'attack', 'Arma primária'],
-  ['agility', 'agility', 'Agilidade'],
-  ['health', 'health', 'Vida'],
-  ['armor', 'armor', 'Armadura'],
+  ['pwv', 'attack', tt("Arma primária")],
+  ['agility', 'agility', tt("Agilidade")],
+  ['health', 'health', tt("Vida")],
+  ['armor', 'armor', tt("Armadura")],
 ] as const;
 
 export function CreatureCard({ data, full = false }: { data: CreatureData; full?: boolean }) {
@@ -96,10 +97,10 @@ export function CreatureCard({ data, full = false }: { data: CreatureData; full?
   return (
     <div className={`card-wrap${full ? ' is-full' : ''}`}>
       <CardFace kind="creature" uid={data.uid} name={data.name} text={data.special}>
-      <article className="gcard gcard-creature" aria-label={`Carta ${data.name}`}>
+      <article className="gcard gcard-creature" aria-label={tt("Carta {0}", data.name)}>
         <div className="gc-rail">
           <CostSeal value={data.cost} unique={data.unique} />
-          <div className="gc-slots" aria-label="Slots de upgrade">
+          <div className="gc-slots" aria-label={tt("Slots de upgrade")}>
             {data.upgrades.map((s, i) => (
               <GameIcon key={i} type={s} size={26} title={SLOT_LABEL[s] ?? s} />
             ))}
@@ -130,23 +131,23 @@ export function CreatureCard({ data, full = false }: { data: CreatureData; full?
 
           <div className="gc-body">
             <div className="gc-text">
-              {data.special ? <CardText text={t.creatureText(data.uid, data.special)} iconSize={16} /> : <p className="gc-none">Sem habilidade especial.</p>}
-              <div className="gc-actions" aria-label="Barra de ações">
+              {data.special ? <CardText text={t.creatureText(data.uid, data.special)} iconSize={16} /> : <p className="gc-none">{tt("Sem habilidade especial.")}</p>}
+              <div className="gc-actions" aria-label={tt("Barra de ações")}>
                 {data.actions.map((a) => <GameIcon key={a} type={a} size={24} />)}
               </div>
             </div>
             <div className="gc-attacks">
               {data.primary_attacks.map((a, i) => (
-                <div className="gc-attack" key={i} title={`${a.description}: arco ${ARC_LABEL[a.arc] ?? a.arc}, alcance ${a.range}`}>
+                <div className="gc-attack" key={i} title={tt("{0}: arco {1}, alcance {2}", a.description, ARC_LABEL[a.arc] ?? a.arc, a.range)}>
                   <span className="gc-shield">{a.range}</span>
                   <span className="gc-atk-name">{a.description}</span>
-                  <span className="gc-atk-type">{a.type === 'Melee' ? 'Corpo a corpo' : 'Distância'}{a.arc === 'Rear' ? ' · trás' : ''}</span>
+                  <span className="gc-atk-type">{a.type === 'Melee' ? 'Corpo a corpo' : tt("Distância")}{a.arc === 'Rear' ? tt(" · trás") : ''}</span>
                 </div>
               ))}
             </div>
           </div>
           <p className="gc-foot">
-            {BASE_LABEL[data.base] ?? data.base} · {data.flyer ? 'voa' : 'terrestre'}{data.unique ? ' · única' : ''} · {data.set}
+            {BASE_LABEL[data.base] ?? data.base} · {data.flyer ? 'voa' : 'terrestre'}{data.unique ? tt(" · única") : ''} · {data.set}
           </p>
         </div>
       </article>
@@ -154,9 +155,9 @@ export function CreatureCard({ data, full = false }: { data: CreatureData; full?
 
       <div className="dials">
         <ManeuverDial grid={data.movement?.flight} label="Voo" />
-        <ManeuverDial grid={data.movement?.ground} label="Solo" />
+        <ManeuverDial grid={data.movement?.ground} label={tt("Solo")} />
       </div>
-      {!full && <Link className="text-link" to={`/card/creature/${data.uid}`}>Abrir página da carta</Link>}
+      {!full && <Link className="text-link" to={`/card/creature/${data.uid}`}>{tt("Abrir página da carta")}</Link>}
     </div>
   );
 }
@@ -179,7 +180,7 @@ export function UpgradeCard({ data, full = false }: { data: UpgradeData; full?: 
   return (
     <div className={`card-wrap${full ? ' is-full' : ''}`}>
       <CardFace kind="upgrade" uid={data.uid} name={data.name} text={data.text}>
-      <article className={`gcard gcard-upgrade slot-${data.upgrade.toLowerCase()}`} aria-label={`Carta ${data.name}`}>
+      <article className={`gcard gcard-upgrade slot-${data.upgrade.toLowerCase()}`} aria-label={tt("Carta {0}", data.name)}>
         <div className="gu-art">
           <CostSeal value={data.cost} unique={data.unique} />
           {data.level ? <LevelBadge value={data.level} plus /> : null}
@@ -188,7 +189,7 @@ export function UpgradeCard({ data, full = false }: { data: UpgradeData; full?: 
           {(hasRange || area) && (
             <span className="gu-scroll" title={[area, hasRange && `alcance ${data.range}`].filter(Boolean).join(', ')}>
               {hasRange && <span className="gu-range">{data.range}</span>}
-              <span className="gu-scroll-label">{area ? (t.lang === 'pt' ? translateArea(area) : area) : (data.arc ? ARC_LABEL[data.arc] ?? data.arc : 'Alcance')}</span>
+              <span className="gu-scroll-label">{area ? (t.lang === 'pt' ? translateArea(area) : area) : (data.arc ? ARC_LABEL[data.arc] ?? data.arc : tt("Alcance"))}</span>
             </span>
           )}
         </div>
@@ -208,7 +209,7 @@ export function UpgradeCard({ data, full = false }: { data: UpgradeData; full?: 
       </article>
       </CardFace>
       {!full && <LegionFit data={data} />}
-      {!full && <Link className="text-link" to={`/card/upgrade/${data.uid}`}>Abrir página da carta</Link>}
+      {!full && <Link className="text-link" to={`/card/upgrade/${data.uid}`}>{tt("Abrir página da carta")}</Link>}
     </div>
   );
 }
@@ -218,8 +219,8 @@ function LegionFit({ data }: { data: UpgradeData }) {
   const { legion, mutate } = useStore();
   if (!legion.creatures.length) return null;
   return (
-    <section className="fit" aria-label="Na sua legião">
-      <h3 className="fit-title">Na sua legião</h3>
+    <section className="fit" aria-label={tt("Na sua legião")}>
+      <h3 className="fit-title">{tt("Na sua legião")}</h3>
       <ul>
         {legion.creatures.map((c, i) => {
           const probe = new Upgrade(data);
@@ -231,7 +232,7 @@ function LegionFit({ data }: { data: UpgradeData }) {
               {ok ? (
                 <>
                   <span className="num fit-cost">{probe.costForCreature(c, legion)} pts</span>
-                  <button className="btn btn-ghost btn-sm" onClick={() => mutate((l) => l.equip(c, data), `${data.name} equipado em ${c.name}.`)}>
+                  <button className="btn btn-ghost btn-sm" onClick={() => mutate((l) => l.equip(c, data), tt("{0} equipado em {1}.", data.name, c.name))}>
                     Equipar
                   </button>
                 </>

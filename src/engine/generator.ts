@@ -12,6 +12,7 @@
 import { readText } from './insight';
 import { Legion, Upgrade, type Catalog, type Creature } from './engine';
 import type { CreatureData, UpgradeData } from './types';
+import { tt } from '../i18n/t';
 
 export type Style = 'equilibrada' | 'elite' | 'enxame';
 export type AlignmentPick = 'qualquer' | 'Good' | 'Evil' | 'Neutral';
@@ -291,22 +292,22 @@ function attempt(o: GeneratorOptions, creatures: CreatureData[], upgradesFor: (c
 function describe(legion: Legion, o: GeneratorOptions, total: number): string[] {
   const notes: string[] = [];
   const left = o.points - total;
-  notes.push(left === 0 ? `Usa todos os ${o.points} pontos.` : `Usa ${total} de ${o.points} pontos; sobram ${left}.`);
-  if (o.initiative && left > 0) notes.push(`Ficar ${left} abaixo do limite dá a decisão da iniciativa se o adversário gastar tudo.`);
+  notes.push(left === 0 ? tt("Usa todos os {0} pontos.", o.points) : tt("Usa {0} de {1} pontos; sobram {2}.", total, o.points, left));
+  if (o.initiative && left > 0) notes.push(tt("Ficar {0} abaixo do limite dá a decisão da iniciativa se o adversário gastar tudo.", left));
   const breath = legion.creatures.flatMap((c) => c.equippedUpgrades().filter((u) => u.data.element && c.isElement(u.data.element!)).map((u) => `${u.name} em ${c.name}`));
-  if (breath.length) notes.push(`Sem penalidade de elemento: ${breath.slice(0, 3).join(', ')}.`);
+  if (breath.length) notes.push(tt("Sem penalidade de elemento: {0}.", breath.slice(0, 3).join(', ')));
   const penal = legion.creatures.flatMap((c) =>
     c.equippedUpgrades().filter((u) => u.cost !== '*' && u.costForCreature(c, legion) > u.baseCost()).map((u) => u.name),
   );
-  if (penal.length) notes.push(`Paga penalidade de custo em ${penal.join(', ')}.`);
+  if (penal.length) notes.push(tt("Paga penalidade de custo em {0}.", penal.join(', ')));
   const aligns = [...new Set(legion.creatures.map((c) => c.alignment))];
-  if (aligns.length > 1) notes.push('Mistura alinhamentos, o que as regras permitem.');
+  if (aligns.length > 1) notes.push(tt("Mistura alinhamentos, o que as regras permitem."));
   const arts = legion.legionArtifacts();
   if (arts.length) notes.push(`Artefato: ${arts.map((a) => a.name).join(', ')}.`);
   if (o.profile?.story) {
     const terms = storyTerms(o.profile.story);
     const hit = legion.creatures.filter((c) => terms.some((t) => hayC(c.data).includes(t))).map((c) => c.name);
-    if (hit.length) notes.push(`Ligadas à sua história: ${[...new Set(hit)].join(', ')}.`);
+    if (hit.length) notes.push(tt("Ligadas à sua história: {0}.", [...new Set(hit)].join(', ')));
   }
   return notes;
 }

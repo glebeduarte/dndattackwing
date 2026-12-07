@@ -6,6 +6,7 @@ import { avatarFor } from '../data/avatars';
 import { damageById } from '../data/damage';
 import { DamageCardView } from './DamageCard';
 import { sfxBlock, sfxCard, sfxCrit, sfxDefeat, sfxElement, sfxHit, sfxRoll, sfxTick, sfxTurn } from './sfx';
+import { tt } from '../i18n/t';
 
 /* Tela de combate: atacante contra defensor, com a arte das criaturas, o elemento do golpe,
    dados grandes e o dano saltando sobre quem foi atingido.
@@ -16,9 +17,9 @@ const ATK_POOL: AtkFace[] = ['hit', 'hit', 'hit', 'crit', 'eye', 'eye', 'blank',
 const DEF_POOL: DefFace[] = ['dodge', 'dodge', 'dodge', 'eye', 'eye', 'blank', 'blank', 'blank'];
 
 const ELEMENT: Record<string, { icon: string; pt: string }> = {
-  fire: { icon: 'fire', pt: 'Fogo' }, cold: { icon: 'cold', pt: 'Frio' }, lightning: { icon: 'lightning', pt: 'Relâmpago' },
-  thunder: { icon: 'thunder', pt: 'Trovão' }, acid: { icon: 'acid', pt: 'Ácido' }, poison: { icon: 'poison', pt: 'Veneno' },
-  disease: { icon: 'poison', pt: 'Doença' }, negative: { icon: 'negative', pt: 'Energia negativa' }, positive: { icon: 'positive', pt: 'Energia positiva' },
+  fire: { icon: 'fire', pt: 'Fogo' }, cold: { icon: 'cold', pt: 'Frio' }, lightning: { icon: 'lightning', pt: tt("Relâmpago") },
+  thunder: { icon: 'thunder', pt: tt("Trovão") }, acid: { icon: 'acid', pt: tt("Ácido") }, poison: { icon: 'poison', pt: 'Veneno' },
+  disease: { icon: 'poison', pt: tt("Doença") }, negative: { icon: 'negative', pt: 'Energia negativa' }, positive: { icon: 'positive', pt: 'Energia positiva' },
 };
 export const elementInfo = (el?: string | null) => (el ? ELEMENT[el.toLowerCase()] : undefined);
 const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'estouro' };
@@ -70,7 +71,7 @@ function BigDice({ faces, kind, rolling, from, onDone }: { faces: (AtkFace | Def
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (!faces.length) return <p className="cb-nodice">nenhum dado</p>;
+  if (!faces.length) return <p className="cb-nodice">{tt("nenhum dado")}</p>;
   return (
     <div className="cb-dice">
       {shown.map((f, i) => {
@@ -93,7 +94,7 @@ function HpBar({ hit, run }: { hit: AttackHit; run: boolean }) {
   if (hit.hpMax == null || hit.hpBefore == null || hit.hpAfter == null) return null;
   const val = run ? hit.hpAfter : hit.hpBefore;
   return (
-    <div className="cb-hp" aria-label={`Vida ${val} de ${hit.hpMax}`}>
+    <div className="cb-hp" aria-label={tt("Vida {0} de {1}", val, hit.hpMax)}>
       <div className="cb-hp-bar"><span className="cb-hp-lost" style={{ width: `${(hit.hpBefore / hit.hpMax) * 100}%` }} /><span className="cb-hp-now" style={{ width: `${(val / hit.hpMax) * 100}%` }} /></div>
       <span className="num">{val}/{hit.hpMax}</span>
     </div>
@@ -154,10 +155,10 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
   if (!r.hits.length) {
     return (
       <div className="cb">
-        <Banner tone={r.side}>{mineAtk ? 'Sua vez de atacar' : 'Vez da IA atacar'}</Banner>
+        <Banner tone={r.side}>{mineAtk ? tt("Sua vez de atacar") : tt("Vez da IA atacar")}</Banner>
         <div className="cb-solo">
           <CreatureArt uid={r.attackerUid} name={r.attacker} side={r.side} />
-          <div><h3>{r.attacker}</h3><p>{r.text ?? 'Sem ataque.'}</p></div>
+          <div><h3>{r.attacker}</h3><p>{r.text ?? tt("Sem ataque.")}</p></div>
         </div>
       </div>
     );
@@ -175,14 +176,14 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
 
   let banner: ReactNode;
   let tone: 'me' | 'ai' | 'good' | 'crit' | 'neutral' = r.side;
-  if (beat === 'atk-ready' || beat === 'atk-roll' || beat === 'reroll') banner = mineAtk ? 'Sua vez de atacar' : 'Vez da IA atacar';
-  else if (beat === 'def-ready' || beat === 'def-roll') { banner = mineAtk ? 'A IA defende' : 'Sua vez de defender'; tone = mineAtk ? 'ai' : 'me'; }
+  if (beat === 'atk-ready' || beat === 'atk-roll' || beat === 'reroll') banner = mineAtk ? tt("Sua vez de atacar") : tt("Vez da IA atacar");
+  else if (beat === 'def-ready' || beat === 'def-roll') { banner = mineAtk ? 'A IA defende' : tt("Sua vez de defender"); tone = mineAtk ? 'ai' : 'me'; }
   else if (target.effect) { banner = 'Efeito aplicado'; tone = 'neutral'; }
   else if (target.defeated) { banner = `${target.target} foi derrotada!`; tone = 'crit'; }
-  else if (target.crit > 0) { banner = 'Dano crítico!'; tone = 'crit'; }
-  else if (dmg > 0) { banner = `${dmg} de dano!`; tone = r.side; }
-  else if (!target.atk.some((f) => f === 'hit' || f === 'crit')) { banner = 'O ataque errou'; tone = 'neutral'; }
-  else { banner = 'Defesa total!'; tone = 'good'; }
+  else if (target.crit > 0) { banner = tt("Dano crítico!"); tone = 'crit'; }
+  else if (dmg > 0) { banner = tt("{0} de dano!", dmg); tone = r.side; }
+  else if (!target.atk.some((f) => f === 'hit' || f === 'crit')) { banner = tt("O ataque errou"); tone = 'neutral'; }
+  else { banner = tt("Defesa total!"); tone = 'good'; }
 
   return (
     <div className="cb">
@@ -190,16 +191,16 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
       <div className={`cb-arena${beat === 'impact' ? ' is-clash' : ''}`}>
         <div className={`cb-fighter is-atk side-${r.side}${beat === 'impact' ? ' is-lunge' : ''}`}>
           <CreatureArt uid={r.attackerUid} name={r.attacker} side={r.side} />
-          <p className="cb-who">{mineAtk ? 'Você' : 'IA'} · ataca</p>
+          <p className="cb-who">{mineAtk ? tt("Você") : 'IA'} · ataca</p>
           <h3>{r.attacker}</h3>
         </div>
         <div className="cb-mid">
           {el ? <img className="cb-el" src={`/icons/${el.icon}.png`} alt="" width={56} height={56} /> : <span className={`cb-kind kind-${r.kind ?? 'Melee'}`} aria-hidden>{r.kind === 'Ranged' ? '➶' : '⚔'}</span>}
           <strong className="cb-weapon">{r.weapon}</strong>
           <span className="cb-tags">
-            {r.kind && <span>{r.kind === 'Ranged' ? 'à distância' : 'corpo a corpo'}</span>}
+            {r.kind && <span>{r.kind === 'Ranged' ? tt("à distância") : 'corpo a corpo'}</span>}
             {el && <span className="is-el">{el.pt}</span>}
-            {r.area && <span>área: {AREA_PT[r.area] ?? r.area}</span>}
+            {r.area && <span>{tt("área:")} {AREA_PT[r.area] ?? r.area}</span>}
           </span>
           {r.hits.length > 1 && <span className="cb-tags"><span>alvo {Math.min(idx + 1, r.hits.length)} de {r.hits.length}</span></span>}
         </div>
@@ -209,11 +210,11 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
             {beat === 'impact' && el && <img className="cb-burst" src={`/icons/${el.icon}.png`} alt="" />}
             {beat === 'done' && !target.effect && (
               dmg > 0
-                ? <span className={`cb-pop${target.crit ? ' is-crit' : ''}`}>-{dmg}{target.crit ? <small>crítico</small> : null}</span>
+                ? <span className={`cb-pop${target.crit ? ' is-crit' : ''}`}>-{dmg}{target.crit ? <small>{tt("crítico")}</small> : null}</span>
                 : target.atk.length ? <span className="cb-pop is-safe">0</span> : null
             )}
           </div>
-          <p className="cb-who">{defSide === 'me' ? 'Você' : 'IA'} · defende</p>
+          <p className="cb-who">{defSide === 'me' ? tt("Você") : 'IA'} · defende</p>
           <h3>{target.target}</h3>
           <HpBar hit={target} run={beat === 'done'} />
         </div>
@@ -222,23 +223,23 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
       {target.effect ? <p className="cb-effect">{target.effect}</p> : target.atk.length === 0 && target.first.length === 0 ? null : (
         <div className="cb-rolls">
           <div className="cb-roll is-atk">
-            <p className="cb-label">Ataque · {target.atk.length} dado(s){beat !== 'atk-ready' && beat !== 'atk-roll' && <b> {c.hit} acerto(s){c.crit ? ` · ${c.crit} crítico(s)` : ''}</b>}</p>
+            <p className="cb-label">{tt("Ataque ·")} {target.atk.length}  {tt("dado(s)")}{beat !== 'atk-ready' && beat !== 'atk-roll' && <b> {c.hit}  {tt("acerto(s)")}{c.crit ? tt(" · {0} crítico(s)", c.crit) : ''}</b>}</p>
             {beat === 'atk-ready' ? (
               mineAtk
-                ? <button className="btn btn-primary cb-roll-btn" autoFocus onClick={() => setBeat('atk-roll')}>Rolar o ataque ({target.atk.length} dados)</button>
-                : <p className="cb-wait">A IA pega os dados…</p>
+                ? <button className="btn btn-primary cb-roll-btn" autoFocus onClick={() => setBeat('atk-roll')}>{tt("Rolar o ataque (")}{target.atk.length}  {tt("dados)")}</button>
+                : <p className="cb-wait">{tt("A IA pega os dados…")}</p>
             ) : beat === 'atk-roll'
               ? <BigDice key={`a${idx}`} faces={atkShown} kind="atk" rolling onDone={() => setBeat(rerolled ? 'reroll' : afterAtk)} />
               : beat === 'reroll'
-                ? <><p className="cb-note">Rerrolagem: os dados sem efeito voltam a rolar.</p><BigDice key={`r${idx}`} faces={target.atk} from={target.first} kind="atk" rolling onDone={() => setBeat(afterAtk)} /></>
+                ? <><p className="cb-note">{tt("Rerrolagem: os dados sem efeito voltam a rolar.")}</p><BigDice key={`r${idx}`} faces={target.atk} from={target.first} kind="atk" rolling onDone={() => setBeat(afterAtk)} /></>
                 : <BigDice faces={target.atk} kind="atk" />}
           </div>
           <div className={`cb-roll is-def${showDef || beat === 'def-ready' ? '' : ' is-idle'}`}>
-            <p className="cb-label">Defesa · {target.def.length} dado(s){(beat === 'impact' || beat === 'done') && <b> {target.dodges} esquiva(s){target.blocked ? ` · Armadura parou ${target.blocked}` : ''}</b>}</p>
+            <p className="cb-label">{tt("Defesa ·")} {target.def.length}  {tt("dado(s)")}{(beat === 'impact' || beat === 'done') && <b> {target.dodges}  {tt("esquiva(s)")}{target.blocked ? tt(" · Armadura parou {0}", target.blocked) : ''}</b>}</p>
             {beat === 'def-ready' ? (
               !mineAtk
-                ? <button className="btn btn-primary cb-roll-btn" autoFocus onClick={() => setBeat('def-roll')}>Rolar a sua defesa ({target.def.length} dados)</button>
-                : <p className="cb-wait">A IA rola a defesa…</p>
+                ? <button className="btn btn-primary cb-roll-btn" autoFocus onClick={() => setBeat('def-roll')}>{tt("Rolar a sua defesa (")}{target.def.length}  {tt("dados)")}</button>
+                : <p className="cb-wait">{tt("A IA rola a defesa…")}</p>
             ) : beat === 'def-roll'
               ? <BigDice key={`d${idx}`} faces={target.def} kind="def" rolling onDone={() => setBeat('impact')} />
               : showDef ? <BigDice faces={target.def} kind="def" /> : <p className="cb-wait">aguardando</p>}
@@ -248,20 +249,20 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
 
       {beat === 'done' && target.notes.length > 0 && (
         <div className="cb-abil">
-          <p className="cb-label">Habilidades e efeitos que entraram neste ataque</p>
+          <p className="cb-label">{tt("Habilidades e efeitos que entraram neste ataque")}</p>
           <ul>{target.notes.map((n, k) => <li key={k} style={{ animationDelay: `${k * 90}ms` }}>✦ {n}</li>)}</ul>
         </div>
       )}
       {beat === 'done' && !target.effect && (
-        <p className="cb-sum">{afterAtk === 'impact' && target.atk.length ? 'Nenhum acerto: não há defesa a rolar. ' : ''}{dmg === 0 ? `${target.target} não sofre dano.` : `${target.target} sofre ${[target.normal ? `${target.normal} de dano normal` : '', target.crit ? `${target.crit} de dano crítico` : ''].filter(Boolean).join(' e ')}.`}{target.blocked ? ` A Armadura parou ${target.blocked}.` : ''}{target.crit > 0 ? ' Compra carta de dano virada para cima.' : ''}</p>
+        <p className="cb-sum">{afterAtk === 'impact' && target.atk.length ? tt("Nenhum acerto: não há defesa a rolar. ") : ''}{dmg === 0 ? tt("{0} não sofre dano.", target.target) : `${target.target} sofre ${[target.normal ? tt("{0} de dano normal", target.normal) : '', target.crit ? tt("{0} de dano crítico", target.crit) : ''].filter(Boolean).join(' e ')}.`}{target.blocked ? tt(" A Armadura parou {0}.", target.blocked) : ''}{target.crit > 0 ? tt(" Compra carta de dano virada para cima.") : ''}</p>
       )}
       {beat === 'done' && h && (
-        <div className="ai-actions"><button className="btn btn-primary" autoFocus onClick={next}>{idx + 1 < r.hits.length ? 'Próximo alvo' : 'Ver o resultado'}</button></div>
+        <div className="ai-actions"><button className="btn btn-primary" autoFocus onClick={next}>{idx + 1 < r.hits.length ? tt("Próximo alvo") : tt("Ver o resultado")}</button></div>
       )}
 
       {finished && r.drawn.length > 0 && (
         <div className="ai-drawn">
-          <p className="ai-kicker">Cartas de dano compradas</p>
+          <p className="ai-kicker">{tt("Cartas de dano compradas")}</p>
           <div className="ai-drawn-list">
             {r.drawn.map((x, i) => (
               <div key={i} className="ai-drawn-item"><DamageCardView card={damageById(x.card)} /><p><strong>{x.unit}</strong> · {x.note}</p></div>

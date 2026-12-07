@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { MoveGrid } from '../engine/types';
+import { tt } from '../i18n/t';
 
 /* Ícones do jogo, servidos localmente a partir da captura do site original. */
 const MISSING = new Set(['bank', 'disease', 'color-disease']);
@@ -69,10 +70,10 @@ function renderInline(line: string, iconSize: number): ReactNode[] {
 /* Atributos da criatura com os ícones coloridos do jogo. */
 export function StatRow({ attack, agility, health, armor, size = 22 }: { attack: number; agility: number; health: number; armor: number; size?: number }) {
   const stats: [string, string, number][] = [
-    ['pwv', 'Valor da arma primária', attack],
-    ['agility', 'Agilidade', agility],
-    ['health', 'Vida', health],
-    ['armor', 'Armadura', armor],
+    ['pwv', tt("Valor da arma primária"), attack],
+    ['agility', tt("Agilidade"), agility],
+    ['health', tt("Vida"), health],
+    ['armor', tt("Armadura"), armor],
   ];
   return (
     <div className="stats">
@@ -88,8 +89,8 @@ export function StatRow({ attack, agility, health, armor, size = 22 }: { attack:
 
 /* Cartão de manobras: velocidades nas linhas, direções nas colunas, cor pela dificuldade. */
 const GLYPHS = ['↰', '↖', '↑', '↗', '↱', '⤺'];
-const COL_NAMES = ['Curva à esquerda', 'Inclinação à esquerda', 'Reta', 'Inclinação à direita', 'Curva à direita', 'Manobra especial'];
-const DIFF: Record<string, string> = { g: 'fácil', w: 'normal', r: 'difícil' };
+const COL_NAMES = [tt("Curva à esquerda"), tt("Inclinação à esquerda"), tt("Reta"), tt("Inclinação à direita"), tt("Curva à direita"), tt("Manobra especial")];
+const DIFF: Record<string, string> = { g: tt("fácil"), w: 'normal', r: tt("difícil") };
 
 export function ManeuverDial({ grid, label }: { grid: MoveGrid | undefined; label: string }) {
   if (!grid || !Array.isArray(grid['1'])) return null;
@@ -97,7 +98,7 @@ export function ManeuverDial({ grid, label }: { grid: MoveGrid | undefined; labe
   const usesSpecial = speeds.some((s) => (grid[String(s)] as any[])[5]);
   const cols = usesSpecial ? 6 : 5;
   return (
-    <figure className="dial" aria-label={`Cartão de manobras: ${label}`}>
+    <figure className="dial" aria-label={tt("Cartão de manobras: {0}", label)}>
       <figcaption>
         {label}
         {grid.reds !== undefined && <span className="dial-meta">{grid.reds} vermelhas</span>}
@@ -129,7 +130,7 @@ export function ManeuverDial({ grid, label }: { grid: MoveGrid | undefined; labe
 
 export function CostBadge({ value, unique, title }: { value: number | string; unique?: boolean; title?: string }) {
   return (
-    <span className={`cost-badge${unique ? ' is-unique' : ''}`} title={title ?? (unique ? 'Custo (carta única)' : 'Custo')}>
+    <span className={`cost-badge${unique ? ' is-unique' : ''}`} title={title ?? (unique ? tt("Custo (carta única)") : 'Custo')}>
       <span className="num">{value}</span>
     </span>
   );
@@ -142,12 +143,12 @@ export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone
 export const SLOT_LABEL: Record<string, string> = {
   Arcane: 'Arcano',
   Divine: 'Divino',
-  Dragon: 'Dragão',
+  Dragon: tt("Dragão"),
   Equipment: 'Equipamento',
   Heroic: 'Heroico',
   Monster: 'Monstro',
   Universal: 'Universal',
 };
 export const ALIGN_LABEL: Record<string, string> = { Good: 'Bom', Evil: 'Mau', Neutral: 'Neutro' };
-export const BASE_LABEL: Record<string, string> = { Small: 'Pequena', Large: 'Grande', Huge: 'Enorme' };
+export const BASE_LABEL: Record<string, string> = { Small: tt("Pequena"), Large: tt("Grande"), Huge: tt("Enorme") };
 export const ARC_LABEL: Record<string, string> = { Forward: 'frontal', Rear: 'traseiro' };
