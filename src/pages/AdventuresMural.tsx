@@ -3,7 +3,7 @@ import { useNavigate } from '../ui/router';
 import { ADVENTURES, CAMPAIGNS, CHAPTER_HOOKS, STAGES, coverFor, type Adventure } from '../data/adventures';
 import { tt } from '../i18n/t';
 
-const art = (a: Adventure) => a.hero ?? coverFor(a.chapter);
+const art = (a: Adventure) => a.hero ?? a.cover ?? coverFor(a.chapter);
 const pts = (a: Adventure) => a.sides.map((s) => s.points).join(' x ');
 const hook = (a: Adventure) => (a.chapter != null ? CHAPTER_HOOKS[String(a.chapter)] : undefined) ?? a.theme ?? a.synopsis[0];
 

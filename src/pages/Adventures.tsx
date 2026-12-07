@@ -195,8 +195,8 @@ export function AdventurePage() {
     <Shell>
       {printing && <PrintSheet legion={printing.legion} name={printing.name} subtitle={printing.subtitle} mode="completa" />}
       <article className="adv adv-detail">
-        <header className={`adv-hero adv-hero-sm${!a.hero && coverFor(a.chapter) ? ' has-cover' : ''}`}>
-          <img src={a.hero ?? coverFor(a.chapter) ?? '/home/keyart.webp'} alt="" aria-hidden style={a.heroPosition ? { objectPosition: a.heroPosition } : undefined} />
+        <header className={`adv-hero adv-hero-sm${!a.hero && (a.cover ?? coverFor(a.chapter)) ? ' has-cover' : ''}`}>
+          <img src={a.hero ?? (a.cover ?? coverFor(a.chapter)) ?? '/home/keyart.webp'} alt="" aria-hidden style={a.heroPosition ? { objectPosition: a.heroPosition } : undefined} />
           <div className="adv-hero-copy">
             <nav className="adv-crumbs" aria-label={tt("Trilha")}>
               <Link to="/aventuras">{tt("Aventuras")}</Link> / {camp ? tt("{0}, capítulo {1}", camp.title, a.chapter) : tt("Aventura do portal")}

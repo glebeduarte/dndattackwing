@@ -55,6 +55,7 @@ export interface Adventure {
   tokenSheet?: string; // PDF com os terrenos para imprimir
   hero?: string; // imagem do topo da página (proporção 16:5)
   heroPosition?: string;
+  cover?: string; // capa em retrato, mostrada à direita do topo como nos capítulos
 }
 
 /* Capítulo listado na campanha cujo guia ainda não foi escrito. */
@@ -1522,6 +1523,8 @@ export const ADVENTURES: Adventure[] = [
     slug: 'covil-do-gelo-antigo',
     number: 101,
     title: tt("O covil do gelo antigo"),
+    cover: '/aventuras/covil-do-gelo-antigo.webp',
+    heroPosition: '20% 15%',
     original: tt("Lair of Ancient Frost"),
     source: tt("Cenário especial #1"),
     players: 2,
