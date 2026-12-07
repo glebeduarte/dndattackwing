@@ -164,11 +164,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado, dos quais 30 vêm de um booster de reforço',
     theme: 'Um cofre encantado guarda a Bússola, e a única saída é arrombar um dos portões.',
     story: [
-      'Sua facção descobriu um portal que leva à Bússola dos Tesouros Perdidos, um artefato que acha qualquer tesouro sumido há mais de mil anos. O Culto do Dragão quer usá-la para encher o tesouro de Tiamat; os Harpistas querem impedir.',
-      'Espiões dos dois lados fizeram o inimigo chegar ao mesmo tempo, por outro portal. No centro do cofre, bem iluminado, há um estrado com algo brilhando em cima. Nas paredes leste e oeste há dois portões levadiços enormes, sem mecanismo de abrir por dentro.',
+      'Informações reunidas pela sua facção levaram suas forças a um portal pelo qual dá para recuperar a lendária Bússola dos Tesouros Perdidos. Segundo a lenda, esse artefato encontra qualquer tesouro perdido que ninguém vê há mais de mil anos. O Culto do Dragão quer usar a Bússola para achar tesouros e somá-los ao tesouro de Tiamat; a Legião dos Harpistas quer impedir.',
+      'Como de costume neste conflito, espionagem e contraespionagem garantiram outra vez que um inimigo chegasse ao lugar quase no mesmo instante, por um portal parecido.',
+      'Olhando o interior enorme e bem iluminado do Cofre encantado, você vê um estrado elevado no centro da sala, com algo brilhando em cima. No meio das paredes leste e oeste há dois portões levadiços enormes, sem nenhum mecanismo visível para abri-los por dentro. Mas, se um deles fosse derrubado, suas forças poderiam fugir com esse item de valor incalculável.',
     ],
+    legion: ['120 pontos por lado, dos quais 30 vêm de um booster de reforço.', 'Por causa da natureza mágica do Cofre, ninguém pode ativar os feitiços Parar o Tempo (Time Stop) ou Porta Dimensional (Dimension Door).'],
     components: ['2 fichas de portão levadiço (2,5 x 15 cm)', '1 ficha de estrado (10 x 10 cm)', '1 ficha de tesouro (a Bússola)', '6 fichas de agarrar (3 do norte, 3 do sul)', '8 fichas de dano dos portões'],
-    legion: ['Feitiços Parar o Tempo (Time Stop) e Porta Dimensional (Dimension Door) não podem ser ativados.'],
     setup: [
       'Centralize os portões nas bordas leste e oeste, com o lado "fechado" para cima, e o estrado no centro exato da mesa.',
       'Ponha a Bússola sobre a ilustração do pedestal, no meio do estrado. As fichas de dano e de agarrar ficam ao lado.',
@@ -184,7 +185,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
       { title: 'Portões', text: [
         'Os portões fechados podem ser atacados e contam como "criaturas" de solo para o texto das cartas. São imunes a efeitos críticos e a dano de veneno.',
         'Cada um tem Valor de Fortificação (VF) 1, que funciona como armadura mas também segura ataques que normalmente a atravessam (Sopro de Fogo, Tempestade de Gelo etc.); acertos críticos passam pelo VF normalmente. Vida 4, marcada com as fichas de dano.',
-        'Com 4 de dano, o portão é destruído: vire a ficha para o lado "aberto".',
+        'As fichas de dano dos portões servem para isso, já que eles são imunes a efeitos críticos. Com 4 de dano ou mais, o portão é destruído: vire a ficha para o lado "aberto".',
       ] },
       { title: 'Fugir pelo portão aberto', text: [
         'A base pode tocar um portão aberto sem ser puxada de volta. Quem termina o movimento totalmente fora da mesa com o gabarito tocando um portão aberto escapou.',
