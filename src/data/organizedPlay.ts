@@ -555,15 +555,16 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado',
     theme: 'Fungos de Zuggtmoy e limos de Juiblex disputam cada palmo da caverna.',
     story: [
-      'Zuggtmoy, rainha demoníaca dos fungos, quer dominar Araumycos, um fungo colossal que pode ser o ser vivo mais antigo do mundo, num ritual que ela chama de casamento. Juiblex, senhor dos limos e rival antigo, caça Zuggtmoy pelo Subterrâneo para impedir o ritual. Por onde os dois passam, fungos e limos brigam por cada pedaço de chão, parede e teto.',
-      'Os dois se enfraqueceram o bastante para que uma mistura capaz de ferir ambos dê conta deles. Sua legião recebeu essa mistura e a missão de limpar a caverna. Uma legião rival chegou com a mesma missão.',
+      'Agora que os lordes demônios invadiram o Subterrâneo, as velhas rivalidades entre eles estão esquentando. Zuggtmoy, a rainha demoníaca dos fungos, quer aumentar o próprio poder com a dominação ritual de Araumycos, um fungo colossal que pode muito bem ser o ser vivo mais antigo do mundo. Ela chama esse ritual de casamento.',
+      'Juiblex, inimigo antigo de Zuggtmoy e senhor de todo tipo de limo e gosma, quer impedir ou interromper o ritual e caça Zuggtmoy pelo vasto reino subterrâneo. Por onde os dois passaram, fungos que soltam esporos e limos cáusticos disputam cada palmo de chão, parede e teto das cavernas.',
+      'Por sorte, esses seres, mortais quando encontrados sozinhos, já se enfraqueceram tanto um ao outro que talvez seja possível derrotá-los, junto com seus lacaios, espalhando uma mistura capaz de ferir os dois. Sua legião recebeu essa mistura e a tarefa de limpar as hordas de fungos e limos. Uma legião rival chegou com a mesma tarefa. Resta saber se as duas vão trabalhar juntas ou competir entre si, como as criaturas que vieram destruir.',
     ],
     components: ['9 fichas de objetivo', '9 fichas de duração (fungo)', '9 fichas de armadura (limo, usadas com o lado quebrado para cima)', '9 moedas de um tipo e 9 de outro (as do jogador norte e as do jogador sul)'],
-    legion: ['Feitiço Parar o Tempo (Time Stop) não pode ser ativado nesta aventura.'],
+    legion: ['120 pontos por lado.', 'Feitiço Parar o Tempo (Time Stop) não pode ser ativado nesta aventura.'],
     setup: [
       'Ponha uma ficha de objetivo no centro exato da mesa e as outras 8 em volta, cada uma a 20 cm (8 polegadas) das bordas, formando uma grade de 3 x 3.',
       'Aponte para cada ficha, uma de cada vez, e role 1 dado de ataque vermelho. Com acerto ou crítico, ponha uma ficha de duração (fungo) sobre ela; com qualquer outro resultado, uma ficha de armadura com o lado quebrado para cima (limo).',
-      'Se um tipo chegar a 5 fichas, pare de rolar: as fichas restantes recebem o tipo que ficou em minoria.',
+      'Se um tipo chegar a 5 fichas, pare de rolar: as fichas restantes recebem o tipo que ficou em minoria. Por exemplo: ao pôr a quinta ficha de duração (fungo), todas as fichas que faltam recebem armadura quebrada (limo).',
       'Os jogadores posicionam as criaturas pela preparação normal de 2 jogadores. As moedas marcam as áreas que cada lado limpou.',
     ],
     rules: [
@@ -578,7 +579,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
       { title: 'Fase Final', text: [
         '1. Limpar: em ordem crescente de Nível, cada criatura (ou soldado da ponta) decide se limpa uma ficha próxima. Só pode limpar quem for a única criatura encostada ou a alcance 1 daquela ficha, e cada criatura limpa no máximo uma. Criaturas com dano letal não limpam e não atrapalham. Para limpar, tire a ficha de fungo ou limo e ponha uma moeda sua. Cada legião limpa no máximo 2 fichas por Fase Final; uma criatura pode abrir mão para outra aliada. Se as 9 fichas ficarem limpas, a aventura acaba na hora, e criaturas com dano letal não saem da mesa.',
         '2. Armadura corroída: criatura de Agilidade 0 ainda a alcance 1 de um limo vira uma ficha de armadura para o lado quebrado. Sem armadura de pé, sofre 1 de dano normal.',
-        '3. A infecção se espalha: uma ficha limpa vizinha na horizontal ou vertical (não na diagonal) de uma ficha com fungo ou limo pode ser reinfectada. Se houver qualquer criatura encostada ou a alcance 1 dela, de qualquer lado, nada acontece. Sem ninguém por perto, role 1 dado de defesa verde: em branco, a ficha continua limpa; com outro resultado, recebe o tipo da vizinha infectada e a moeda sai. Com vizinhas dos dois tipos, role 1 dado de ataque vermelho: acerto ou crítico espalha fungo; o resto, limo. Uma ficha reinfectada nesta etapa não infecta outras na mesma Fase Final.',
+        '3. A infecção se espalha: uma ficha limpa vizinha na horizontal ou vertical (não na diagonal) de uma ficha com fungo ou limo pode ser reinfectada. Se houver pelo menos uma criatura encostada ou a alcance 1 dela, a infecção não se espalha. Essa defesa não depende da vontade da criatura e acontece mesmo que ela seja da facção que não limpou a ficha. Sem ninguém por perto, role 1 dado de defesa verde: em branco, a ficha continua limpa; com outro resultado, recebe o tipo da vizinha infectada e a moeda sai. Com vizinhas dos dois tipos, role 1 dado de ataque vermelho: acerto ou crítico espalha fungo; o resto, limo. Uma ficha reinfectada nesta etapa não infecta outras na mesma Fase Final.',
         '4. Siga com o resto da Fase Final.',
       ] },
     ],
