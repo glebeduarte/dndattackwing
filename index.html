@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Attack Wing · Construtor de legião</title>
-    <meta name="description" content="Monte legiões de D&D Attack Wing: criaturas, upgrades, custo total, link para compartilhar e folha para torneio." />
+    <title>Attack Wing · Jogue online contra a IA</title>
+    <meta name="description" content="Jogue D&D Attack Wing no navegador contra a IA, numa mesa virtual em escala, com as aventuras das campanhas. Construtor de legião, regras e cartas de dano." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Attack Wing" />
-    <meta property="og:title" content="Attack Wing · Construtor de legião, aventuras e IA adversária" />
-    <meta property="og:description" content="Monte legiões de D&D Attack Wing, jogue as campanhas em português e enfrente uma IA na Arena, em tela cheia." />
+    <meta property="og:title" content="Attack Wing · Jogue online contra a IA" />
+    <meta property="og:description" content="Jogue D&D Attack Wing no navegador: partidas e aventuras das campanhas contra a IA, numa mesa virtual em escala." />
     <meta property="og:image" content="https://dndattackwing.vercel.app/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -29,7 +29,7 @@
     <div id="root"></div>
     <script>
       // Capa estática enquanto o app carrega: a arte aparece com o HTML, antes do JavaScript.
-      if (/^\/en(\/|$)/.test(location.pathname)) { document.documentElement.lang = 'en'; document.title = 'Attack Wing · Legion builder'; }
+      if (/^\/en(\/|$)/.test(location.pathname)) { document.documentElement.lang = 'en'; document.title = 'Attack Wing · Play online against the AI'; }
       if (location.pathname === '/' || location.pathname === '/en' || location.pathname === '/en/') document.getElementById('root').innerHTML = '<div class="home"><section class="h-hero"><img class="h-hero-art" src="/home/keyart.webp" alt="" fetchpriority="high"></section></div>';
     </script>
     <script type="module" src="/src/main.tsx"></script>

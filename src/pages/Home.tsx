@@ -58,7 +58,7 @@ export function Home() {
   }, []);
 
   useEffect(() => {
-    document.title = tt("D&D Attack Wing · Construtor de legião");
+    document.title = tt("D&D Attack Wing · Jogue online contra a IA");
   }, []);
 
   const root = useRef<HTMLDivElement>(null);
@@ -91,13 +91,13 @@ export function Home() {
         <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
         <nav aria-label={tt("Seções")} ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
           <span className="h-nav-ind" aria-hidden />
-          <a href="#jogo">{tt("O jogo")}</a>
-          <a href="#portal">{tt("O portal")}</a>
+          <a href="#jogar">{tt("Jogar")}</a>
           <Link to="/aventuras">{tt("Aventuras")}</Link>
-          <Link to="/arena">{tt("Arena")}</Link>
+          <a href="#portal">{tt("Ferramentas")}</a>
+          <Link to="/construtor">{tt("Construtor")}</Link>
           <Link to="/regras">{tt("Regras")}</Link>
         </nav>
-        <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? tt("Voltar à legião") : tt('Construir')}</Link>
+        <Link className="h-btn h-btn-sm" to="/arena">{tt("Jogar agora")}</Link>
         <LangSwitch className="h-lang" />
       </header>
 
@@ -106,20 +106,44 @@ export function Home() {
         <div className="h-hero-mist" aria-hidden />
         <div className="h-hero-copy">
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
-          <h1 id="h-title"><span className="h-title-line"><span>{tt("Monte sua legião")}</span></span> <span className="h-title-line"><span>{tt("de dragões")}</span></span></h1>
+          <h1 id="h-title"><span className="h-title-line"><span>{tt("Jogue D&D Attack Wing")}</span></span> <span className="h-title-line"><span>{tt("no navegador")}</span></span></h1>
           <p className="h-lead">
-            
-            {tt("O construtor de legiões de D&D Attack Wing está de volta, com")} {stats.creatures}  {tt("criaturas e")} {stats.upgrades}  {tt("upgrades. Em volta dele há um portal para jogar:")} {stats.adventures}  {tt("aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.")}
+            {tt("Uma mesa virtual em escala para jogar contra a IA, de graça e sem cadastro. Escolha uma partida livre ou uma das {0} aventuras das campanhas, gire os discos das suas criaturas e enfrente a legião adversária.", PLAYABLE_ADVENTURES.length)}
           </p>
           <p className="h-stats">
+            <span><b data-count={PLAYABLE_ADVENTURES.length}>{PLAYABLE_ADVENTURES.length}</b>  {tt("aventuras jogáveis")}</span>
             <span><b data-count={stats.creatures}>{stats.creatures}</b>  {tt("criaturas")}</span>
-            <span><b data-count={stats.upgrades}>{stats.upgrades}</b> upgrades</span>
-            <span><b data-count={stats.adventures}>{stats.adventures}</b>  {tt("aventuras")}</span>
+            <span><b data-count={3}>3</b>  {tt("níveis de IA")}</span>
           </p>
           <div className="h-cta">
-            <Link className="h-btn" to="/construtor">{hasLegion ? tt("Continuar a legião") : tt("Construir minha legião")}</Link>
-            <Link className="h-link" to="/gerador">{tt("Gerar uma legião pronta")}</Link>
+            <Link className="h-btn" to="/arena">{tt("Jogar agora")}</Link>
+            <Link className="h-link" to="/construtor">{hasLegion ? tt("Jogar com a minha legião") : tt("Montar uma legião antes")}</Link>
           </div>
+        </div>
+      </section>
+
+      <section id="jogar" className="h-play h-rise" aria-labelledby="play-title">
+        <div className="h-play-copy h-reveal">
+          <h2 id="play-title">{tt("Uma partida inteira, sem precisar de adversário")}</h2>
+          <p>
+            
+            {tt("Jogue uma partida completa na mesa virtual, em escala, ou uma das")} {PLAYABLE_ADVENTURES.length}  {tt("aventuras das campanhas com as regras de cada uma. Você gira os discos das suas criaturas e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.")}
+          </p>
+          <p>
+            
+            {tt("A Arena abre o jogo em tela cheia, com a mesa no centro e as duas legiões nas laterais. No combate, a arte das criaturas aparece frente a frente, com o elemento do golpe, dados grandes e sons. Você rola só o seu ataque ou a sua defesa. A IA tem três níveis: Aprendiz, Veterano e Lenda.")}
+          </p>
+          <p>
+            
+            {tt("Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as")} {deckSize()}  {tt("cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.")}
+          </p>
+          <div className="h-cta">
+            <Link className="h-btn h-btn-light" to="/arena">{tt("Jogar agora")}</Link>
+            <Link className="h-link h-link-light" to="/aventuras">{tt("Escolher uma aventura")}</Link>
+          </div>
+        </div>
+        <div className="h-play-table">
+          <ArenaMock />
         </div>
       </section>
 
@@ -146,31 +170,6 @@ export function Home() {
               <span className="h-adv-meta">{a.players}  {tt("jogadores ·")} {a.points.join(' x ')}  {tt("pts ·")} {tt(a.playArea)}</span>
             </Link>
           ))}
-        </div>
-      </section>
-
-      <section className="h-play h-rise" aria-labelledby="play-title">
-        <div className="h-play-copy h-reveal">
-          <h2 id="play-title">{tt("Sem adversário? Jogue contra a IA na Arena")}</h2>
-          <p>
-            
-            {tt("Jogue uma partida completa na mesa virtual, em escala, ou uma das")} {PLAYABLE_ADVENTURES.length}  {tt("aventuras das campanhas com as regras de cada uma. Você gira os discos das suas criaturas e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.")}
-          </p>
-          <p>
-            
-            {tt("A Arena abre o jogo em tela cheia, com a mesa no centro e as duas legiões nas laterais. No combate, a arte das criaturas aparece frente a frente, com o elemento do golpe, dados grandes e sons. Você rola só o seu ataque ou a sua defesa. A IA tem três níveis: Aprendiz, Veterano e Lenda.")}
-          </p>
-          <p>
-            
-            {tt("Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as")} {deckSize()}  {tt("cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.")}
-          </p>
-          <div className="h-cta">
-            <Link className="h-btn h-btn-light" to="/arena">{tt("Entrar na Arena")}</Link>
-            <Link className="h-link h-link-light" to="/dano">{tt("Abrir as cartas de dano")}</Link>
-          </div>
-        </div>
-        <div className="h-play-table">
-          <ArenaMock />
         </div>
       </section>
 
@@ -312,11 +311,11 @@ export function Home() {
       <section className="h-invite" aria-labelledby="invite-title">
         <img className="h-invite-mark" src="/brand-dragon-light.png" width={329} height={362} alt="" aria-hidden />
         <div className="h-invite-copy h-reveal">
-          <h2 id="invite-title">{tt("Sua legião começa com uma criatura")}</h2>
-          <p>{tt("Escolha um dragão, preencha os slots, peça a análise da legião e leve a lista para a mesa: salve no navegador, exporte para um arquivo, compartilhe por link ou imprima a folha para o torneio.")}</p>
+          <h2 id="invite-title">{tt("A mesa está pronta")}</h2>
+          <p>{tt("Abra a Arena, escolha a aventura e o lado, e a IA joga o outro. A partida fica salva no navegador e continua de onde parou.")}</p>
           <div className="h-cta">
-            <Link className="h-btn h-btn-light" to="/construtor">{tt("Construir minha legião")}</Link>
-            <Link className="h-link h-link-light" to="/gerador">{tt("Gerar uma legião pelas regras")}</Link>
+            <Link className="h-btn h-btn-light" to="/arena">{tt("Jogar agora")}</Link>
+            <Link className="h-link h-link-light" to="/construtor">{tt("Montar uma legião")}</Link>
           </div>
         </div>
       </section>

@@ -4,7 +4,6 @@ import { StoreProvider } from './store';
 import { routePath as P } from './i18n/t';
 
 const Builder = lazy(() => import('./pages/Builder').then((m) => ({ default: m.Builder })));
-const CardReaderPage = lazy(() => import('./pages/CardReader').then((m) => ({ default: m.CardReaderPage })));
 const RulesPage = lazy(() => import('./pages/rules/Rules').then((m) => ({ default: m.RulesPage })));
 const Generator = lazy(() => import('./pages/Generator').then((m) => ({ default: m.Generator })));
 const AdventurePage = lazy(() => import('./pages/Adventures').then((m) => ({ default: m.AdventurePage })));
@@ -32,7 +31,8 @@ export default function AppRoutes() {
           <Route path={P("/creatures")} element={<Builder />} />
           <Route path={P("/upgrades")} element={<Builder />} />
           <Route path={P("/gerador")} element={<Generator />} />
-          <Route path={P("/leitor")} element={<CardReaderPage />} />
+          {/* Leitor de cartas fora do ar até haver banco de dados. */}
+          <Route path={P("/leitor")} element={<Navigate to="/" replace />} />
           <Route path={P("/colecoes")} element={<CollectionsPage />} />
           <Route path={P("/jogar")} element={<ToArena />} />
           <Route path={P("/arena")} element={<ArenaPage />} />

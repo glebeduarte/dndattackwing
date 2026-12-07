@@ -11,9 +11,17 @@ export { Mark };
 
 const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'nav-item is-active' : 'nav-item');
 
-/* O menu em três grupos, pelo que a pessoa quer fazer: montar a legião, jogar ou consultar.
+/* O menu em três grupos, pelo que a pessoa quer fazer: jogar, montar a legião ou consultar.
    O PDF do livro fica na página de regras; Configurações vai para o rodapé do menu. */
 const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: string }[] }[] = [
+  {
+    title: tt('Jogar'),
+    items: [
+      { to: '/arena', label: tt("Jogar online"), icon: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6m3 3-4 4m1 1-2-2' },
+      { to: '/aventuras', label: tt("Aventuras"), icon: 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16' },
+      { to: '/dano', label: tt("Cartas de dano"), icon: 'M7 3h10v18H7Zm5 4.5 1.2 3.3h3.3l-2.7 2 1 3.2-2.8-2-2.8 2 1-3.2-2.7-2h3.3Z' },
+    ],
+  },
   {
     title: tt('Montar'),
     items: [
@@ -23,27 +31,18 @@ const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: str
     ],
   },
   {
-    title: tt('Jogar'),
-    items: [
-      { to: '/arena', label: tt("Jogar contra a IA"), icon: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6m3 3-4 4m1 1-2-2' },
-      { to: '/aventuras', label: tt("Aventuras"), icon: 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16' },
-      { to: '/dano', label: tt("Cartas de dano"), icon: 'M7 3h10v18H7Zm5 4.5 1.2 3.3h3.3l-2.7 2 1 3.2-2.8-2-2.8 2 1-3.2-2.7-2h3.3Z' },
-    ],
-  },
-  {
     title: tt('Consultar'),
     items: [
       { to: '/regras', label: tt("Regras do jogo"), icon: 'M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2Zm20 0h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z' },
-      { to: '/leitor', label: tt("Leitor de cartas"), icon: 'M4 8h3l2-3h6l2 3h3v11H4Zm8 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' },
       { to: '/colecoes', label: tt("Coleções"), icon: 'M3 7l9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10' },
     ],
   },
 ];
 
 const TABS = [
-  NAV_GROUPS[0].items[0],
-  { ...NAV_GROUPS[1].items[0], label: tt('Jogar') },
-  NAV_GROUPS[1].items[1],
+  { ...NAV_GROUPS[0].items[0], label: tt('Jogar') },
+  NAV_GROUPS[0].items[1],
+  NAV_GROUPS[1].items[0],
   { ...NAV_GROUPS[2].items[0], label: tt('Regras') },
 ];
 

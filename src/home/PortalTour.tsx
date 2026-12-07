@@ -23,11 +23,6 @@ const STEPS: Step[] = [
     cta: tt("Gerar uma legião"), scene: <SceneGenerator />,
   },
   {
-    to: '/arena', kicker: tt("Arena contra a IA"), title: tt("Uma partida inteira sem precisar de adversário"),
-    text: tt("Partida livre ou aventura da campanha, em tela cheia. Você gira os discos, escolhe ações e ataques e rola os seus dados; o app move as bases, toca os sons do combate e mostra o dano sobre a arte das criaturas. A IA joga em três níveis, sem ver os seus discos."),
-    cta: tt("Entrar na Arena"), scene: <SceneTable />,
-  },
-  {
     to: '/aventuras', kicker: tt("Aventuras"), title: tt("Campanhas em português e cenários novos"),
     text: tt("Os capítulos das campanhas do livro, aventuras criadas para o portal, legiões sugeridas para cada lado e terrenos em PDF para imprimir e levar para a mesa."),
     cta: tt("Ver as aventuras"), scene: <SceneAdventures />,
@@ -41,11 +36,6 @@ const STEPS: Step[] = [
     to: '/colecoes', kicker: tt("Coleções"), title: tt("A coleção física organizada"),
     text: tt("Cada caixa e expansão com capa, miniaturas e cartas. Marque o que já tem e imprima a lista quando for separar o material."),
     cta: tt("Organizar a coleção"), scene: <SceneCollection />,
-  },
-  {
-    to: '/leitor', kicker: tt("Leitor de cartas"), title: tt("Fotografe uma carta e leia em português"),
-    text: tt("A câmera identifica a criatura ou o upgrade no catálogo e mostra o texto traduzido, com os números da carta."),
-    cta: tt("Usar o leitor"), scene: <SceneReader />,
   },
   {
     to: '/legioes', kicker: tt("Legiões salvas"), title: tt("Suas listas guardadas e prontas para o torneio"),
@@ -74,9 +64,9 @@ export function PortalTour() {
   return (
     <section id="portal" className="tour" aria-labelledby="portal-title">
       <header className="tour-head h-reveal">
-        <p className="tour-kicker">{tt("O portal")}</p>
-        <h2 id="portal-title">{tt("Tudo o que acontece em volta da mesa")}</h2>
-        <p>{tt("Oito ferramentas gratuitas, sem cadastro. As legiões e as partidas ficam salvas no seu aparelho.")}</p>
+        <p className="tour-kicker">{tt("Ferramentas")}</p>
+        <h2 id="portal-title">{tt("Recursos para manter o jogo na mesa")}</h2>
+        <p>{tt("O jogo saiu de linha, mas as miniaturas continuam nas prateleiras. Estas seis ferramentas servem a quem ainda joga, no simulador ou na mesa física. São gratuitas, sem cadastro, e guardam tudo no seu aparelho.")}</p>
       </header>
 
       <div className="tour-body" style={{ '--p': (active + 1) / STEPS.length } as React.CSSProperties}>

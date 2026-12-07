@@ -51,7 +51,6 @@ function CardFace({ kind, uid, name, text, children }: { kind: CardKind; uid: nu
       <>
         <div className="card-bar"><LangToggle /></div>
         {children}
-        <Link className="card-photo-link" to={`/leitor?tipo=${kind}&uid=${uid}`}>{tt("Adicionar foto da carta original")}</Link>
       </>
     );
   }
