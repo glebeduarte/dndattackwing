@@ -144,6 +144,11 @@ export function OpPage() {
               </>
             )}
             <section className="adv-block">
+              <h2>{tt("Instruções do Organized Play")}</h2>
+              <p className="muted">{tt("Estas instruções vêm em todos os PDFs de OP, logo depois do cenário. O PDF também traz a ficha de montagem de legião para imprimir.")}</p>
+              {OP_TOURNAMENT.rules.map((r) => <div key={r.title}><h3>{r.title}</h3><p>{r.text}</p></div>)}
+            </section>
+            <section className="adv-block">
               <h2>{tt("Arquivo original")}</h2>
               {a.pdf ? (
                 <p><a className="btn btn-secondary" href={a.pdf} download={`DDAW-${a.code}-${a.original.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`}>{tt("Baixar o PDF original")}</a>{a.code === 'OP3' && <span className="muted"> {tt("Só a página 1 do cenário.")}</span>}</p>
