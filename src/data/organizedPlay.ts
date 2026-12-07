@@ -3,6 +3,9 @@
 // oficiais: história resumida, preparação, regras especiais, fim e pontuação. As regras estão
 // completas para a mesa; os parágrafos narrativos ficam nos PDFs da WizKids.
 
+import { isEn } from '../i18n/t';
+import EN from './organizedPlay.en.json';
+
 export interface OpSeries {
   slug: string;
   title: string;
@@ -746,6 +749,17 @@ export const OP_ADVENTURES: OpAdventure[] = [
     campaign: ['Vencedor: 2 Pontos de Campanha, mais 1 se pelo menos uma criatura dele tiver 4 moedas. Perdedor: 1 pela participação.'],
   },
 ];
+
+// Em inglês, troca cada texto pela tradução (organizedPlay.en.json, chaveado pelo texto em português).
+if (isEn) {
+  const tr = (v: unknown, k = ''): unknown => {
+    if (typeof v === 'string') return ['slug', 'code', 'series', 'page', 'pdf', 'source', 'original'].includes(k) ? v : (EN as Record<string, string>)[v] ?? v;
+    if (Array.isArray(v)) return v.map((x) => tr(x, k));
+    if (v && typeof v === 'object') { for (const [kk, x] of Object.entries(v)) (v as Record<string, unknown>)[kk] = tr(x, kk); return v; }
+    return v;
+  };
+  tr(OP_SERIES); tr(OP_ADVENTURES); tr(OP_TOURNAMENT);
+}
 
 // Todo cenário tem o PDF original e o recorte do diagrama em public/aventuras/op.
 for (const a of OP_ADVENTURES) {

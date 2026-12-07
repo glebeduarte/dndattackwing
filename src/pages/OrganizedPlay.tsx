@@ -17,13 +17,13 @@ export function OpSection({ term = '' }: { term?: string }) {
       <div className="mv-camp-head">
         <div>
           <h2 id="c-op">{tt("Organized Play")}</h2>
-          <p>{tt("Os cenários dos kits mensais que a WizKids mandava para as lojas entre 2014 e 2016. Cada um é jogado em 3 rodadas de 60 minutos, com Pontos de Campanha e de Cenário. Os que estão apagados ainda não têm o PDF do cenário.")}</p>
+          <p>{tt("Os cenários dos kits mensais que a WizKids mandava para as lojas entre 2014 e 2016. Cada um é jogado em 3 rodadas de 60 minutos, com Pontos de Campanha e de Cenário, e traz o mapa e o PDF original para baixar.")}</p>
         </div>
         <span className="mv-prog">{done} / {OP_ADVENTURES.length}  {tt("cenários com guia")}</span>
       </div>
       {groups.map(({ s, list }) => (
         <div key={s.slug} className="mv-stage">
-          <h3>{s.title} <span>{s.original} · {s.years}</span></h3>
+          <h3>{s.title} <span>{s.original !== s.title && <>{s.original} · </>}{s.years}</span></h3>
           <p>{s.summary}</p>
           <div className="mv-wall">
             {list.map((a) => (
