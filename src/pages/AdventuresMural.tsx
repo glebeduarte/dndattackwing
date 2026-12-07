@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '../ui/router';
 import { ADVENTURES, CAMPAIGNS, CHAPTER_HOOKS, STAGES, coverFor, type Adventure } from '../data/adventures';
 import { tt } from '../i18n/t';
+import { OpSection } from './OrganizedPlay';
 
 const art = (a: Adventure) => a.hero ?? a.cover ?? coverFor(a.chapter);
 const pts = (a: Adventure) => a.sides.map((s) => s.points).join(' x ');
@@ -63,7 +64,7 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
   const term = q.trim().toLowerCase();
   const match = (a: Adventure) => !term || [a.title, a.original, a.theme ?? '', ...a.synopsis, ...a.sides.map((s) => s.name)].join(' ').toLowerCase().includes(term);
   const portal = ADVENTURES.filter((a) => !a.campaign && match(a));
-  const tabs: [string, string][] = [['todas', tt("Todas")], ...CAMPAIGNS.map((c) => [c.slug, c.title] as [string, string]), ['portal', tt("Aventuras do portal")]];
+  const tabs: [string, string][] = [['todas', tt("Todas")], ...CAMPAIGNS.map((c) => [c.slug, c.title] as [string, string]), ['portal', tt("Aventuras do portal")], ['op', tt("Organized Play")]];
 
   const camps = useMemo(() => CAMPAIGNS.filter((c) => tab === 'todas' || tab === c.slug).map((c) => {
     const ch = ADVENTURES.filter((a) => a.campaign === c.slug);
@@ -103,7 +104,8 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
           <div className="mv-stage"><div className={`mv-wall${portal.length >= 4 ? ' is-first' : ''}`}>{portal.map((a) => <Poster key={a.slug} a={a} onOpen={onOpen} />)}</div></div>
         </section>
       )}
-      {!camps.length && !(portal.length && (tab === 'todas' || tab === 'portal')) && <p className="mv-empty">{tt("Nenhuma aventura com esse termo.")}</p>}
+      {(tab === 'todas' || tab === 'op') && <OpSection term={q} />}
+      {tab !== 'op' && !camps.length && !(portal.length && (tab === 'todas' || tab === 'portal')) && <p className="mv-empty">{tt("Nenhuma aventura com esse termo.")}</p>}
     </>
   );
 }

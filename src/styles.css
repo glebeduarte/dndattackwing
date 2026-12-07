@@ -2310,3 +2310,9 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .lang-switch { text-decoration: none; }
 .lang-switch > span { display: inline-grid; place-items: center; min-width: 24px; height: 18px; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .04em; opacity: .85; }
 .nav-item.lang-switch > span { margin-right: 6px; }
+
+/* Organized Play */
+.op-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px; }
+.op-table th, .op-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line, rgba(0,0,0,.12)); }
+.op-table th { white-space: nowrap; width: 1%; }
+.adv-block h3 { font-size: 17px; margin: 14px 0 6px; }
