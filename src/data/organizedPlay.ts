@@ -35,7 +35,8 @@ export interface OpAdventure {
   missing?: string;
   pdf?: string; // PDF original, hospedado no portal
   source?: string; // endereço original no site da WizKids
-  mapImg?: string; // diagrama do PDF, recortado // o que se sabe de um cenário que ainda falta
+  mapImg?: string; // diagrama do PDF, recortado
+  cover?: string; // arte de capa (pôster no mural e topo da página) // o que se sabe de um cenário que ainda falta
 }
 
 export const OP_SERIES: OpSeries[] = [
@@ -739,6 +740,7 @@ for (const a of OP_ADVENTURES) {
   const n = a.code.slice(2);
   a.pdf = `/aventuras/op/pdf/OP${n}.pdf`;
   a.mapImg = `/aventuras/op/op${n}-mapa.webp`;
+  if (['OP10', 'OP11', 'OP12'].includes(a.code)) a.cover = '/aventuras/op/furia-dos-demonios.webp';
 }
 
 export const opBySlug = (s: string) => OP_ADVENTURES.find((a) => a.slug === s);

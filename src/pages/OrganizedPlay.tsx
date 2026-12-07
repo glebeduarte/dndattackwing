@@ -27,7 +27,8 @@ export function OpSection({ term = '' }: { term?: string }) {
           <p>{s.summary}</p>
           <div className="mv-wall">
             {list.map((a) => (
-              <button key={a.slug} className="mv-poster no-img" style={a.available ? undefined : { opacity: 0.55 }} onClick={() => navigate(`/aventuras/op/${a.slug}`)}>
+              <button key={a.slug} className={`mv-poster${a.cover ? '' : ' no-img'}`} style={a.available ? undefined : { opacity: 0.55 }} onClick={() => navigate(`/aventuras/op/${a.slug}`)}>
+                {a.cover && <img src={a.cover} alt="" loading="lazy" />}
                 <span className="mv-n">{a.code}</span>
                 {a.available && a.points && <span className="mv-pts">{a.points.split(',')[0]}</span>}
                 <span className="mv-c">
@@ -81,7 +82,7 @@ export function OpPage() {
     <Shell>
       <article className="adv adv-detail">
         <header className="adv-hero adv-hero-sm">
-          <img src="/home/keyart.webp" alt="" aria-hidden />
+          <img src={a.cover ?? '/home/keyart.webp'} alt="" aria-hidden />
           <div className="adv-hero-copy">
             <nav className="adv-crumbs" aria-label={tt("Trilha")}>
               <Link to="/aventuras">{tt("Aventuras")}</Link> / {tt("Organized Play")} / {s?.title}
