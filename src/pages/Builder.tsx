@@ -3,7 +3,7 @@ import { PageHead } from '../ui/PageHead';
 import { download, legionText, parseLegionText, pickFile } from '../legionFile';
 import { encodeLegion, loadLegionFromCode } from '../engine/engine';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from '../ui/router';
 import { catalog, useStore } from '../store';
 import { Catalog, useFiltered, type Filters, type Selection, type Tab } from '../ui/Catalog';
 import { CreatureCard, UpgradeCard } from '../ui/Cards';
@@ -13,6 +13,7 @@ import { Roster } from '../ui/Roster';
 import { Shell } from '../ui/Shell';
 import { WithOfficialCard } from '../ui/OfficialCard';
 import type { Creature } from '../engine/engine';
+import { siteUrl, tt } from '../i18n/t';
 
 
 type Pane = 'catalog' | 'roster' | 'card';
@@ -52,27 +53,27 @@ export function Builder() {
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const preview: Selection = selection ?? (list[0] ? { kind: tab === 'creatures' ? 'creature' : 'upgrade', uid: list[0].uid } : null);
-  const shareUrl = `${window.location.origin}/link/${code}`;
+  const shareUrl = siteUrl(`/link/${code}`);
 
   const copyLink = async () => {
-    if (!legion.creatures.length) return notify('info', 'Adicione criaturas antes de compartilhar.');
+    if (!legion.creatures.length) return notify('info', tt("Adicione criaturas antes de compartilhar."));
     try {
       await navigator.clipboard.writeText(shareUrl);
-      notify('ok', 'Link da legião copiado.');
+      notify('ok', tt("Link da legião copiado."));
     } catch {
-      window.prompt('Copie o link da legião:', shareUrl);
+      window.prompt(tt("Copie o link da legião:"), shareUrl);
     }
   };
 
   const totalLine = (() => {
     const n = legion.creatures.length;
-    if (!n) return 'Comece pelas criaturas: cada uma traz seus slots de upgrade.';
+    if (!n) return tt("Comece pelas criaturas: cada uma traz seus slots de upgrade.");
     const empty = legion.creatures.reduce((s, c) => s + c.equipped.filter((e) => !e).length, 0);
     const parts = [`${n} ${n === 1 ? 'criatura' : 'criaturas'}`];
-    parts.push(empty ? `${empty} ${empty === 1 ? 'slot livre' : 'slots livres'}` : 'todos os slots ocupados');
+    parts.push(empty ? `${empty} ${empty === 1 ? tt("slot livre") : tt("slots livres")}` : tt("todos os slots ocupados"));
     if (settings.target !== null) {
       const left = settings.target - legion.totalCost();
-      parts.push(left >= 0 ? `${left} pts até ${settings.target}` : `${-left} pts acima de ${settings.target}`);
+      parts.push(left >= 0 ? tt("{0} pts até {1}", left, settings.target) : tt("{0} pts acima de {1}", -left, settings.target));
     }
     return parts.join(' · ');
   })();
@@ -82,11 +83,11 @@ export function Builder() {
     <Shell
       topbar={
         <label className="top-search">
-          <span className="sr-only">Buscar cartas</span>
+          <span className="sr-only">{tt("Buscar cartas")}</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
           <input
             type="search"
-            placeholder={`Buscar entre ${catalog.creatures.length + catalog.upgrades.length} cartas`}
+            placeholder={tt("Buscar entre {0} cartas", catalog.creatures.length + catalog.upgrades.length)}
             value={filters.q}
             onChange={(e) => {
               setFilters({ ...filters, q: e.target.value });
@@ -97,30 +98,30 @@ export function Builder() {
       }
     >
       <div className="builder" data-pane={pane}>
-        <PageHead group="Montar" title={<span className="legion-title"><input aria-label="Nome da legião" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} /></span>} actions={<>
-            <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
-            <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>Analisar</button>
-            <button className="btn btn-primary" onClick={() => (legion.creatures.length ? navigate(`/jogar?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || 'Legião do construtor')}`) : notify('info', 'Monte a legião antes de jogar.'))}>Jogar contra a IA</button>
+        <PageHead group="Montar" title={<span className="legion-title"><input aria-label={tt("Nome da legião")} value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} /></span>} actions={<>
+            <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>{tt("Imprimir")}</button>
+            <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>{tt("Analisar")}</button>
+            <button className="btn btn-primary" onClick={() => (legion.creatures.length ? navigate(`/jogar?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || tt("Legião do construtor"))}`) : notify('info', tt("Monte a legião antes de jogar.")))}>{tt("Jogar contra a IA")}</button>
             <details className="file-menu">
-              <summary className="btn btn-secondary" aria-label="Mais ações">Mais</summary>
+              <summary className="btn btn-secondary" aria-label={tt("Mais ações")}>{tt("Mais")}</summary>
               <div className="file-menu-pop">
-                <button className="menu-item only-narrow" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', 'Não há o que imprimir ainda.'))}>Imprimir</button>
-                <button className="menu-item" onClick={copyLink}>Copiar link</button>
-                <button className="menu-item" title="Abrir uma legião de um arquivo .txt" onClick={async () => {
+                <button className="menu-item only-narrow" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>{tt("Imprimir")}</button>
+                <button className="menu-item" onClick={copyLink}>{tt("Copiar link")}</button>
+                <button className="menu-item" title={tt("Abrir uma legião de um arquivo .txt")} onClick={async () => {
                   const t = await pickFile(); if (t == null) return;
                   const [first] = parseLegionText(t);
-                  if (!first) return notify('error', 'Nenhuma legião encontrada no arquivo.');
+                  if (!first) return notify('error', tt("Nenhuma legião encontrada no arquivo."));
                   replace(loadLegionFromCode(first.code, catalog).legion, first.name);
-                  notify('ok', `${first.name} aberta do arquivo.`);
-                }}>Abrir arquivo</button>
-                <button className="menu-item" title="Baixar a legião num arquivo .txt" onClick={() => (legion.creatures.length ? download(`${name.replace(/[^\w\- ]+/g, '').trim() || 'legiao'}.txt`, legionText(name, legion) + '\n') : notify('info', 'Adicione criaturas antes de salvar o arquivo.'))}>Salvar arquivo</button>
+                  notify('ok', tt("{0} aberta do arquivo.", first.name));
+                }}>{tt("Abrir arquivo")}</button>
+                <button className="menu-item" title={tt("Baixar a legião num arquivo .txt")} onClick={() => (legion.creatures.length ? download(`${name.replace(/[^\w\- ]+/g, '').trim() || 'legiao'}.txt`, legionText(name, legion) + '\n') : notify('info', tt("Adicione criaturas antes de salvar o arquivo.")))}>{tt("Salvar arquivo")}</button>
                 <hr />
                 <button className="menu-item is-danger" onClick={() => {
-                  if (!legion.creatures.length || window.confirm('Começar uma legião nova? A atual continua nas salvas se você a salvou.')) reset();
-                }}>Nova legião</button>
+                  if (!legion.creatures.length || window.confirm(tt("Começar uma legião nova? A atual continua nas salvas se você a salvou."))) reset();
+                }}>{tt("Nova legião")}</button>
               </div>
             </details>
-            <button className="btn btn-primary" onClick={saveCurrent}>Salvar legião</button>
+            <button className="btn btn-primary" onClick={saveCurrent}>{tt("Salvar legião")}</button>
         </>}>
           {totalLine}
         </PageHead>
@@ -137,15 +138,15 @@ export function Builder() {
           <div className="ws-roster">
             <Roster focus={focusC && filters.slot ? { key: focusC.key, slot: filters.slot } : null} onSlotClick={onSlotClick} onPreview={(s) => { setSelection(s); setPane('card'); }} />
           </div>
-          <aside className="ws-preview panel" aria-label="Carta em destaque">
+          <aside className="ws-preview panel" aria-label={tt("Carta em destaque")}>
             {preview?.kind === 'creature' && catalog.creatureByUid.get(preview.uid) && <WithOfficialCard kind="creature" uid={preview.uid} name={catalog.creatureByUid.get(preview.uid)!.name}><CreatureCard data={catalog.creatureByUid.get(preview.uid)!} /></WithOfficialCard>}
             {preview?.kind === 'upgrade' && catalog.upgradeByUid.get(preview.uid) && <WithOfficialCard kind="upgrade" uid={preview.uid} name={catalog.upgradeByUid.get(preview.uid)!.name}><UpgradeCard data={catalog.upgradeByUid.get(preview.uid)!} /></WithOfficialCard>}
           </aside>
         </div>
       </div>
 
-      <nav className="pane-bar" aria-label="Seções do construtor">
-        {([['catalog', 'Catálogo'], ['roster', `Legião ${legion.creatures.length ? `(${legion.creatures.length})` : ''}`], ['card', 'Carta']] as [Pane, string][]).map(([p, l]) => (
+      <nav className="pane-bar" aria-label={tt("Seções do construtor")}>
+        {([['catalog', tt("Catálogo")], ['roster', tt("Legião {0}", legion.creatures.length ? `(${legion.creatures.length})` : '')], ['card', tt("Carta")]] as [Pane, string][]).map(([p, l]) => (
           <button key={p} className={pane === p ? 'is-active' : ''} aria-pressed={pane === p} onClick={() => setPane(p)}>{l}</button>
         ))}
       </nav>
@@ -168,13 +169,13 @@ function Steps({ onGo }: { onGo(t: Tab): void }) {
   const target = settings.target;
   const over = target != null && total > target;
   const steps = [
-    { done: n > 0, title: 'Escolha as criaturas', text: n ? `${n} na legião` : 'Toque em + numa criatura do catálogo', go: () => onGo('creatures') },
-    { done: n > 0 && empty === 0, title: 'Preencha os slots', text: !n ? 'Cada criatura traz seus slots' : empty ? `${empty} de ${slots} slots livres: toque em um na legião` : 'Todos os slots ocupados', go: () => onGo('upgrades') },
-    { done: n > 0 && !over && !!savedId, title: 'Confira e salve', text: over ? `${total - target!} pts acima do limite de ${target}` : target != null ? `${total} de ${target} pts${savedId ? ' · salva' : ''}` : `${total} pts`, warn: over },
+    { done: n > 0, title: tt("Escolha as criaturas"), text: n ? tt("{0} na legião", n) : tt("Toque em + numa criatura do catálogo"), go: () => onGo('creatures') },
+    { done: n > 0 && empty === 0, title: tt("Preencha os slots"), text: !n ? tt("Cada criatura traz seus slots") : empty ? tt("{0} de {1} slots livres: toque em um na legião", empty, slots) : tt("Todos os slots ocupados"), go: () => onGo('upgrades') },
+    { done: n > 0 && !over && !!savedId, title: tt("Confira e salve"), text: over ? tt("{0} pts acima do limite de {1}", total - target!, target) : target != null ? tt("{0} de {1} pts{2}", total, target, savedId ? tt(" · salva") : '') : `${total} pts`, warn: over },
   ];
   const cur = steps.findIndex((s) => !s.done);
   return (
-    <ol className="steps" aria-label="Etapas da legião">
+    <ol className="steps" aria-label={tt("Etapas da legião")}>
       {steps.map((s, i) => (
         <li key={s.title} className={`${s.done ? 'is-done' : ''}${i === cur ? ' is-current' : ''}${s.warn ? ' is-warn' : ''}`}>
           <button type="button" onClick={s.go} disabled={!s.go}>

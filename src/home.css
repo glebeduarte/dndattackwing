@@ -608,3 +608,6 @@
   .tour-scene.is-on .sc-scan { animation: none; }
   .tour-steps > li > :not(.tour-inline) { opacity: 1 !important; }
 }
+.h-nav .h-lang { color: #fff; font-size: 14px; opacity: .85; margin-left: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.h-nav .h-lang:hover { opacity: 1; }
+@media (max-width: 720px) { .h-nav .h-lang { margin-left: 10px; } .h-nav .h-lang { font-size: 0; } .h-nav .h-lang > span { font-size: 10px; } }

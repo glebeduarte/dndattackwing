@@ -1,19 +1,20 @@
 // Arquivo de texto com legiões: legível por gente e lido de volta pelo construtor.
 import { encodeLegion, loadLegionFromCode, type Legion } from './engine/engine';
 import { catalog, type SavedLegion } from './store';
+import { LANG, tt } from './i18n/t';
 
 export function legionText(name: string, l: Legion) {
-  const lines = [`Legião: ${name}`, `Total: ${l.totalCost()} pontos · ${l.totalCards()} cartas`];
+  const lines = [tt("Legião: {0}", name), tt("Total: {0} pontos · {1} cartas", l.totalCost(), l.totalCards())];
   l.creatures.forEach((c, i) => {
     lines.push(`${i + 1}. ${c.name} (${c.cost})`);
     for (const u of c.equippedUpgrades()) lines.push(`   - ${u.name} (${u.costForCreature(c, l)})`);
   });
-  lines.push(`Código: ${encodeLegion(l)}`);
+  lines.push(tt("Código: {0}", encodeLegion(l)));
   return lines.join('\n');
 }
 
 export function savedToText(list: SavedLegion[]) {
-  const head = `D&D Attack Wing · legiões exportadas em ${new Date().toLocaleString('pt-BR')}\nPara recuperar, use Importar arquivo em Legiões salvas ou no construtor.\n`;
+  const head = tt("D&D Attack Wing · legiões exportadas em {0}\nPara recuperar, use Importar arquivo em Legiões salvas ou no construtor.\n", new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'pt-BR'));
   return head + '\n' + list.map((s) => legionText(s.name, loadLegionFromCode(s.code, catalog).legion)).join('\n\n') + '\n';
 }
 
@@ -37,7 +38,7 @@ export function parseLegionText(text: string): SavedLegion[] {
     if (c) {
       const { legion } = loadLegionFromCode(c[1], catalog);
       if (!legion.creatures.length) continue;
-      out.push({ id: `l${Date.now().toString(36)}${out.length}`, name: name || 'Legião importada', code: c[1], cost: legion.totalCost(), cards: legion.totalCards(), creatures: legion.creatures.map((x) => x.name), updated: new Date().toISOString() });
+      out.push({ id: `l${Date.now().toString(36)}${out.length}`, name: name || tt("Legião importada"), code: c[1], cost: legion.totalCost(), cards: legion.totalCards(), creatures: legion.creatures.map((x) => x.name), updated: new Date().toISOString() });
       name = '';
     }
   }

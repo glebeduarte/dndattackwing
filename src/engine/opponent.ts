@@ -3,6 +3,7 @@
 
 import type { CreatureData, MoveGrid } from './types';
 import { adjustManeuvers, canAct, canBarAct, canCastSpell } from './damage';
+import { tt } from '../i18n/t';
 
 export type Dir = 'F' | 'FL' | 'FR' | 'L' | 'R' | 'B';
 export type Dist = 1 | 2 | 3 | 4;
@@ -81,12 +82,12 @@ export interface Unit {
   sc?: Record<string, number | boolean | string>;
 }
 
-const COL_NAME = ['Curva à esquerda', 'Inclinação à esquerda', 'Reta', 'Inclinação à direita', 'Curva à direita', 'Manobra especial'];
-export const COLOR_NAME: Record<MoveColor, string> = { g: 'fácil (verde)', w: 'normal (branca)', r: 'difícil (vermelha)' };
+const COL_NAME = [tt("Curva à esquerda"), tt("Inclinação à esquerda"), tt("Reta"), tt("Inclinação à direita"), tt("Curva à direita"), tt("Manobra especial")];
+export const COLOR_NAME: Record<MoveColor, string> = { g: tt("fácil (verde)"), w: tt("normal (branca)"), r: tt("difícil (vermelha)") };
 
 export function maneuverLabel(m: Maneuver) {
-  if (m.speed === 0) return 'Parada no lugar';
-  if (m.speed < 0) return `Ré ${-m.speed}`;
+  if (m.speed === 0) return tt("Parada no lugar");
+  if (m.speed < 0) return tt("Ré {0}", -m.speed);
   return `${COL_NAME[m.col]} ${m.speed}`;
 }
 
@@ -157,7 +158,7 @@ export function chooseManeuver(u: Unit, s: Situation, rng: Rng): Maneuver | null
   return best;
 }
 
-export const ACTION_NAME: Record<string, string> = { Dodge: 'Esquiva', Target: 'Adquirir alvo', Concentrate: 'Concentração', Charge: 'Investida', Feint: 'Finta' };
+export const ACTION_NAME: Record<string, string> = { Dodge: tt("Esquiva"), Target: tt("Adquirir alvo"), Concentrate: tt("Concentração"), Charge: tt("Investida"), Feint: tt("Finta") };
 
 /** Ação depois de mover. Com inimigo à frente, prepara o ataque; sem inimigo, se protege. */
 export function chooseAction(u: Unit, enemyAhead: boolean): string | null {
@@ -195,11 +196,11 @@ export function aiAttackRoll(dice: number, tokens: Tokens, rng: Rng) {
   const notes: string[] = [];
   if (tokens.target) {
     final = final.map((f) => (f === 'blank' || (f === 'eye' && !tokens.concentrate) ? rollAttack(1, rng)[0] : f));
-    notes.push('Gastou Alvo para rolar de novo os brancos' + (tokens.concentrate ? '' : ' e os olhos') + '.');
+    notes.push(tt("Gastou Alvo para rolar de novo os brancos") + (tokens.concentrate ? '' : tt(" e os olhos")) + '.');
   }
   if (tokens.concentrate && final.includes('eye')) {
     final = final.map((f) => (f === 'eye' ? 'hit' : f));
-    notes.push('Gastou Concentração para transformar os olhos em acertos.');
+    notes.push(tt("Gastou Concentração para transformar os olhos em acertos."));
   }
   return { first, final, notes, usedTarget: !!tokens.target, usedConcentrate: !!tokens.concentrate && first.concat(final).includes('eye') };
 }
@@ -211,9 +212,9 @@ export function aiDefenseRoll(agility: number, range: Dist, tokens: Tokens, rng:
   const notes: string[] = [];
   if (tokens.concentrate) {
     const eyes = roll.filter((f) => f === 'eye').length;
-    if (eyes) { dodges += eyes; notes.push(`Gastou Concentração: ${eyes} olho(s) viraram esquiva.`); }
+    if (eyes) { dodges += eyes; notes.push(tt("Gastou Concentração: {0} olho(s) viraram esquiva.", eyes)); }
   }
-  if (tokens.dodge) { dodges += 1; notes.push('Gastou a ficha de Esquiva: +1 esquiva.'); }
+  if (tokens.dodge) { dodges += 1; notes.push(tt("Gastou a ficha de Esquiva: +1 esquiva.")); }
   return { roll, dodges, notes };
 }
 

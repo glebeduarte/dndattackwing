@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../ui/router';
 import { useCardImage } from '../cardImages';
 import { CHAPTER_CREATURE, CHAPTER_HOOKS, STAGES, coverFor, campaignChapters, type Campaign } from '../data/adventures';
 import { catalog } from '../store';
+import { tt } from '../i18n/t';
 
 interface Node {
   code: string;
@@ -52,7 +53,7 @@ export function CampaignTrail({ campaign }: { campaign: Campaign }) {
   };
 
   return (
-    <ol className="trail" aria-label={`Trilha da campanha ${campaign.title}`}>
+    <ol className="trail" aria-label={tt("Trilha da campanha {0}", campaign.title)}>
       {stages.map((st, i) => {
         const nodes = st.codes.map(node).filter(Boolean) as Node[];
         const done = nodes.filter((n) => n.slug).length;
@@ -61,7 +62,7 @@ export function CampaignTrail({ campaign }: { campaign: Campaign }) {
             <div className="trail-marker" aria-hidden><span>{i + 1}</span></div>
             <div className="trail-body">
               <header className="trail-head">
-                <p className="trail-wave">Etapa {i + 1} · {st.wave} · {done} de {nodes.length} com guia</p>
+                <p className="trail-wave">{tt("Etapa")} {i + 1} · {tt(st.wave)} · {tt("{0} de {1}", done, nodes.length)}  {tt("com guia")}</p>
                 <h3>{st.title}</h3>
                 <p>{st.summary}</p>
               </header>
@@ -73,9 +74,9 @@ export function CampaignTrail({ campaign }: { campaign: Campaign }) {
                       <div className="trail-card-copy">
                         <span className="trail-code">{n.code.includes('.') ? n.code : `Cap. ${n.code}`}</span>
                         <strong>{n.title}</strong>
-                        <span className="trail-orig">{n.original}</span>
+                        {n.original !== n.title && <span className="trail-orig">{n.original}</span>}
                         {n.hook && <span className="trail-hook">{n.hook}</span>}
-                        {!n.slug && <span className="trail-wait">Aguardando o texto</span>}
+                        {!n.slug && <span className="trail-wait">{tt("Aguardando o texto")}</span>}
                       </div>
                     </>
                   );

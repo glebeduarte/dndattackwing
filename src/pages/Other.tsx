@@ -1,13 +1,14 @@
 import { download, parseLegionText, pickFile, savedToText } from '../legionFile';
 import { PageHead } from '../ui/PageHead';
 import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '../ui/router';
 import { Legion, loadLegionFromCode, Upgrade } from '../engine/engine';
 import type { CreatureData, UpgradeData } from '../engine/types';
 import { GameIcon, SLOT_LABEL } from '../ui/bits';
 import { catalog, useStore } from '../store';
 import { CreatureCard, UpgradeCard } from '../ui/Cards';
 import { Shell } from '../ui/Shell';
+import { LANG, siteUrl, tt } from '../i18n/t';
 
 /* /link/:code abre uma legião compartilhada (aceita o formato do site original). */
 export function LinkRoute() {
@@ -17,10 +18,10 @@ export function LinkRoute() {
   useEffect(() => {
     const { legion, problems } = loadLegionFromCode(code, catalog);
     if (legion.creatures.length) {
-      replace(legion, 'Legião compartilhada');
-      notify(problems.length ? 'error' : 'ok', problems.length ? problems.join(' ') : `Legião aberta: ${legion.creatures.length} criaturas, ${legion.totalCost()} pts.`);
+      replace(legion, tt("Legião compartilhada"));
+      notify(problems.length ? 'error' : 'ok', problems.length ? problems.join(' ') : tt("Legião aberta: {0} criaturas, {1} pts.", legion.creatures.length, legion.totalCost()));
     } else {
-      notify('error', problems[0] ?? 'Este link não traz nenhuma criatura.');
+      notify('error', problems[0] ?? tt("Este link não traz nenhuma criatura."));
     }
     navigate('/construtor', { replace: true });
   }, [code]);
@@ -33,44 +34,45 @@ export function SavedPage() {
     const t = await pickFile();
     if (t == null) return;
     const list = parseLegionText(t);
-    if (!list.length) return notify('error', 'Nenhuma legião encontrada no arquivo.');
+    if (!list.length) return notify('error', tt("Nenhuma legião encontrada no arquivo."));
     const n = importSaved(list);
-    notify('ok', n ? `${n} legião(ões) importada(s).` : 'Essas legiões já estavam salvas.');
+    notify('ok', n ? tt("{0} legião(ões) importada(s).", n) : tt("Essas legiões já estavam salvas."));
   };
   const navigate = useNavigate();
-  const fmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const fmt = new Intl.DateTimeFormat(LANG === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <Shell>
       <div className="page">
-        <PageHead group="Montar" title="Legiões salvas" stats={[[saved.length, saved.length === 1 ? 'legião' : 'legiões']]} actions={<>
-          <button className="btn btn-secondary" onClick={doImport}>Importar arquivo</button>
-          <button className="btn btn-secondary" disabled={!saved.length} onClick={() => download(`legioes-attack-wing-${new Date().toISOString().slice(0, 10)}.txt`, savedToText(saved))}>Exportar todas</button>
-          <Link className="btn btn-primary" to="/construtor">Abrir o construtor</Link>
+        <PageHead group="Montar" title={tt("Legiões salvas")} stats={[[saved.length, saved.length === 1 ? tt("legião") : tt("legiões")]]} actions={<>
+          <button className="btn btn-secondary" onClick={doImport}>{tt("Importar arquivo")}</button>
+          <button className="btn btn-secondary" disabled={!saved.length} onClick={() => download(tt("legioes-attack-wing-{0}.txt", new Date().toISOString().slice(0, 10)), savedToText(saved))}>{tt("Exportar todas")}</button>
+          <Link className="btn btn-primary" to="/construtor">{tt("Abrir o construtor")}</Link>
         </>}>
-          Ficam neste navegador. Exporte um arquivo de texto para guardar uma cópia ou abrir em outro aparelho.
+          
+          {tt("Ficam neste navegador. Exporte um arquivo de texto para guardar uma cópia ou abrir em outro aparelho.")}
         </PageHead>
 
         {saved.length === 0 ? (
           <div className="empty-state">
-            <p className="empty-title">Nenhuma legião salva ainda</p>
-            <p className="muted">As legiões que você salvar no construtor aparecem aqui, prontas para abrir, imprimir ou levar para a partida contra a IA.</p>
+            <p className="empty-title">{tt("Nenhuma legião salva ainda")}</p>
+            <p className="muted">{tt("As legiões que você salvar no construtor aparecem aqui, prontas para abrir, imprimir ou levar para a partida contra a IA.")}</p>
             <div className="empty-actions">
-              <Link className="btn btn-primary" to="/construtor">Montar no construtor</Link>
-              <Link className="btn btn-secondary" to="/gerador">Gerar uma legião</Link>
-              <button className="btn btn-secondary" onClick={doImport}>Importar de um arquivo</button>
+              <Link className="btn btn-primary" to="/construtor">{tt("Montar no construtor")}</Link>
+              <Link className="btn btn-secondary" to="/gerador">{tt("Gerar uma legião")}</Link>
+              <button className="btn btn-secondary" onClick={doImport}>{tt("Importar de um arquivo")}</button>
             </div>
           </div>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th>Legião</th>
-                <th>Criaturas</th>
-                <th className="num">Cartas</th>
-                <th className="num">Custo</th>
-                <th className="num">Atualizada</th>
-                <th><span className="sr-only">Ações</span></th>
+                <th>{tt("Legião")}</th>
+                <th>{tt("Criaturas")}</th>
+                <th className="num">{tt("Cartas")}</th>
+                <th className="num">{tt("Custo")}</th>
+                <th className="num">{tt("Atualizada")}</th>
+                <th><span className="sr-only">{tt("Ações")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -78,29 +80,30 @@ export function SavedPage() {
                 <tr key={s.id}>
                   <td className="t-name">
                     {s.name}
-                    {s.id === savedId && <span className="pill pill-neutral">Aberta</span>}
+                    {s.id === savedId && <span className="pill pill-neutral">{tt("Aberta")}</span>}
                   </td>
                   <td className="t-sub">{s.creatures.join(', ') || '–'}</td>
                   <td className="num">{s.cards}</td>
                   <td className="num">{s.cost} pts</td>
                   <td className="num">{fmt.format(new Date(s.updated))}</td>
                   <td className="t-actions">
-                    <button className="btn btn-secondary btn-sm" onClick={() => { loadSaved(s); navigate('/construtor'); }}>Abrir</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => { loadSaved(s); navigate('/construtor'); }}>{tt("Abrir")}</button>
                     <button
                       className="btn btn-text btn-sm"
                       onClick={async () => {
-                        const url = `${window.location.origin}/link/${s.code}`;
+                        const url = siteUrl(`/link/${s.code}`);
                         try {
                           await navigator.clipboard.writeText(url);
-                          notify('ok', 'Link copiado.');
+                          notify('ok', tt("Link copiado."));
                         } catch {
-                          window.prompt('Copie o link:', url);
+                          window.prompt(tt("Copie o link:"), url);
                         }
                       }}
                     >
-                      Copiar link
+                      
+                      {tt("Copiar link")}
                     </button>
-                    <button className="btn btn-text btn-sm btn-danger" onClick={() => window.confirm(`Excluir ${s.name}?`) && deleteSaved(s.id)}>Excluir</button>
+                    <button className="btn btn-text btn-sm btn-danger" onClick={() => window.confirm(tt("Excluir {0}?", s.name)) && deleteSaved(s.id)}>{tt("Excluir")}</button>
                   </td>
                 </tr>
               ))}
@@ -120,9 +123,9 @@ export function CardPage({ kind }: { kind: 'creature' | 'upgrade' }) {
   const u = kind === 'upgrade' ? catalog.upgradeByUid.get(uid) : undefined;
   const name = c?.name ?? u?.name;
   useEffect(() => {
-    document.title = name ? `${name} · Attack Wing` : 'Carta não encontrada · Attack Wing';
+    document.title = name ? tt("{0} · Attack Wing", name) : tt("Carta não encontrada · Attack Wing");
     return () => {
-      document.title = 'Attack Wing · Construtor de legião';
+      document.title = tt("Attack Wing · Construtor de legião");
     };
   }, [name]);
 
@@ -131,21 +134,23 @@ export function CardPage({ kind }: { kind: 'creature' | 'upgrade' }) {
       <div className="page card-page">
         {!name ? (
           <>
-            <PageHead group="Consultar" title="Carta não encontrada" actions={<Link className="btn btn-secondary" to="/construtor">Voltar ao construtor</Link>}>
-              Nenhuma carta com o número {id}.
+            <PageHead group="Consultar" title={tt("Carta não encontrada")} actions={<Link className="btn btn-secondary" to="/construtor">{tt("Voltar ao construtor")}</Link>}>
+              
+              {tt("Nenhuma carta com o número")} {id}.
             </PageHead>
           </>
         ) : (
           <>
             <PageHead group="Consultar" title={name} stats={[[(c ?? u)!.cost, 'pontos']]} actions={<>
-              <Link className="btn btn-secondary" to="/construtor">Voltar ao construtor</Link>
+              <Link className="btn btn-secondary" to="/construtor">{tt("Voltar ao construtor")}</Link>
               {c && (
-                <button className="btn btn-primary" onClick={() => mutate((l) => l.addCreature(c), `${c.name} entrou na legião.`)}>
-                  Adicionar à legião
+                <button className="btn btn-primary" onClick={() => mutate((l) => l.addCreature(c), tt("{0} entrou na legião.", c.name))}>
+                  
+                  {tt("Adicionar à legião")}
                 </button>
               )}
             </>}>
-              {c ? `Criatura · ${c.classtype} · nível ${c.level}` : u ? `Upgrade · ${u.classtype}` : ''}
+              {c ? tt("Criatura · {0} · nível {1}", c.classtype, c.level) : u ? tt("Upgrade · {0}", u.classtype) : ''}
             </PageHead>
             <div className="card-page-body">
               <div className="cp-card">
@@ -174,8 +179,8 @@ function FitsCreature({ data }: { data: CreatureData }) {
   const groups = [...new Set(rows.map((r) => r.u.upgrade))];
   return (
     <section className="cp-fits" aria-labelledby="fits-title">
-      <h2 id="fits-title" className="cp-fits-title">Upgrades que cabem <span className="num muted">{rows.length}</span></h2>
-      <p className="muted">Custo já calculado para esta criatura, antes de outras cartas na legião.</p>
+      <h2 id="fits-title" className="cp-fits-title">{tt("Upgrades que cabem")} <span className="num muted">{rows.length}</span></h2>
+      <p className="muted">{tt("Custo já calculado para esta criatura, antes de outras cartas na legião.")}</p>
       {groups.map((g) => (
         <div key={g} className="cp-group">
           <h3><GameIcon type={g} size={18} /> {SLOT_LABEL[g] ?? g}</h3>
@@ -204,10 +209,10 @@ function FitsUpgrade({ data }: { data: UpgradeData }) {
   });
   return (
     <section className="cp-fits" aria-labelledby="fits-title">
-      <h2 id="fits-title" className="cp-fits-title">Criaturas que podem usar <span className="num muted">{rows.length}</span></h2>
-      <p className="muted">Custo deste upgrade em cada uma.</p>
+      <h2 id="fits-title" className="cp-fits-title">{tt("Criaturas que podem usar")} <span className="num muted">{rows.length}</span></h2>
+      <p className="muted">{tt("Custo deste upgrade em cada uma.")}</p>
       {rows.length === 0 ? (
-        <p className="empty-block">Nenhuma criatura atende às restrições sozinha; algumas exigem outra carta equipada antes.</p>
+        <p className="empty-block">{tt("Nenhuma criatura atende às restrições sozinha; algumas exigem outra carta equipada antes.")}</p>
       ) : (
         <ul className="cp-list">
           {rows.map(({ cd, cost }) => (

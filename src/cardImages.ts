@@ -2,6 +2,7 @@
 // Chave: "creature:101" ou "upgrade:107". Valor: imagem webp recortada em 5:7.
 
 import { useEffect, useState } from 'react';
+import { tt } from './i18n/t';
 
 export type CardKind = 'creature' | 'upgrade';
 export const imageKey = (kind: CardKind, uid: number) => `${kind}:${uid}`;
@@ -116,7 +117,7 @@ export async function exportPack(): Promise<Blob> {
 
 export async function importPack(file: File): Promise<number> {
   const data = JSON.parse(await file.text());
-  if (data?.format !== 'aw-card-images' || typeof data.images !== 'object') throw new Error('Arquivo não é um pacote de cartas do Attack Wing.');
+  if (data?.format !== 'aw-card-images' || typeof data.images !== 'object') throw new Error(tt("Arquivo não é um pacote de cartas do Attack Wing."));
   let n = 0;
   for (const [k, v] of Object.entries<string>(data.images)) {
     if (!/^(creature|upgrade):\d+$/.test(k) || typeof v !== 'string' || !v.startsWith('data:image/')) continue;

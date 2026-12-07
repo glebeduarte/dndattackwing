@@ -1,13 +1,14 @@
 import { useLayoutEffect, type RefObject } from 'react';
+import { tt } from '../i18n/t';
 import 'lenis/dist/lenis.css';
 
 type Gsap = typeof import('gsap').gsap;
 type ST = typeof import('gsap/ScrollTrigger').ScrollTrigger;
 type LenisCtor = typeof import('lenis').default;
 
-const MOTION = '(prefers-reduced-motion: no-preference)';
-const DESKTOP = '(min-width: 900px) and (prefers-reduced-motion: no-preference)';
-const SMOOTH = '(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+const MOTION = tt("(prefers-reduced-motion: no-preference)");
+const DESKTOP = tt("(min-width: 900px) and (prefers-reduced-motion: no-preference)");
+const SMOOTH = tt("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
 
 /* Todo o movimento da página inicial. Tudo o que é criado aqui é desfeito ao sair da rota
    (gsap.context().revert() e gsap.matchMedia().revert()), para não vazar entre páginas. */

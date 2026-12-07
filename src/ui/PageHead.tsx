@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tt } from '../i18n/t';
 
 /* Cabeçalho comum das páginas internas: grupo do menu, título, uma linha de descrição,
    números de resumo e ações à direita. */
@@ -12,7 +13,7 @@ export function PageHead({ group, title, children, stats, actions }: {
   return (
     <header className="ph">
       <div className="ph-main">
-        <p className="ph-group">{group}</p>
+        <p className="ph-group">{tt(group)}</p>
         <h1>{title}</h1>
         {children && <p className="ph-desc">{children}</p>}
       </div>
