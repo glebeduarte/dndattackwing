@@ -479,11 +479,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado',
     theme: 'O torneio de Tempus premia o maior guerreiro montado de Faerûn.',
     story: [
-      'Os sacerdotes de Tempus, deus da guerra, organizam um torneio para escolher o maior guerreiro montado de Faerûn. Vieram mestres do combate montado e também quem quer provar que montaria não decide batalha.',
-      'O prêmio é a sela do cavaleiro. O torneio começa quando o sol chegar ao meio-dia.',
+      'Os sacerdotes de Tempus, deus da guerra, organizam um torneio para decidir quem é o maior guerreiro montado de Faerûn. Muitos vieram provar seu valor: mestres do combate montado e também quem quer mostrar que cavaleiros e montarias não são necessários para vencer no campo de batalha.',
+      'O sumo sacerdote dá as boas-vindas em nome do Senhor das Batalhas, faz uma pausa e sorri para as forças reunidas. Ele anuncia o prêmio, a sela do cavaleiro, que espera pela força vencedora: um símbolo de triunfo que vai provar a todos que ela é a campeã das batalhas em toda Faerûn.',
+      'Por fim, manda todos se prepararem: o grande torneio começa no momento em que o sol chegar ao ponto mais alto do meio-dia.',
     ],
     components: ['Nenhum'],
-    legion: ['Melhorias de montaria, de cavaleiro e de cavaleiro de dragão custam 2 pontos a menos.'],
+    legion: ['120 pontos por lado.', 'Melhorias de montaria, de cavaleiro e de cavaleiro de dragão custam 2 pontos a menos.'],
     setup: ['Os jogadores posicionam as criaturas pela preparação normal de 2 jogadores.'],
     rules: [
       { title: 'Montarias', text: ['Uma vez por fase de Combate, cada criatura com melhoria de montaria pode rolar +1 dado de ataque com a arma principal ou com um ataque de melhoria que exija aquela montaria (como Engolir Inteiro ou Lágrimas de Chama).'] },
