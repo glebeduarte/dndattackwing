@@ -41,7 +41,7 @@ export function OpSection({ term = '' }: { term?: string }) {
           </div>
         </div>
       ))}
-      <div className="adv-campaign">
+      <div className="adv-campaign op-tour">
         <div>
           <h2>{OP_TOURNAMENT.title}</h2>
           <p>{OP_TOURNAMENT.intro}</p>
