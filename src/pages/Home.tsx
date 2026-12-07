@@ -9,6 +9,7 @@ import { TiltCard } from '../ui/TiltCard';
 import { DiceRoll } from '../ui/DiceRoll';
 import { useScrollFx } from '../home/useScrollFx';
 import { PortalTour } from '../home/PortalTour';
+import { PLAYABLE_ADVENTURES } from '../data/playable';
 
 /* Regiões da carta de Vuthala, em porcentagem da imagem, na ordem da legenda. */
 const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = [
@@ -105,7 +106,7 @@ export function Home() {
           <a href="#jogo">O jogo</a>
           <a href="#portal">O portal</a>
           <Link to="/aventuras">Aventuras</Link>
-          <Link to="/jogar">Jogar contra a IA</Link>
+          <Link to="/arena">Arena</Link>
           <Link to="/regras">Regras</Link>
         </nav>
         <Link className="h-btn h-btn-sm" to="/construtor">{hasLegion ? 'Voltar à legião' : 'Construir'}</Link>
@@ -160,15 +161,18 @@ export function Home() {
 
       <section className="h-play h-rise" aria-labelledby="play-title">
         <div className="h-play-copy h-reveal">
-          <h2 id="play-title">Sem adversário? Jogue contra a IA</h2>
+          <h2 id="play-title">Sem adversário? Jogue contra a IA na Arena</h2>
           <p>
-            Jogue uma partida completa na mesa virtual, em escala. Você gira os discos das suas criaturas na tela e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.
+            Jogue uma partida completa na mesa virtual, em escala, ou uma das {PLAYABLE_ADVENTURES.length} aventuras das campanhas com as regras de cada uma. Você gira os discos das suas criaturas e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.
+          </p>
+          <p>
+            A Arena abre o jogo em tela cheia, com a mesa no centro e as duas legiões nas laterais. No combate, a arte das criaturas aparece frente a frente, com o elemento do golpe, dados grandes e sons. Você rola só o seu ataque ou a sua defesa. A IA tem três níveis: Aprendiz, Veterano e Lenda.
           </p>
           <p>
             Na mesa física, a página de cartas de dano faz o papel do baralho: compra ao acaso as {deckSize()} cartas da caixa, sem repetir, e lembra quantas ampulhetas restam em cada efeito.
           </p>
           <div className="h-cta">
-            <Link className="h-btn h-btn-light" to="/jogar">Jogar contra a IA</Link>
+            <Link className="h-btn h-btn-light" to="/arena">Entrar na Arena</Link>
             <Link className="h-link h-link-light" to="/dano">Abrir as cartas de dano</Link>
           </div>
         </div>

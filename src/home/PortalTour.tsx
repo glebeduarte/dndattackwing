@@ -22,9 +22,9 @@ const STEPS: Step[] = [
     cta: 'Gerar uma legião', scene: <SceneGenerator />,
   },
   {
-    to: '/jogar', kicker: 'Jogar contra a IA', title: 'Uma partida inteira sem precisar de adversário',
-    text: 'Um jogo completo na mesa virtual, em escala. Você gira os discos na tela, escolhe ações e ataques, e o app move as bases e rola os dados. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.',
-    cta: 'Começar uma partida', scene: <SceneTable />,
+    to: '/arena', kicker: 'Arena contra a IA', title: 'Uma partida inteira sem precisar de adversário',
+    text: 'Partida livre ou aventura da campanha, em tela cheia. Você gira os discos, escolhe ações e ataques e rola os seus dados; o app move as bases, toca os sons do combate e mostra o dano sobre a arte das criaturas. A IA joga em três níveis, sem ver os seus discos.',
+    cta: 'Entrar na Arena', scene: <SceneTable />,
   },
   {
     to: '/aventuras', kicker: 'Aventuras', title: 'Campanhas em português e cenários novos',
