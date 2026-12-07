@@ -751,6 +751,7 @@ for (const a of OP_ADVENTURES) {
   if (['OP10', 'OP11', 'OP12'].includes(a.code)) a.cover = '/aventuras/op/furia-dos-demonios.webp';
   if (['OP7', 'OP8'].includes(a.code)) a.cover = '/aventuras/op/mal-elemental.webp';
   if (a.code === 'OP13') a.cover = '/aventuras/op/invasao-a-masmorra.webp';
+  if (a.code === 'OP14') a.cover = '/aventuras/op/jornada-astral.webp';
   if (['OP1', 'OP2', 'OP3', 'OP4', 'OP5', 'OP6'].includes(a.code)) a.cover = '/aventuras/op/tirania-dos-dragoes.webp';
 }
 
