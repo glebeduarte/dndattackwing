@@ -229,6 +229,10 @@ export interface PlanHints {
   offOk?: boolean;
   /** Manobras proibidas pelo cenário. */
   allow?(m: Maneuver): boolean;
+  /** Acaso na escolha (padrão 0,6). Mais alto, a IA erra mais. */
+  noise?: number;
+  /** Peso do perigo de ficar no arco inimigo (padrão 1,2). */
+  caution?: number;
 }
 export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Record<string, Pose>, rng: () => number, hints: PlanHints = {}) {
   const p = poses[u.id];
@@ -260,13 +264,13 @@ export function planOnTable(u: UnitWithBase, units: UnitWithBase[], poses: Recor
       if (er && er <= eRange && (e.attacks.some((a) => a.arc === '360') || inArc(ep, q, s, 'F'))) threat += 1 + e.attack * 0.4;
     }
     score += attack;
-    score -= threat * 1.2;
+    score -= threat * (hints.caution ?? 1.2);
     if (!attack && nearest < Infinity && !hints.score) score -= (nearest / RANGE_BAND) * 1.5;
     else if (!attack && nearest < Infinity) score -= (nearest / RANGE_BAND) * 0.6;
     const margin = Math.min(...corners(q, s).flatMap((c) => [c.x, c.y, BOARD - c.x, BOARD - c.y]));
     if (margin < 40 && !hints.offOk) score -= 4;
     score += m.color === 'g' ? (u.tokens.exhausted ? 3 : 0.5) : m.color === 'r' ? -2 : 0;
-    score += rng() * 0.6;
+    score += rng() * (hints.noise ?? 0.6);
     if (!best || score > best.score) best = { m, score };
   }
   return best?.m ?? null;

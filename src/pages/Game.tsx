@@ -10,6 +10,7 @@ import { CardText } from '../ui/bits';
 import { TableBoard, moveDuration } from '../ui/TableBoard';
 import { CombatScene, CreatureArt } from '../ui/CombatScene';
 import { setSfxOn, sfxMove, sfxTurn } from '../ui/sfx';
+import { ArenaBar, ArenaEnd, useFullscreen } from '../ui/Arena';
 import { catalog, useStore } from '../store';
 import { loadLegionFromCode, type Legion } from '../engine/engine';
 import { generateLegions } from '../engine/generator';
@@ -19,7 +20,7 @@ import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../en
 import { creatureActions } from '../engine/abilities';
 import {
   activateNext, activationOrder, allPlanned, aiChooseAttack, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  resolveAttack, scActions, scAllows, startPlanning, winner, type AttackReport, type Game, type GameEvent, type PlayerAction,
+  resolveAttack, scActions, scAllows, startPlanning, winner, DIFFICULTY, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
 import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
@@ -174,14 +175,22 @@ function AdventureSetup({ initial, onStart }: { initial?: string | null; onStart
   );
 }
 
-function Setup({ onStart }: { onStart(g: Game, costs: Record<string, number>): void }) {
+function Setup({ onStart: done }: { onStart(g: Game, costs: Record<string, number>): void }) {
   const [params] = useSearchParams();
   const [mode, setMode] = useState<'livre' | 'aventura'>(params.get('aventura') ? 'aventura' : 'livre');
+  const [diff, setDiff] = useState<Difficulty>(() => { try { return (localStorage.getItem('aw:diff') as Difficulty) || 'normal'; } catch { return 'normal'; } });
+  const onStart = (g: Game, c: Record<string, number>) => { g.diff = diff; try { localStorage.setItem('aw:diff', diff); } catch { /* */ } done(g, c); };
   return (
     <div className="ai-setup">
       <div className="ai-tiles ai-tiles-row ai-mode" role="tablist">
         <Tile on={mode === 'livre'} onClick={() => setMode('livre')} sub="duas legiões, vence quem destruir a outra">Partida livre</Tile>
         <Tile on={mode === 'aventura'} onClick={() => setMode('aventura')} sub="Caixa básica e Ondas 1 a 6, com as regras de cada uma">Aventura</Tile>
+      </div>
+      <div className="ai-diff">
+        <p className="ai-kicker">Dificuldade da IA</p>
+        <div className="ai-tiles ai-tiles-row">
+          {(Object.keys(DIFFICULTY) as Difficulty[]).map((d) => <Tile key={d} on={diff === d} onClick={() => setDiff(d)} sub={DIFFICULTY[d].sub}>{DIFFICULTY[d].label}</Tile>)}
+        </div>
       </div>
       {mode === 'aventura' ? <AdventureSetup initial={params.get('aventura')} onStart={onStart} /> : <FreeSetup onStart={onStart} />}
     </div>
@@ -431,7 +440,9 @@ function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | u
 
 /* ---------- partida ---------- */
 
-export function GamePage() {
+export function GamePage({ arena = false }: { arena?: boolean } = {}) {
+  const fs = useFullscreen();
+  const [showLog, setShowLog] = useState(false);
   const { settings, setSettings } = useStore();
   const [qs, setQs] = useSearchParams();
   const incoming = qs.get('legiao');
@@ -520,15 +531,38 @@ export function GamePage() {
   const head = (
     <PageHead group="Jogar" title="Jogar contra a IA" actions={g ? (
       <>
+        <Link className="btn btn-primary" to="/arena">Abrir na arena</Link>
         <button className="btn btn-ghost" aria-pressed={settings.sound !== false} onClick={() => setSettings({ sound: settings.sound === false })} title="Liga ou desliga os efeitos sonoros">{settings.sound === false ? 'Som: desligado' : 'Som: ligado'}</button>
         <button className="btn btn-ghost" aria-pressed={settings.diceAnim !== false} onClick={() => setSettings({ diceAnim: settings.diceAnim === false })} title="Liga ou desliga a animação dos dados">{settings.diceAnim === false ? 'Dados: sem animação' : 'Dados: animados'}</button>
         <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>Desfazer</button>
         <button className="btn btn-ghost" onClick={() => { if (confirm('Encerrar esta partida?')) { setG(null); setHistory([]); } }}>Nova partida</button>
       </>
-    ) : undefined}>
+    ) : <Link className="btn btn-primary" to="/arena">Abrir na arena (tela cheia)</Link>}>
       Uma partida completa na mesa virtual. Você gira os discos das suas criaturas, escolhe as ações e os ataques. A IA decide as manobras dela antes de você, olhando só a mesa, e o app rola todos os dados.
     </PageHead>
   );
+
+  const newMatch = () => { if (confirm('Encerrar esta partida?')) { setG(null); setHistory([]); } };
+  const bar = (
+    <ArenaBar
+      g={g} fs={fs} canUndo={history.length > 0} onUndo={undo} onNew={newMatch} onLog={() => setShowLog((v) => !v)}
+      sound={settings.sound !== false} onSound={() => setSettings({ sound: settings.sound === false })}
+      dice={settings.diceAnim !== false} onDice={() => setSettings({ diceAnim: settings.diceAnim === false })}
+    />
+  );
+
+  if (arena && (!g || incoming)) {
+    return (
+      <div className="arena arena-lobby">
+        {bar}
+        <div className="arena-lobby-in">
+          <header className="arena-hero"><p>D&amp;D Attack Wing · contra a IA</p><h1>ARENA</h1></header>
+          {g && incoming && <p className="ai-warn">Há uma partida em andamento. Começar esta encerra a outra. <button type="button" className="text-link" onClick={() => setQs({})}>Voltar para a partida</button></p>}
+          <Setup onStart={(ng, c) => { if (incoming) setQs({}, { replace: true }); setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} />
+        </div>
+      </div>
+    );
+  }
 
   if (!g || incoming) {
     return <Shell><div className="ai-page">{head}{g && incoming && <p className="ai-warn">Há uma partida em andamento. Começar esta encerra a outra. <button type="button" className="text-link" onClick={() => setQs({})}>Voltar para a partida</button></p>}<Setup onStart={(ng, c) => { if (incoming) setQs({}, { replace: true }); setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} /></div></Shell>;
@@ -669,11 +703,76 @@ export function GamePage() {
           </div>
         )}
         <p>Pontos destruídos: você <strong>{pts.byMe}</strong>, a IA <strong>{pts.byAi}</strong>.</p>
+        {g.stats && <p className="muted">Dano causado: você {g.stats.dealt.me}, a IA {g.stats.dealt.ai}. Críticos: você {g.stats.crits.me}, a IA {g.stats.crits.ai}.</p>}
         <div className="ai-actions">
           <button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>Nova partida</button>
           {adv && <Link className="btn btn-ghost" to={`/aventuras/${adv.slug}`}>Ler a aventura</Link>}
         </div>
       </section>
+    );
+  }
+
+  const unitList = (list: Unit[]) => list.map((u) => <div key={u.id}><UnitRow u={u} active={sel === u.id} onClick={() => setSel(sel === u.id ? null : u.id)} />{sel === u.id && <UnitAbilities u={u} />}</div>);
+  const board = (
+    <div className={`gm-board${moving ? ' is-moving' : ''}`} ref={boardRef}>
+      {moving && <div className={`gm-moving side-${moving.side}`}><span>{moving.side === 'me' ? 'Você move' : 'A IA move'}</span><strong>{moving.name}</strong></div>}
+      <TableBoard
+        units={g.units}
+        poses={g.poses}
+        setPoses={(p) => update((x) => { x.poses = p; })}
+        mode={g.phase === 'posicionar' ? 'place' : 'view'}
+        movable={(id) => id.startsWith('me') && !g.units.find((u) => u.id === id)?.fixed}
+        scene={g.sc}
+        selected={sel}
+        onSelect={setSel}
+        ghosts={ghosts}
+        hideSide
+        highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
+        anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
+      />
+    </div>
+  );
+  const stage = (g.report || (g.event && moving?.seq !== g.event.seq)) && (
+    <Stage
+      key={g.report ? `r${g.round}-${g.step}` : `e${g.event?.seq}`}
+      ev={g.report ? null : g.event}
+      report={g.report}
+      anim={settings.diceAnim !== false}
+      uidOf={(id) => g.units.find((u) => u.id === id)?.uid}
+      onNext={g.report ? nextAttack : dismiss}
+      nextLabel={g.report ? (g.phase === 'acabou' ? 'Ver o resultado' : g.extraTurn ? 'Continuar o combate' : g.step + 1 < order.length ? 'Próximo ataque' : 'Encerrar a rodada') : g.event?.kind === 'move' && g.awaitingAction ? 'Escolher a ação' : 'Continuar'}
+    />
+  );
+
+  if (arena) {
+    return (
+      <div className="arena">
+        {bar}
+        <div className="arena-main">
+          <aside className="arena-rail is-me">
+            <p className="ai-kicker">Sua legião</p>
+            {unitList(mine)}
+            <p className="muted ai-abil-hint">Toque numa criatura para ver a habilidade e as melhorias dela.</p>
+          </aside>
+          <main className="arena-stage">{board}</main>
+          <aside className="arena-rail is-ai">
+            <div className="arena-panel">{panel}</div>
+            {g.sc && <ScenarioCard g={g} />}
+            <p className="ai-kicker">Legião da IA</p>
+            {unitList(theirs)}
+          </aside>
+        </div>
+        {stage}
+        {showLog && (
+          <div className="arena-log" role="dialog" aria-label="Histórico da partida">
+            <div className="arena-log-head"><strong>Histórico da partida</strong><button className="btn btn-ghost" onClick={() => setShowLog(false)}>Fechar</button></div>
+            <ol>{g.log.map((l, i) => <li key={i}>{l}</li>)}</ol>
+          </div>
+        )}
+        {g.phase === 'acabou' && !g.report && (
+          <ArenaEnd g={g} pts={destroyedPoints(g, costs)} onAgain={() => { setG(null); setHistory([]); }} />
+        )}
+      </div>
     );
   }
 

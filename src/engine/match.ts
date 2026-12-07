@@ -50,7 +50,26 @@ export interface Game {
   sc?: ScState | null;
   /** Criatura que ainda ataca de novo neste passo do combate (ataque grátis de armadilha). */
   extraTurn?: string | null;
+  /** Dificuldade da IA (padrão: normal). */
+  diff?: Difficulty;
+  /** Números da partida, para a tela final. */
+  stats?: GameStats;
 }
+
+export type Difficulty = 'facil' | 'normal' | 'dificil';
+export const DIFFICULTY: Record<Difficulty, { label: string; sub: string; noise: number; caution: number; randomAttack: number }> = {
+  facil: { label: 'Aprendiz', sub: 'manobras mais soltas, às vezes escolhe mal o alvo', noise: 5, caution: 0.6, randomAttack: 0.5 },
+  normal: { label: 'Veterano', sub: 'o jogo da IA de sempre', noise: 0.6, caution: 1.2, randomAttack: 0 },
+  dificil: { label: 'Lenda', sub: 'manobra com mais cuidado e quase sem acaso', noise: 0.1, caution: 1.7, randomAttack: 0 },
+};
+export interface GameStats {
+  dealt: { me: number; ai: number };
+  crits: { me: number; ai: number };
+  attacks: { me: number; ai: number };
+  /** Dano por golpe, com o lado: chave "lado|nome". */
+  weapons: Record<string, number>;
+}
+const blankStats = (): GameStats => ({ dealt: { me: 0, ai: 0 }, crits: { me: 0, ai: 0 }, attacks: { me: 0, ai: 0 }, weapons: {} });
 
 const announce = (g: Game, e: Omit<Extract<GameEvent, { kind: 'phase' }>, 'seq'> | Omit<Extract<GameEvent, { kind: 'move' }>, 'seq'>) => {
   g.eventSeq = (g.eventSeq ?? 0) + 1;
@@ -117,8 +136,10 @@ export function autoPlan(g: Game, u: Unit, rng: Rng = Math.random) {
   if (isFrozen(g, u)) return null;
   const h = hooksFor(g);
   const hint = h?.plan?.(g, u) ?? {};
+  const d = DIFFICULTY[g.diff ?? 'normal'];
   return planOnTable(u, g.units, g.poses, rng, {
-    foes: enemiesOf(g, u), solids: h?.solids?.(g, u), allow: h?.allow ? (m) => h.allow!(g, u, m) : undefined, ...hint,
+    foes: enemiesOf(g, u), solids: h?.solids?.(g, u), allow: h?.allow ? (m) => h.allow!(g, u, m) : undefined,
+    noise: d.noise, caution: d.caution, ...hint,
   });
 }
 
@@ -452,6 +473,12 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (h?.extraAttacks?.(g, att).some((x) => x.sc?.startsWith('trap'))) g.extraTurn = att.id;
   }
   scCheck(g);
+  const st = (g.stats ??= blankStats());
+  const dmg = report.hits.reduce((a, h) => a + h.normal + h.crit, 0);
+  st.attacks[att.side] += 1;
+  st.dealt[att.side] += dmg;
+  st.crits[att.side] += report.hits.reduce((a, h) => a + h.crit, 0);
+  if (dmg) st.weapons[`${att.side}|${o.label}`] = (st.weapons[`${att.side}|${o.label}`] ?? 0) + dmg;
   return report;
 }
 
@@ -461,6 +488,8 @@ export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
   if (ex) return ex;
   const opts = attackOptions(g, u).filter((o) => !o.sc);
   if (!opts.length) return null;
+  const ra = DIFFICULTY[g.diff ?? 'normal'].randomAttack;
+  if (ra && Math.random() < ra) return opts[Math.floor(Math.random() * opts.length)];
   const foes = enemiesOf(g, u);
   const answers = arcsFromTable(u, foes, g.poses);
   const plan = planAttack({ ...u, attack: effAttack(u) }, foes.map((e) => ({ ...e, agility: effAgility(e), armor: effArmor(e) })), answers);
