@@ -9,7 +9,8 @@ import {
   ManeuverTypes, PhaseCycle, RangeRuler, SetupDiagram,
 } from './diagrams';
 
-const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
+const MANUAL = '/manual/attack-wing-rules-of-play.pdf';
+const MANUAL_PT = '/manual/attack-wing-livro-de-regras.pdf';
 
 const SECTIONS: [string, string][] = [
   ['visao', 'O jogo em 1 minuto'],
@@ -76,7 +77,8 @@ export function RulesPage() {
     <Shell>
       <div className="rg">
         <PageHead group="Consultar" title="Regras do jogo" actions={<>
-          <a className="btn btn-secondary" href={MANUAL} target="_blank" rel="noopener">Livro de regras (PDF)</a>
+          <a className="btn btn-secondary" href={MANUAL} target="_blank" rel="noopener">Livro de regras (PDF, inglês)</a>
+          <a className="btn btn-secondary" href={MANUAL_PT} target="_blank" rel="noopener">Ler em português (PDF)</a>
           <Link className="btn btn-primary" to="/construtor">Montar uma legião</Link>
         </>}>
           Um guia completo de D&D Attack Wing, para quem vai jogar a primeira partida e para quem quer tirar uma dúvida no meio dela, com exemplos e diagramas.
@@ -382,7 +384,7 @@ export function RulesPage() {
                 </div>
               </div>
               <p className="rg-source">
-                Guia escrito para este portal a partir do livro de regras de D&D Attack Wing. Em caso de dúvida, vale o <a href={MANUAL} target="_blank" rel="noopener">livro original</a>. D&D Attack Wing é da WizKids e da Wizards of the Coast.
+                Guia escrito para este portal a partir do livro de regras de D&D Attack Wing. Em caso de dúvida, vale o <a href={MANUAL} target="_blank" rel="noopener">livro original</a> (há também a <a href={MANUAL_PT} target="_blank" rel="noopener">versão em português</a>). D&D Attack Wing é da WizKids e da Wizards of the Coast.
               </p>
             </Section>
           </article>

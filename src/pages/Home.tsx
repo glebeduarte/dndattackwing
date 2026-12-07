@@ -23,7 +23,8 @@ const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = 
   { step: 5, l: 8, t: 87, w: 13, h: 11 },
 ];
 
-const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
+const MANUAL = '/manual/attack-wing-rules-of-play.pdf';
+const MANUAL_PT = '/manual/attack-wing-livro-de-regras.pdf';
 
 const SLOTS: [string, string, string][] = [
   ['dragon', 'Dragão', 'sopros, presença aterradora e golpes de cauda, só para dragões'],
@@ -311,19 +312,20 @@ export function Home() {
 
       <section id="manual" className="h-manual" aria-labelledby="manual-title">
         <a className="h-manual-cover h-reveal" href={MANUAL} download>
-          <img src="/manual/capa.webp" width={579} height={819} alt="Capa do livro de regras de D&D Attack Wing" loading="lazy" />
+          <img src="/manual/capa-en.webp" width={579} height={868} alt="Capa do livro de regras original de D&D Attack Wing, Rules of Play" loading="lazy" />
         </a>
         <div className="h-manual-copy h-reveal">
           <h2 id="manual-title">As regras, do jeito mais fácil</h2>
           <p>
-            Um guia completo para ler na tela, com diagramas de manobras, alcance, arcos e ataques em área, um combate passo a passo e um resumo para a mesa. O livro de regras original, com 40 páginas em PDF, continua disponível para baixar.
+            Um guia completo para ler na tela, com diagramas de manobras, alcance, arcos e ataques em área, um combate passo a passo e um resumo para a mesa. O livro de regras original, em inglês, tem 40 páginas em PDF e pode ser baixado. Também há uma versão em português.
           </p>
           <div className="h-cta">
             <Link className="h-btn" to="/regras">Ler as regras no portal</Link>
-            <a className="h-link h-link-dark" href={MANUAL} download>Baixar o PDF</a>
+            <a className="h-link h-link-dark" href={MANUAL} download>Baixar o PDF em inglês</a>
+            <a className="h-link h-link-dark" href={MANUAL_PT} target="_blank" rel="noopener">Ler em português</a>
             <Link className="h-link h-link-dark" to="/aventuras">Jogar as aventuras do livro</Link>
           </div>
-          <p className="h-manual-meta">PDF do livro: 1,2 MB, gratuito.</p>
+          <p className="h-manual-meta">PDF em inglês: 1,4 MB. PDF em português: 1,2 MB. Ambos gratuitos.</p>
         </div>
       </section>
 
