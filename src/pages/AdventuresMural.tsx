@@ -50,7 +50,7 @@ function Poster({ a, code, onOpen }: { a: Adventure; code?: string; onOpen(a: Ad
       <span className="mv-pts">{pts(a)}</span>
       <span className="mv-c">
         <b>{a.title}</b>
-        <small>{a.original}</small>
+        {a.original !== a.title && <small>{a.original}</small>}
         <span className="mv-h">{hook(a)}</span>
       </span>
     </button>
@@ -134,7 +134,7 @@ export function AdvDrawer({ a, onClose, onOpen }: { a: Adventure | null; onClose
             <div className="mv-dbody">
               <p className="mv-dk">{camp ? tt("{0} · capítulo {1}", camp.title, a.chapter) : tt("Aventura do portal")}</p>
               <h2>{a.title}</h2>
-              <p className="mv-do">{a.original}</p>
+              {a.original !== a.title && <p className="mv-do">{a.original}</p>}
               <p>{a.synopsis[0]}</p>
               <div className="mv-sides">
                 {a.sides.map((s) => <div key={s.id} style={{ borderColor: s.color }}><b>{s.name}</b><span>{s.points}  {tt("pontos")}</span></div>)}

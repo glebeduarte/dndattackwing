@@ -74,7 +74,7 @@ export function CampaignTrail({ campaign }: { campaign: Campaign }) {
                       <div className="trail-card-copy">
                         <span className="trail-code">{n.code.includes('.') ? n.code : `Cap. ${n.code}`}</span>
                         <strong>{n.title}</strong>
-                        <span className="trail-orig">{n.original}</span>
+                        {n.original !== n.title && <span className="trail-orig">{n.original}</span>}
                         {n.hook && <span className="trail-hook">{n.hook}</span>}
                         {!n.slug && <span className="trail-wait">{tt("Aguardando o texto")}</span>}
                       </div>

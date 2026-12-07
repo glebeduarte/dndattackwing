@@ -202,7 +202,7 @@ export function AdventurePage() {
               <Link to="/aventuras">{tt("Aventuras")}</Link> / {camp ? tt("{0}, capítulo {1}", camp.title, a.chapter) : tt("Aventura do portal")}
             </nav>
             <h1>{a.title}</h1>
-            <p className="adv-orig-light">{a.original} · {a.source}</p>
+            <p className="adv-orig-light">{a.original !== a.title && <>{a.original} · </>}{a.source}</p>
           </div>
         </header>
 
