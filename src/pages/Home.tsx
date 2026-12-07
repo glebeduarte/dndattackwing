@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { Mark } from '../ui/Mark';
+import { BackToTop } from '../ui/BackToTop';
 import stats from '../data/homeStats.json';
 import '../home.css';
 import { DAMAGE_CARDS, damageById, deckSize, shuffledDeck } from '../data/damage';
@@ -72,9 +73,19 @@ export function Home() {
     nav.style.setProperty('--io', '1');
   };
 
+  // A barra fica fixa no topo; ganha fundo quando a capa sai de vista.
+  const [navSolid, setNavSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setNavSolid(window.scrollY > 40);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+
   return (
     <div className="home" ref={root}>
-      <header className="h-nav">
+      <BackToTop />
+      <header className={`h-nav${navSolid ? ' is-solid' : ''}`}>
         <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
         <nav aria-label="Seções" ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
           <span className="h-nav-ind" aria-hidden />

@@ -2268,3 +2268,23 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .arena .ai-restrict strong{color:#ffd77a}
 .arena .ai-chip.is-dead .ai-tag{background:#2a2420;color:#d0c3b0}
 .arena .ai-chip-meta{color:#d8c7aa}
+
+/* ---------- menu fixo e botão de voltar ao topo ---------- */
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--ground); }
+.to-top {
+  position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 50%;
+  background: rgba(29, 24, 21, .9); color: #fff;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+  opacity: 0; transform: translateY(12px); pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease, background-color .2s ease;
+}
+.to-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { background: #e0574a; border-color: #e0574a; }
+@media (max-width: 900px) {
+  .to-top { right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
+@media print { .to-top { display: none !important; } }

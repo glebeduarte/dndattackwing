@@ -196,12 +196,15 @@ function setupFx(el: HTMLElement, gsap: Gsap, ScrollTrigger: ST, Lenis: LenisCto
       mm.add(SMOOTH, () => {
         const lenis = new Lenis({ lerp: 0.1, anchors: true });
         lenis.on('scroll', ScrollTrigger.update);
+        // O botão de subir usa a mesma rolagem suave quando ela existe.
+        (window as unknown as { __lenis?: unknown }).__lenis = lenis;
         const raf = (t: number) => lenis.raf(t * 1000);
         gsap.ticker.add(raf);
         gsap.ticker.lagSmoothing(0);
         return () => {
           gsap.ticker.remove(raf);
           gsap.ticker.lagSmoothing(500, 33);
+          delete (window as unknown as { __lenis?: unknown }).__lenis;
           lenis.destroy();
         };
       });

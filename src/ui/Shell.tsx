@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore } from '../store';
 import { SettingsDialog } from './Settings';
 import { Mark } from './Mark';
+import { BackToTop } from './BackToTop';
 import { SearchDialog, useSearchHotkey } from './Search';
 export { Mark };
 
@@ -143,6 +144,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
           <button type="button" onClick={() => setMenuOpen(true)}><NavIcon d="M4 7h16M4 12h16M4 17h16" /><span>Menu</span></button>
         </nav>
       )}
+      <BackToTop />
       {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       <div className="toast-zone" aria-live="polite">

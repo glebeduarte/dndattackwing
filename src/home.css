@@ -23,7 +23,8 @@
 
 /* barra */
 .h-nav {
-  position: absolute; z-index: 5; top: 0; left: 0; right: 0;
+  position: fixed; z-index: 50; top: 0; left: 0; right: 0;
+  transition: background-color .25s ease, padding .25s ease, box-shadow .25s ease;
   display: flex; align-items: center; gap: 32px;
   padding: 18px var(--h-pad);
   color: #fff;
@@ -32,6 +33,15 @@
 .h-nav nav { display: flex; gap: 28px; margin-left: auto; }
 .h-nav nav a { color: #fff; text-decoration: none; font-size: 15px; opacity: .9; }
 .h-nav nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+
+/* barra depois que a capa sai de vista */
+.h-nav.is-solid {
+  padding-top: 10px; padding-bottom: 10px;
+  background: rgba(29, 24, 21, .92);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 8px 24px rgba(0, 0, 0, .25);
+}
+.home [id] { scroll-margin-top: 80px; }
 
 /* botões */
 .h-btn:active { transform: translateY(1px); }
