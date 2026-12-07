@@ -24,7 +24,7 @@ export interface Insight {
   efficiencyScore: number;
 }
 
-const TOKEN_PT: Record<string, string> = { Target: 'Alvo', Concentrate: tt("Concentração"), Charge: 'Investida', Dodge: tt("Esquiva"), Feint: 'Finta' };
+const TOKEN_PT: Record<string, string> = { Target: tt("Alvo"), Concentrate: tt("Concentração"), Charge: tt("Investida"), Dodge: tt("Esquiva"), Feint: tt("Finta") };
 
 interface Read {
   needs: string[];
@@ -105,7 +105,7 @@ function readTextRaw(raw: string): Read {
   };
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1).toLowerCase();
-const AREA_PT: Record<string, string> = { Line: 'numa linha', Cone: 'num cone', Burst: tt("numa explosão") };
+const AREA_PT: Record<string, string> = { Line: tt("numa linha"), Cone: tt("num cone"), Burst: tt("numa explosão") };
 
 /** Uma frase de uso: o que a carta pede, quanto custa usar e quando vale. */
 function howTo(name: string, r: Read, c: Creature): string | null {
@@ -150,12 +150,12 @@ function role(c: Creature): string {
   const r = c.data.primary_attacks ?? [];
   const ranged = r.some((a: any) => a.type === 'Ranged');
   const maxR = Math.max(0, ...r.map((a: any) => Number(a.range) || 0));
-  if (c.identifiers.includes('Troop')) return 'Tropa: segura terreno e bloqueia';
+  if (c.identifiers.includes('Troop')) return tt("Tropa: segura terreno e bloqueia");
   if (c.agility + c.baseArmorWithUpgrades() >= 4 && c.attack <= 3) return tt("Defensor: aguenta pancada na frente");
   if (ranged && maxR >= 3) return tt("Atirador: castiga de longe");
-  if (c.attack >= 5) return 'Golpe pesado: elimina alvos grandes';
+  if (c.attack >= 5) return tt("Golpe pesado: elimina alvos grandes");
   if (c.level >= 10) return tt("Peça central da legião");
-  return 'Apoio e flanco';
+  return tt("Apoio e flanco");
 }
 
 export function buildInsight(l: Legion): Insight {
@@ -251,7 +251,7 @@ export function buildInsight(l: Legion): Insight {
   const big = cards.slice().sort((a, b) => b.share - a.share)[0];
   if (big && cs.length > 1 && big.share >= 55) opportunities.push(tt("{0} concentra {1}% dos pontos. O adversário vai mirar nela: entre com as outras antes e só exponha a peça central quando ela puder atacar primeiro.", big.name, big.share));
   const pen = cs.filter((c) => all.some((x) => x.c === c && x.r.penetrates));
-  if (pen.length) opportunities.push(tt("{0} {1} ataque que penetra armadura: concentre esses ataques na criatura de Armadura mais alta do adversário e use o ataque normal nas outras.", pen.map((c) => c.name).join(', '), pen.length > 1 ? tt("têm") : 'tem'));
+  if (pen.length) opportunities.push(tt("{0} {1} ataque que penetra armadura: concentre esses ataques na criatura de Armadura mais alta do adversário e use o ataque normal nas outras.", pen.map((c) => c.name).join(', '), pen.length > 1 ? tt("têm") : tt('tem')));
   const heals = all.filter((x) => x.r.heal);
   if (heals.length) opportunities.push(tt("Com {0}, a legião ganha partidas longas: troque dano no começo e cure nas rodadas em que não houver alvo bom.", heals.map((x) => x.name).join(', ')));
   const areas = all.filter((x) => x.r.area);

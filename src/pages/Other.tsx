@@ -45,8 +45,8 @@ export function SavedPage() {
     <Shell>
       <div className="page">
         <PageHead group="Montar" title={tt("Legiões salvas")} stats={[[saved.length, saved.length === 1 ? tt("legião") : tt("legiões")]]} actions={<>
-          <button className="btn btn-secondary" onClick={doImport}>Importar arquivo</button>
-          <button className="btn btn-secondary" disabled={!saved.length} onClick={() => download(`legioes-attack-wing-${new Date().toISOString().slice(0, 10)}.txt`, savedToText(saved))}>{tt("Exportar todas")}</button>
+          <button className="btn btn-secondary" onClick={doImport}>{tt("Importar arquivo")}</button>
+          <button className="btn btn-secondary" disabled={!saved.length} onClick={() => download(tt("legioes-attack-wing-{0}.txt", new Date().toISOString().slice(0, 10)), savedToText(saved))}>{tt("Exportar todas")}</button>
           <Link className="btn btn-primary" to="/construtor">{tt("Abrir o construtor")}</Link>
         </>}>
           
@@ -70,8 +70,8 @@ export function SavedPage() {
                 <th>{tt("Legião")}</th>
                 <th>{tt("Criaturas")}</th>
                 <th className="num">{tt("Cartas")}</th>
-                <th className="num">Custo</th>
-                <th className="num">Atualizada</th>
+                <th className="num">{tt("Custo")}</th>
+                <th className="num">{tt("Atualizada")}</th>
                 <th><span className="sr-only">{tt("Ações")}</span></th>
               </tr>
             </thead>
@@ -80,7 +80,7 @@ export function SavedPage() {
                 <tr key={s.id}>
                   <td className="t-name">
                     {s.name}
-                    {s.id === savedId && <span className="pill pill-neutral">Aberta</span>}
+                    {s.id === savedId && <span className="pill pill-neutral">{tt("Aberta")}</span>}
                   </td>
                   <td className="t-sub">{s.creatures.join(', ') || '–'}</td>
                   <td className="num">{s.cards}</td>
@@ -94,16 +94,16 @@ export function SavedPage() {
                         const url = siteUrl(`/link/${s.code}`);
                         try {
                           await navigator.clipboard.writeText(url);
-                          notify('ok', 'Link copiado.');
+                          notify('ok', tt("Link copiado."));
                         } catch {
-                          window.prompt('Copie o link:', url);
+                          window.prompt(tt("Copie o link:"), url);
                         }
                       }}
                     >
                       
                       {tt("Copiar link")}
                     </button>
-                    <button className="btn btn-text btn-sm btn-danger" onClick={() => window.confirm(`Excluir ${s.name}?`) && deleteSaved(s.id)}>Excluir</button>
+                    <button className="btn btn-text btn-sm btn-danger" onClick={() => window.confirm(tt("Excluir {0}?", s.name)) && deleteSaved(s.id)}>{tt("Excluir")}</button>
                   </td>
                 </tr>
               ))}
@@ -123,7 +123,7 @@ export function CardPage({ kind }: { kind: 'creature' | 'upgrade' }) {
   const u = kind === 'upgrade' ? catalog.upgradeByUid.get(uid) : undefined;
   const name = c?.name ?? u?.name;
   useEffect(() => {
-    document.title = name ? `${name} · Attack Wing` : tt("Carta não encontrada · Attack Wing");
+    document.title = name ? tt("{0} · Attack Wing", name) : tt("Carta não encontrada · Attack Wing");
     return () => {
       document.title = tt("Attack Wing · Construtor de legião");
     };
@@ -150,7 +150,7 @@ export function CardPage({ kind }: { kind: 'creature' | 'upgrade' }) {
                 </button>
               )}
             </>}>
-              {c ? tt("Criatura · {0} · nível {1}", c.classtype, c.level) : u ? `Upgrade · ${u.classtype}` : ''}
+              {c ? tt("Criatura · {0} · nível {1}", c.classtype, c.level) : u ? tt("Upgrade · {0}", u.classtype) : ''}
             </PageHead>
             <div className="card-page-body">
               <div className="cp-card">

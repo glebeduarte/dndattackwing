@@ -120,7 +120,7 @@ export function attackMods(c: AttackCtx): Mods {
   // ---------- defensor: melhorias ----------
   if (has(D, 1603)) add('defDice', 1, tt("Tattoo of Obfuscation: +1 dado de defesa."));
   if (has(D, 308) && c.primary && c.kind === 'Ranged') add('defDice', wpn(c, 'Rock') ? 3 : 1, tt("Rock Catching: dados de defesa contra ataque à distância."));
-  if ((has(D, 304) || has(D, 1407)) && c.primary) add('critToHit', 1, tt("{0}: 1 crítico vira acerto.", has(D, 304) ? "Blackguard's Mail" : 'Sacred Plate Mail'));
+  if ((has(D, 304) || has(D, 1407)) && c.primary) add('critToHit', 1, tt("{0}: 1 crítico vira acerto.", has(D, 304) ? tt("Blackguard's Mail") : tt("Sacred Plate Mail")));
   if (has(D, 1506) && c.primary) add('rerollDefBlanks', 1, tt("Darkleaf: rola de novo 1 dado de defesa."));
   if (has(D, 3309) && c.spell) add('defDice', 2, tt("Brooch of Shielding: +2 dados contra magia."));
   if (has(D, 4110) && c.breath) add('defDice', 2, tt("Cloak of Resistance: +2 dados contra sopro."));

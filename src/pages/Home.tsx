@@ -28,25 +28,25 @@ const MANUAL = '/manual/attack-wing-livro-de-regras.pdf';
 
 const SLOTS: [string, string, string][] = [
   ['dragon', tt("Dragão"), tt("sopros, presença aterradora e golpes de cauda, só para dragões")],
-  ['arcane', 'Arcano', tt("magias de mago e feiticeiro, com nível mínimo")],
-  ['divine', 'Divino', tt("orações e milagres de clérigos e paladinos")],
-  ['heroic', 'Heroico', tt("talentos de quem luta: líderes, veteranos, caçadores")],
-  ['equipment', 'Equipamento', tt("armas, armaduras, escudos e itens mágicos")],
-  ['monster', 'Monstro', tt("instintos e habilidades de feras e gigantes")],
+  ['arcane', tt("Arcano"), tt("magias de mago e feiticeiro, com nível mínimo")],
+  ['divine', tt("Divino"), tt("orações e milagres de clérigos e paladinos")],
+  ['heroic', tt("Heroico"), tt("talentos de quem luta: líderes, veteranos, caçadores")],
+  ['equipment', tt("Equipamento"), tt("armas, armaduras, escudos e itens mágicos")],
+  ['monster', tt("Monstro"), tt("instintos e habilidades de feras e gigantes")],
 ];
 
 // Carta oficial de um personagem que representa cada onda (imagens em public/home/waves).
 const WAVE_CARDS: Record<string, { file: string; name: string }> = {
-  'Wave 1': { file: 'wave-1', name: 'Claugiyliamatar' },
-  'Wave 2': { file: 'wave-2', name: 'Umberlis' },
-  'Wave 3': { file: 'wave-3', name: 'Vakka' },
-  'Wave 4': { file: 'wave-4', name: 'Pacatus' },
-  'Wave 5': { file: 'wave-5', name: 'Maurghoros' },
-  'Wave 6': { file: 'wave-6', name: 'Nidhogrym' },
-  'Wave 7': { file: 'wave-7', name: 'Ulharos' },
-  'Wave 8': { file: 'wave-8', name: 'Zeno' },
-  'Wave 9': { file: 'wave-9', name: 'Vuthala' },
-  'Wave 10': { file: 'wave-10', name: 'Barsh' },
+  'Wave 1': { file: 'wave-1', name: tt("Claugiyliamatar") },
+  'Wave 2': { file: 'wave-2', name: tt("Umberlis") },
+  'Wave 3': { file: 'wave-3', name: tt("Vakka") },
+  'Wave 4': { file: 'wave-4', name: tt("Pacatus") },
+  'Wave 5': { file: 'wave-5', name: tt("Maurghoros") },
+  'Wave 6': { file: 'wave-6', name: tt("Nidhogrym") },
+  'Wave 7': { file: 'wave-7', name: tt("Ulharos") },
+  'Wave 8': { file: 'wave-8', name: tt("Zeno") },
+  'Wave 9': { file: 'wave-9', name: tt("Vuthala") },
+  'Wave 10': { file: 'wave-10', name: tt("Barsh") },
 };
 
 export function Home() {
@@ -125,9 +125,9 @@ export function Home() {
             {tt("O construtor de legiões de D&D Attack Wing está de volta, com")} {stats.creatures}  {tt("criaturas e")} {stats.upgrades}  {tt("upgrades. Em volta dele há um portal para jogar:")} {stats.adventures}  {tt("aventuras em português, partidas contra a IA, o baralho de dano e as regras completas.")}
           </p>
           <p className="h-stats">
-            <span><b data-count={stats.creatures}>{stats.creatures}</b> criaturas</span>
+            <span><b data-count={stats.creatures}>{stats.creatures}</b>  {tt("criaturas")}</span>
             <span><b data-count={stats.upgrades}>{stats.upgrades}</b> upgrades</span>
-            <span><b data-count={stats.adventures}>{stats.adventures}</b> aventuras</span>
+            <span><b data-count={stats.adventures}>{stats.adventures}</b>  {tt("aventuras")}</span>
           </p>
           <div className="h-cta">
             <Link className="h-btn" to="/construtor">{hasLegion ? tt("Continuar a legião") : tt("Construir minha legião")}</Link>
@@ -142,7 +142,7 @@ export function Home() {
         <div className="h-adv-head h-reveal">
           <h2 id="adv-title">{tt("Campanhas para jogar em sequência")}</h2>
           <p>
-            {stats.campaignTitles.join(tt(' e '))}  {tt("estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.")}
+            {stats.campaignTitles.map((x) => tt(x)).join(tt(' e '))}  {tt("estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.")}
           </p>
           <p className="h-adv-stats">
             <span><strong>{stats.campaignChapters}</strong>  {tt("capítulos de campanha")}</span>
@@ -155,8 +155,8 @@ export function Home() {
           {stats.heroTiles.map((a) => (
             <Link key={a.slug} to={`/aventuras/${a.slug}`} className="h-adv-tile">
               <img src={a.hero.replace('.webp', '-tile.webp')} width={720} height={540} alt="" loading="lazy" decoding="async" />
-              <span className="h-adv-title">{a.title}</span>
-              <span className="h-adv-meta">{a.players} jogadores · {a.points.join(' x ')}  {tt("pts ·")} {a.playArea}</span>
+              <span className="h-adv-title">{tt(a.title)}</span>
+              <span className="h-adv-meta">{a.players}  {tt("jogadores ·")} {a.points.join(' x ')}  {tt("pts ·")} {tt(a.playArea)}</span>
             </Link>
           ))}
         </div>
@@ -195,7 +195,7 @@ export function Home() {
           </div>
           <div className="h-play-actions">
             <button type="button" className="h-btn" onClick={drawDamage}>{tt("Comprar carta de dano")}</button>
-            <span className="h-play-note">{DAMAGE_CARDS.length} tipos, {deckSize()} cartas</span>
+            <span className="h-play-note">{DAMAGE_CARDS.length}  {tt("tipos,")} {deckSize()}  {tt("cartas")}</span>
           </div>
           <DiceRoll />
         </div>
@@ -227,9 +227,9 @@ export function Home() {
           <figcaption>
             <h3>{tt("O que a carta conta")}</h3>
             <dl>
-              <div><dt>Selo vermelho</dt><dd>{tt("o custo em pontos da criatura: Vuthala custa 28")}</dd></div>
+              <div><dt>{tt("Selo vermelho")}</dt><dd>{tt("o custo em pontos da criatura: Vuthala custa 28")}</dd></div>
               <div><dt>{tt("Coluna de ícones")}</dt><dd>{tt("os slots de upgrade: três de Dragão e um Arcano")}</dd></div>
-              <div><dt>Blocos coloridos</dt><dd>{tt("ataque, agilidade, vida e armadura")}</dd></div>
+              <div><dt>{tt("Blocos coloridos")}</dt><dd>{tt("ataque, agilidade, vida e armadura")}</dd></div>
               <div><dt>{tt("Escudos à direita")}</dt><dd>{tt("os ataques, com alcance e tipo")}</dd></div>
               <div><dt>{tt("Ícones no pé")}</dt><dd>{tt("as ações que a criatura pode fazer")}</dd></div>
               <div><dt>{tt("Medalhões")}</dt><dd>{tt("alinhamento, elemento e nível")}</dd></div>
@@ -284,8 +284,8 @@ export function Home() {
                     ))}
                   </div>
                 )}
-                <span className="h-wave-name">{e.wave === 'Starter' ? 'Kit inicial' : e.wave.replace('Wave', 'Onda')}</span>
-                <span className="h-wave-count"><strong>{e.creatures}</strong> criaturas{e.upgrades ? ` · ${e.upgrades} upgrades` : ''}</span>
+                <span className="h-wave-name">{e.wave === 'Starter' ? tt("Kit inicial") : tt('Onda {0}', e.wave.replace('Wave ', ''))}</span>
+                <span className="h-wave-count"><strong>{e.creatures}</strong>  {tt("criaturas")}{e.upgrades ? tt(" · {0} upgrades", e.upgrades) : ''}</span>
                 <span className="h-wave-names">{e.names.join(', ')}{e.more ? '…' : ''}</span>
               </li>
             ))}
@@ -300,7 +300,7 @@ export function Home() {
           <TiltCard label={tt("Carta de upgrade Witch Bolt, magia arcana, custo 3")}><img src="/home/witch-bolt.webp" width={240} height={336} alt="" loading="lazy" /></TiltCard>
         </div>
         <div className="h-up-copy h-reveal">
-          <h2 id="upgrades-title">Upgrades decidem a batalha</h2>
+          <h2 id="upgrades-title">{tt("Upgrades decidem a batalha")}</h2>
           <p>
             
             {tt("Cada ícone na coluna da criatura é um slot, e cada slot aceita um tipo de upgrade. O construtor só oferece o que cabe: confere o tipo do slot, o nível, o alinhamento, o tamanho da base e as cartas que já estão equipadas, e calcula custos que mudam de criatura para criatura, como os sopros que custam o ataque do dragão.")}

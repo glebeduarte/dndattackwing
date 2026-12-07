@@ -82,7 +82,7 @@ export const CAMPAIGNS: Campaign[] = [
   {
     slug: 'cemiterio-primordial',
     title: tt("O Cemitério Primordial"),
-    original: 'The Primordial Graveyard',
+    original: tt("The Primordial Graveyard"),
     source: tt("Livro de regras de D&D Attack Wing e expansões"),
     summary:
       tt("A campanha que abre o jogo. Uma rixa entre três dragões da caixa básica, um roubo e uma emboscada, termina com o dragão de cobre recebendo uma missão maior: achar o lugar sagrado onde os dragões antigos guardaram suas relíquias antes que os servos de Tiamat cheguem lá."),
@@ -93,8 +93,8 @@ export const CAMPAIGNS: Campaign[] = [
   },
   {
     slug: 'mal-elemental',
-    title: 'O Mal Elemental',
-    original: 'Elemental Evil',
+    title: tt("O Mal Elemental"),
+    original: tt("Elemental Evil"),
     source: tt("Livretos de aventura das expansões da Onda 6"),
     summary: tt("A segunda campanha. Os quatro cultos elementais, servos dos príncipes do Mal Elemental, se escondem em fortalezas disfarçadas, e as facções do bem (Ordem da Manopla, Enclave Esmeralda, Aliança dos Lordes e Harpistas) atacam uma por uma, enquanto Quelindritar junta os heróis para um golpe decisivo."),
     status: '4 capítulos, todos com guia completo',
@@ -111,9 +111,9 @@ export const CAMPAIGN_RULES = {
     { title: tt("Diário de aventuras"), text: tt("Cada jogador anota quanta experiência (XP) ganhou e quais Artefatos de Campanha recebeu ao longo da campanha.") },
     { title: tt("Gastar XP em pontos"), text: tt("No começo de cada aventura, 1 XP vira 1 Ponto de Legião extra. Gastar não consome a experiência: o total acumulado pode ser gasto de novo na aventura seguinte.") },
     { title: tt("Gastar XP em slots"), text: tt("Cada slot de melhoria novo custa 2 XP. Ele repete um ícone que a criatura já tem, e cada criatura recebe no máximo 1 slot extra. A XP que sobrar pode virar pontos.") },
-    { title: 'Repetir aventuras', text: tt("Uma aventura pode ser jogada de novo para ver outros finais, mas cada jogador ganha XP e artefatos dela uma vez só e gasta XP numa única sessão dela.") },
+    { title: tt("Repetir aventuras"), text: tt("Uma aventura pode ser jogada de novo para ver outros finais, mas cada jogador ganha XP e artefatos dela uma vez só e gasta XP numa única sessão dela.") },
     { title: tt("Artefatos de Campanha"), text: tt("Só entram em jogo depois de conquistados. Em cada aventura o jogador pode levar um artefato que já ganhou, pagando o custo normal, sem repetir o mesmo artefato em sessões da mesma aventura. Em qualquer jogo vale o limite de 1 Artefato de Campanha por legião (ou por equipe).") },
-    { title: 'Quem vence', text: tt("Ao fim da campanha vence quem tiver mais XP no total. Vale jogar de novo trocando de lado.") },
+    { title: tt("Quem vence"), text: tt("Ao fim da campanha vence quem tiver mais XP no total. Vale jogar de novo trocando de lado.") },
   ],
   howTo: [
     tt("Combinem qual aventura vão jogar."),
@@ -130,14 +130,14 @@ export const ADVENTURES: Adventure[] = [
     slug: 'roubo-no-covil',
     number: 1,
     title: tt("Roubo no covil"),
-    original: 'In for a Penny, In for a Pounding',
+    original: tt("In for a Penny, In for a Pounding"),
     source: tt("Livro de regras, páginas 35 a 37"),
     players: 2,
     playArea: tt("90 x 90 cm, que representa o salão do tesouro do covil de Balagos"),
     components: [tt("5 fichas de objetivo, numeradas de 1 a 5"), tt("As cartas de melhoria Aerobat Amulet e Iron Tail Spike")],
     sides: [
-      { id: 'galadaeros', name: 'Galadaeros', creatureUid: 105, points: 50, color: '#c8803e' },
-      { id: 'eshaedra', name: 'Eshaedra', creatureUid: 103, points: 50, color: '#1f6fb5' },
+      { id: 'galadaeros', name: tt("Galadaeros"), creatureUid: 105, points: 50, color: '#c8803e' },
+      { id: 'eshaedra', name: tt("Eshaedra"), creatureUid: 103, points: 50, color: '#1f6fb5' },
     ],
     synopsis: [
       tt("Balagos, o dragão vermelho, aceita trabalhos por encomenda. Eshaedra, a dragoa azul, armou uma proposta falsa para tirá-lo do covil vulcânico e aproveitar a ausência para revirar o tesouro dele."),
@@ -159,7 +159,7 @@ export const ADVENTURES: Adventure[] = [
     ],
     objectives: [
       {
-        side: 'Eshaedra',
+        side: tt('Eshaedra'),
         text: [
           tt("Vence se derrotar Galadaeros (depois da batalha 1)."),
           tt("Vence se tiver 3 ou mais de Vida quando Galadaeros escapar do salão (depois da batalha 2)."),
@@ -167,25 +167,25 @@ export const ADVENTURES: Adventure[] = [
         ],
       },
       {
-        side: 'Galadaeros',
+        side: tt('Galadaeros'),
         text: [
           tt("Vence se escapar pela saída enquanto Eshaedra tem 1 ou 2 de Vida (depois da batalha 4)."),
           tt("Também vence se derrotar Eshaedra (depois da batalha 5)."),
           tt("Se sair enquanto Eshaedra ainda tem 3 ou mais de Vida, é derrotado e perde as melhorias que pegou."),
         ],
       },
-      { side: 'Empate', text: [tt("Se os dois forem derrotados, ninguém ganha carta de melhoria. Joguem de novo antes de seguir para a próxima aventura.")] },
+      { side: tt('Empate'), text: [tt("Se os dois forem derrotados, ninguém ganha carta de melhoria. Joguem de novo antes de seguir para a próxima aventura.")] },
     ],
     outcomes: [
-      { id: '1', title: 'Eshaedra derrota Galadaeros', summary: tt("Ela descansa no salão à espera da recompensa, e o rival ferido escapa sem ser notado enquanto ela dorme."), rewards: ['Eshaedra: 1 XP', tt("Eshaedra escolhe Aerobat Amulet ou Iron Tail Spike")] },
-      { id: '2', title: 'Galadaeros foge, Eshaedra inteira', summary: tt("Uma armadilha de pedra prende o dragão de cobre por um tempo, mas ele escapa enquanto ela procura algo no tesouro."), rewards: ['Eshaedra: 1 XP', tt("Eshaedra escolhe Aerobat Amulet ou Iron Tail Spike")] },
-      { id: '3', title: tt("Eshaedra sai pela saída"), summary: tt("A armadilha de pedra pega a dragoa azul, e Galadaeros sai com o item que queria."), rewards: ['Galadaeros: 1 XP', tt("Galadaeros escolhe Aerobat Amulet ou Iron Tail Spike")] },
-      { id: '4', title: 'Galadaeros foge, Eshaedra ferida', summary: tt("Ele dispara a armadilha atrás de si e some na noite; ela, ferida demais, só quer ir embora antes que o dono volte."), rewards: ['Galadaeros: 1 XP', tt("Se pegou um dos dois artefatos, Galadaeros fica com um deles")] },
-      { id: '5', title: 'Galadaeros derrota Eshaedra', summary: tt("O dragão de cobre recolhe o que pode e parte; a rival sobrevive por pouco e se arrasta para fora do covil."), rewards: ['Galadaeros: 1 XP', tt("Galadaeros escolhe Aerobat Amulet ou Iron Tail Spike")] },
+      { id: '1', title: tt("Eshaedra derrota Galadaeros"), summary: tt("Ela descansa no salão à espera da recompensa, e o rival ferido escapa sem ser notado enquanto ela dorme."), rewards: [tt("Eshaedra: 1 XP"), tt("Eshaedra escolhe Aerobat Amulet ou Iron Tail Spike")] },
+      { id: '2', title: tt("Galadaeros foge, Eshaedra inteira"), summary: tt("Uma armadilha de pedra prende o dragão de cobre por um tempo, mas ele escapa enquanto ela procura algo no tesouro."), rewards: [tt("Eshaedra: 1 XP"), tt("Eshaedra escolhe Aerobat Amulet ou Iron Tail Spike")] },
+      { id: '3', title: tt("Eshaedra sai pela saída"), summary: tt("A armadilha de pedra pega a dragoa azul, e Galadaeros sai com o item que queria."), rewards: [tt("Galadaeros: 1 XP"), tt("Galadaeros escolhe Aerobat Amulet ou Iron Tail Spike")] },
+      { id: '4', title: tt("Galadaeros foge, Eshaedra ferida"), summary: tt("Ele dispara a armadilha atrás de si e some na noite; ela, ferida demais, só quer ir embora antes que o dono volte."), rewards: [tt("Galadaeros: 1 XP"), tt("Se pegou um dos dois artefatos, Galadaeros fica com um deles")] },
+      { id: '5', title: tt("Galadaeros derrota Eshaedra"), summary: tt("O dragão de cobre recolhe o que pode e parte; a rival sobrevive por pouco e se arrasta para fora do covil."), rewards: [tt("Galadaeros: 1 XP"), tt("Galadaeros escolhe Aerobat Amulet ou Iron Tail Spike")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 15, h: 15, side: 'galadaeros', label: 'Galadaeros' },
+        { x: 0, y: 0, w: 15, h: 15, side: 'galadaeros', label: tt("Galadaeros") },
         { x: 75, y: 75, w: 15, h: 15, side: 'eshaedra', label: tt("Eshaedra (saída)") },
       ],
       tokens: [
@@ -206,15 +206,15 @@ export const ADVENTURES: Adventure[] = [
     slug: 'emboscada-no-vale',
     number: 2,
     title: tt("Emboscada no vale"),
-    original: 'Ambush in the Valley',
+    original: tt("Ambush in the Valley"),
     source: tt("Livro de regras, páginas 37 e 38"),
     players: 3,
     playArea: tt("90 x 90 cm, um campo de gêiseres na cratera de um vulcão adormecido"),
     components: [tt("12 fichas de objetivo (os gêiseres)"), tt("1 ficha de aventura (o marcador do centro)"), tt("A carta de melhoria Ring of Swift Breath")],
     sides: [
-      { id: 'balagos', name: 'Balagos', creatureUid: 101, points: 55, color: '#c0282d' },
-      { id: 'eshaedra', name: 'Eshaedra', creatureUid: 103, points: 55, color: '#1f6fb5' },
-      { id: 'galadaeros', name: 'Galadaeros', creatureUid: 105, points: 55, color: '#c8803e' },
+      { id: 'balagos', name: tt("Balagos"), creatureUid: 101, points: 55, color: '#c0282d' },
+      { id: 'eshaedra', name: tt("Eshaedra"), creatureUid: 103, points: 55, color: '#1f6fb5' },
+      { id: 'galadaeros', name: tt("Galadaeros"), creatureUid: 105, points: 55, color: '#c8803e' },
     ],
     synopsis: [
       tt("Balagos descobriu quem invadiu o covil. Pressionou Eshaedra a ajudá-lo a punir Galadaeros, que vai esperar dois dragões metálicos mais velhos num campo de gêiseres, numa cratera, depois do pôr do sol."),
@@ -230,15 +230,15 @@ export const ADVENTURES: Adventure[] = [
     ],
     specialRules: [
       { title: tt("Fugir do campo"), text: tt("Vale a regra normal: o dragão que termina o movimento fora da borda é derrotado, a menos que já tenha cumprido o objetivo. A exceção é a borda oeste, oposta a Galadaeros, que é um penhasco.") },
-      { title: 'O penhasco', text: tt("Quem termina o movimento na borda oeste perde todas as Ações da rodada, volta virado para o centro a até alcance 1 do ponto de contato e rola 2 dados de defesa a menos contra cada ataque até o fim da rodada.") },
-      { title: 'O tempo passa', text: tt("Em cada Fase Final, o jogador cujo dragão está mais perto do centro escolhe uma ficha de objetivo para tirar do jogo. Se dois estiverem empatados, o terceiro jogador escolhe, mesmo que já tenha sido derrotado.") },
+      { title: tt("O penhasco"), text: tt("Quem termina o movimento na borda oeste perde todas as Ações da rodada, volta virado para o centro a até alcance 1 do ponto de contato e rola 2 dados de defesa a menos contra cada ataque até o fim da rodada.") },
+      { title: tt("O tempo passa"), text: tt("Em cada Fase Final, o jogador cujo dragão está mais perto do centro escolhe uma ficha de objetivo para tirar do jogo. Se dois estiverem empatados, o terceiro jogador escolhe, mesmo que já tenha sido derrotado.") },
       { title: tt("Erupções"), text: tt("Se ainda restarem 2 ou mais fichas, rolem um dado de ataque para cada gêiser adormecido. Num olho, ele entra em atividade e é virado. Um gêiser que desperta embaixo de um dragão causa 1 de dano normal, que penetra a Armadura, e dá a ele uma ficha de Exaustão.") },
       { title: tt("A chegada da ajuda"), text: tt("Quando sobrar só 1 ficha de objetivo, os dragões que Galadaeros espera chegam e a aventura acaba. Confiram os objetivos.") },
       { title: tt("A trégua de Eshaedra"), text: tt("Eshaedra não pode atacar Balagos, a menos que ele a ataque primeiro, que ele esteja com 3 ou menos de Vida, ou que restem 7 ou menos fichas de objetivo.") },
     ],
     objectives: [
       {
-        side: 'Balagos',
+        side: tt('Balagos'),
         text: [
           tt("Vitória total se os outros dois forem derrotados e ele sair pela borda norte, sul ou leste antes do fim (depois da batalha 1)."),
           tt("Vitória parcial se só Galadaeros for derrotado e ele sair antes do fim (depois da batalha 2)."),
@@ -246,7 +246,7 @@ export const ADVENTURES: Adventure[] = [
         ],
       },
       {
-        side: 'Eshaedra',
+        side: tt('Eshaedra'),
         text: [
           tt("Vitória total se os outros dois forem derrotados e ela sair do campo antes do fim (depois da batalha 3)."),
           tt("Vitória parcial se sair depois que um dos outros for derrotado e antes do fim (depois da batalha 2 se foi Galadaeros, 4 se foi Balagos)."),
@@ -254,30 +254,30 @@ export const ADVENTURES: Adventure[] = [
         ],
       },
       {
-        side: 'Galadaeros',
+        side: tt('Galadaeros'),
         text: [
           tt("Vitória total se Eshaedra estiver derrotada ou ainda no campo e ele estiver vivo quando a ajuda chegar (depois da batalha 5)."),
           tt("Vitória parcial se sobreviver e só Balagos for derrotado, ou, mesmo derrotado, se os outros dois forem derrotados de qualquer forma (depois da batalha 6)."),
           tt("Caso contrário, perde a aventura."),
         ],
       },
-      { side: 'Atenção', text: [tt("Mais de um dragão pode conseguir uma vitória parcial na mesma partida.")] },
+      { side: tt('Atenção'), text: [tt("Mais de um dragão pode conseguir uma vitória parcial na mesma partida.")] },
     ],
     outcomes: [
-      { id: '1', title: tt("Vitória total de Balagos"), summary: tt("O vermelho se vinga, sai com tempo de sobra e ainda acha um anel mágico perto de um dos gêiseres."), rewards: ['Balagos: 2 XP', 'Balagos recebe o Ring of Swift Breath'] },
-      { id: '2', title: tt("Galadaeros cai, os dois saem"), summary: tt("Balagos e Eshaedra se separam em silêncio, cada um vigiando o outro até sumirem no horizonte."), rewards: ['Balagos: 1 XP', 'Eshaedra: 1 XP'] },
-      { id: '3', title: tt("Vitória total de Eshaedra"), summary: tt("A azul agradece a Tiamat pela morte dos dois rivais e leva o anel que um gêiser jogou na direção dela."), rewards: ['Eshaedra: 2 XP', 'Eshaedra recebe o Ring of Swift Breath'] },
-      { id: '4', title: 'Balagos cai, Eshaedra sai', summary: tt("Livre da ameaça aos seus ovos, Eshaedra planeja tomar o tesouro do vermelho; Galadaeros vê a azul escapar, mas os aliados que chegam trazem notícias mais urgentes."), rewards: ['Eshaedra: 1 XP', 'Galadaeros: 1 XP', tt("Leiam o desfecho da campanha")] },
-      { id: '5', title: tt("Vitória total de Galadaeros"), summary: tt("A anciã de bronze Quelindritar chega, cuida dos ferimentos do dragão de cobre e recompensa a sua coragem."), rewards: ['Galadaeros: 2 XP', 'Galadaeros recebe o Ring of Swift Breath', tt("Leiam o desfecho da campanha")] },
-      { id: '6', title: tt("Vitória parcial de Galadaeros"), summary: tt("Os dragões metálicos cuidam do cobre e garantem que os agressores saiam apenas feridos; Quelindritar tem uma missão para ele."), rewards: ['Galadaeros: 1 XP', tt("Leiam o desfecho da campanha")] },
+      { id: '1', title: tt("Vitória total de Balagos"), summary: tt("O vermelho se vinga, sai com tempo de sobra e ainda acha um anel mágico perto de um dos gêiseres."), rewards: [tt("Balagos: 2 XP"), tt("Balagos recebe o Ring of Swift Breath")] },
+      { id: '2', title: tt("Galadaeros cai, os dois saem"), summary: tt("Balagos e Eshaedra se separam em silêncio, cada um vigiando o outro até sumirem no horizonte."), rewards: [tt("Balagos: 1 XP"), tt("Eshaedra: 1 XP")] },
+      { id: '3', title: tt("Vitória total de Eshaedra"), summary: tt("A azul agradece a Tiamat pela morte dos dois rivais e leva o anel que um gêiser jogou na direção dela."), rewards: [tt("Eshaedra: 2 XP"), tt("Eshaedra recebe o Ring of Swift Breath")] },
+      { id: '4', title: tt("Balagos cai, Eshaedra sai"), summary: tt("Livre da ameaça aos seus ovos, Eshaedra planeja tomar o tesouro do vermelho; Galadaeros vê a azul escapar, mas os aliados que chegam trazem notícias mais urgentes."), rewards: [tt("Eshaedra: 1 XP"), tt("Galadaeros: 1 XP"), tt("Leiam o desfecho da campanha")] },
+      { id: '5', title: tt("Vitória total de Galadaeros"), summary: tt("A anciã de bronze Quelindritar chega, cuida dos ferimentos do dragão de cobre e recompensa a sua coragem."), rewards: [tt("Galadaeros: 2 XP"), tt("Galadaeros recebe o Ring of Swift Breath"), tt("Leiam o desfecho da campanha")] },
+      { id: '6', title: tt("Vitória parcial de Galadaeros"), summary: tt("Os dragões metálicos cuidam do cobre e garantem que os agressores saiam apenas feridos; Quelindritar tem uma missão para ele."), rewards: [tt("Galadaeros: 1 XP"), tt("Leiam o desfecho da campanha")] },
     ],
     epilogue:
       tt("Desfecho (depois da batalha 7): Quelindritar conta a Galadaeros que dragões malignos ligados a Tiamat podem estar atrás do Cemitério Primordial, o lugar sagrado onde os dragões antigos foram morrer e guardaram suas relíquias. Ninguém sabe onde ele fica. Galadaeros, chamado de Chama do Poente, recebe a missão de encontrá-lo em segredo antes dos inimigos e proteger as relíquias."),
     map: {
       areas: [
-        { x: 0, y: 4, w: 15, h: 15, side: 'balagos', label: 'Balagos' },
-        { x: 0, y: 71, w: 15, h: 15, side: 'eshaedra', label: 'Eshaedra' },
-        { x: 75, y: 37.5, w: 15, h: 15, side: 'galadaeros', label: 'Galadaeros' },
+        { x: 0, y: 4, w: 15, h: 15, side: 'balagos', label: tt("Balagos") },
+        { x: 0, y: 71, w: 15, h: 15, side: 'eshaedra', label: tt("Eshaedra") },
+        { x: 75, y: 37.5, w: 15, h: 15, side: 'galadaeros', label: tt("Galadaeros") },
       ],
       tokens: [
         { x: 30, y: 26 }, { x: 52, y: 22 }, { x: 66, y: 30 }, { x: 24, y: 44 }, { x: 40, y: 36 },
@@ -285,7 +285,7 @@ export const ADVENTURES: Adventure[] = [
         { x: 44, y: 70 }, { x: 58, y: 74 },
       ],
       center: true,
-      walls: [{ edge: 'W', label: 'Penhasco', color: '#3f8a4a' }],
+      walls: [{ edge: 'W', label: tt("Penhasco"), color: '#3f8a4a' }],
       note: tt("Os jogadores escolhem onde ficam os gêiseres; o mapa mostra uma distribuição possível."),
     },
     origin: 'livro',
@@ -296,13 +296,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'dominio-da-rainha-verde',
     number: 3.1,
     title: tt("O domínio da Rainha Verde"),
-    original: "The Green Queen's Demesne",
+    original: tt("The Green Queen's Demesne"),
     source: tt("Livreto da expansão Green Dragon (Onda 1), aventura 3.1"),
     players: 2,
     playArea: tt("90 x 90 cm, o bosque central da floresta de Claugiyliamatar"),
     components: [tt("3 fichas de aventura"), tt("9 fichas de objetivo, numeradas de 1 a 9 (as árvores)"), tt("A carta de melhoria Tome of Naming")],
     sides: [
-      { id: 'claug', name: 'Claugiyliamatar', creatureUid: 401, points: 45, color: '#3f8a4a', requires: tt("Claugiyliamatar e melhorias") },
+      { id: 'claug', name: tt("Claugiyliamatar"), creatureUid: 401, points: 45, color: '#3f8a4a', requires: tt("Claugiyliamatar e melhorias") },
       { id: 'invasores', name: tt("Invasores"), points: 60, color: '#d9822b', requires: tt("Quaisquer outras criaturas e melhorias") },
     ],
     synopsis: [
@@ -325,16 +325,16 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Pistas caídas"), text: tt("Se a criatura que carrega uma ficha de aventura for derrotada, o dono coloca a ficha em qualquer ponto a alcance 1 de onde ela caiu, desde que fique toda dentro da área. Uma criatura aliada a alcance 1 pode recolhê-la com a Ação.") },
     ],
     objectives: [
-      { side: 'Invasores', text: [
+      { side: tt('Invasores'), text: [
         tt("Vencem se derrotarem Claugiyliamatar (depois da batalha 1)."),
         tt("Também vencem se uma ou mais criaturas deles saírem da área de jogo levando, somadas, 2 ou mais fichas de aventura (depois da batalha 2)."),
       ] },
-      { side: 'Claugiyliamatar', text: [tt("Vence se derrotar Invasores suficientes para que eles não consigam mais fugir com as fichas de aventura necessárias (depois da batalha 3).")] },
+      { side: tt('Claugiyliamatar'), text: [tt("Vence se derrotar Invasores suficientes para que eles não consigam mais fugir com as fichas de aventura necessárias (depois da batalha 3).")] },
     ],
     outcomes: [
-      { id: '1', title: 'A dragoa cai', summary: tt("Claugiyliamatar acorda com um cervo lambendo o seu rosto. Ferida, ela entende que outros já vieram e morreram ali por causa do tomo de Legunt, que cita o \"Baronato Inferior\" e deve ter relação com a busca pelo Cemitério Primordial. Quando se recupera, come o cervo."), rewards: [tt("Invasores: 1 XP"), tt("Invasores recebem o Tome of Naming")] },
+      { id: '1', title: tt("A dragoa cai"), summary: tt("Claugiyliamatar acorda com um cervo lambendo o seu rosto. Ferida, ela entende que outros já vieram e morreram ali por causa do tomo de Legunt, que cita o \"Baronato Inferior\" e deve ter relação com a busca pelo Cemitério Primordial. Quando se recupera, come o cervo."), rewards: [tt("Invasores: 1 XP"), tt("Invasores recebem o Tome of Naming")] },
       { id: '2', title: tt("Os Invasores fogem com as pistas"), summary: tt("A dragoa ruge, mais com raiva de si mesma. Depois de tantos grupos fracos, era questão de tempo até chegar um mais forte. Ela também conclui que o \"Baronato Inferior\" citado no tomo guarda algo ligado ao Cemitério Primordial."), rewards: [tt("Invasores: 1 XP"), tt("Invasores recebem o Tome of Naming")] },
-      { id: '3', title: tt("A Rainha Verde defende a floresta"), summary: tt("Claugiyliamatar repara que os intrusos nunca foram atrás do tesouro dela, só das árvores do bosque central onde guarda os livros. O mais recente era o Tomo de Nomes, que fala do \"Baronato Inferior\". Ela decide lê-lo sozinha, sem depender do pobre Legunt."), rewards: ['Claugiyliamatar: 1 XP', 'Claugiyliamatar recebe o Tome of Naming'] },
+      { id: '3', title: tt("A Rainha Verde defende a floresta"), summary: tt("Claugiyliamatar repara que os intrusos nunca foram atrás do tesouro dela, só das árvores do bosque central onde guarda os livros. O mais recente era o Tomo de Nomes, que fala do \"Baronato Inferior\". Ela decide lê-lo sozinha, sem depender do pobre Legunt."), rewards: [tt("Claugiyliamatar: 1 XP"), tt("Claugiyliamatar recebe o Tome of Naming")] },
     ],
     map: {
       areas: [
@@ -355,15 +355,15 @@ export const ADVENTURES: Adventure[] = [
   {
     slug: 'baronato-inferior',
     number: 3.2,
-    title: 'O Baronato Inferior',
-    original: 'The Barony Below',
+    title: tt("O Baronato Inferior"),
+    original: tt("The Barony Below"),
     source: tt("Livreto da expansão Wraith (Onda 1), aventura 3.2"),
     players: 2,
     playArea: tt("90 x 90 cm, o grande salão de um palácio em ruínas, debaixo da terra"),
     components: [tt("2 fichas de torre de castelo"), tt("3 fichas de muralha de castelo"), tt("4 fichas de objetivo"), tt("5 fichas de aventura"), tt("A carta de melhoria Chisel")],
     sides: [
       { id: 'invasores', name: tt("Invasores"), points: 120, color: '#3f8a4a', requires: tt("Criaturas e melhorias, com o Artefato de Campanha Chisel obrigatório") },
-      { id: 'maximilian', name: 'Lorde Maximilian', creatureUid: 801, points: 90, color: '#55505a', requires: tt("Lord Maximilian, 1 Wraith e melhorias, sem Create Spawn") },
+      { id: 'maximilian', name: tt("Lorde Maximilian"), creatureUid: 801, points: 90, color: '#55505a', requires: tt("Lord Maximilian, 1 Wraith e melhorias, sem Create Spawn") },
     ],
     synopsis: [
       tt("Debaixo de uma planície poeirenta estão os restos de um principado esquecido, que os mais ousados chamam de Baronato Inferior. Na superfície, Lorde Maximilian virou uma história que os pais contam para assustar as crianças. As que crescem e descem até lá descobrem tarde demais que ele existe. Ele quase não sai do palácio afundado onde foi um cortesão importante, porque ali, entre as coisas que eram dele, às vezes consegue se lembrar."),
@@ -385,18 +385,18 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("O Chisel não sai"), text: tt("O Chisel não pode ser retirado do jogo, mesmo que o dono receba o efeito crítico Desarmado.") },
     ],
     objectives: [
-      { side: 'Invasores', text: [tt("Vencem se \"mostrarem a Espada a Maximilian\" como descrito nas regras especiais (depois da batalha 1).")] },
-      { side: 'Lorde Maximilian', text: [tt("Vence no momento em que a criatura que carrega o Chisel for derrotada (depois da batalha 2).")] },
+      { side: tt('Invasores'), text: [tt("Vencem se \"mostrarem a Espada a Maximilian\" como descrito nas regras especiais (depois da batalha 1).")] },
+      { side: tt('Lorde Maximilian'), text: [tt("Vence no momento em que a criatura que carrega o Chisel for derrotada (depois da batalha 2).")] },
     ],
     outcomes: [
       { id: '1', title: tt("A Espada é mostrada"), summary: tt("O salão fica em silêncio, e até a luta do lado de fora para. Os espectros se juntam no grande salão, e Maximilian fala numa língua esquecida que todos conseguem entender. Ele agradece por terem devolvido um velho amigo. Se algum invasor sobreviveu, leiam também o final 3."), rewards: [tt("Invasores: 1 XP"), tt("Invasores podem ficar com o Chisel")] },
-      { id: '2', title: 'O portador cai', summary: tt("Com o inimigo no chão, Maximilian diz a Palavra Antiga e o Chisel voa para a mão fantasmagórica dele. Num clarão, todos ficam paralisados enquanto imagens invadem a mente deles. Se algum invasor sobreviveu, leiam também o final 3."), rewards: ['Lorde Maximilian: 1 XP', tt("Lorde Maximilian pode ficar com o Chisel")] },
+      { id: '2', title: tt("O portador cai"), summary: tt("Com o inimigo no chão, Maximilian diz a Palavra Antiga e o Chisel voa para a mão fantasmagórica dele. Num clarão, todos ficam paralisados enquanto imagens invadem a mente deles. Se algum invasor sobreviveu, leiam também o final 3."), rewards: [tt("Lorde Maximilian: 1 XP"), tt("Lorde Maximilian pode ficar com o Chisel")] },
       { id: '3', title: tt("A memória de Maximilian"), summary: tt("Maximilian conta que foi soldado e escultor, contratado pelo Rei Opalino para erguer um monumento ao Guardião do Cemitério Primordial, Luminos V, o Poderoso. Ele lembra que já foi bom e famoso, mas as lembranças estão sumindo, e pede que os visitantes partam em paz e sem demora. Ele e os espectros se desfazem em névoa negra, e os invasores saem antes que ela volte a se juntar, satisfeitos com o que vieram buscar."), rewards: [tt("Sem recompensa extra: este final completa o 1 ou o 2")] },
     ],
     map: {
       areas: [
         { x: 0, y: 0, w: 90, h: 10, side: 'invasores', label: tt("Invasores") },
-        { x: 0, y: 80, w: 90, h: 10, side: 'maximilian', label: 'Lorde Maximilian' },
+        { x: 0, y: 80, w: 90, h: 10, side: 'maximilian', label: tt("Lorde Maximilian") },
       ],
       tokens: [
         { x: 18, y: 32 }, { x: 34, y: 25 }, { x: 46, y: 36 }, { x: 62, y: 30 }, { x: 72, y: 52 },
@@ -414,7 +414,7 @@ export const ADVENTURES: Adventure[] = [
     slug: 'o-toque-do-alarme-terrivel',
     number: 3.3,
     title: tt("O toque do Alarme Terrível"),
-    original: 'The Toll of the Dread Alarum',
+    original: tt("The Toll of the Dread Alarum"),
     source: tt("Livreto da expansão Sun Elf Wizard (Onda 1), aventura 3.3"),
     players: 2,
     playArea: tt("90 x 90 cm, a vila de Auvandell, com a fortaleza anã no centro"),
@@ -435,26 +435,26 @@ export const ADVENTURES: Adventure[] = [
       tt("Deixem as 9 fichas de aventura ao lado da área para marcar o tempo, e as 5 fichas de objetivo perto da fortaleza para contar os pontos dos invasores."),
     ],
     specialRules: [
-      { title: 'O telhado', text: tt("Toda criatura no telhado da fortaleza conta como estando no ar, mesmo sem voar. O telhado dá cobertura parcial: quem está nele rola +1 dado de defesa contra atacantes voadores cujo ataque passa por cima das fortificações e +2 contra atacantes no solo cujo ataque à distância passa por elas. Duas criaturas no telhado não ganham esse bônus uma contra a outra.") },
+      { title: tt("O telhado"), text: tt("Toda criatura no telhado da fortaleza conta como estando no ar, mesmo sem voar. O telhado dá cobertura parcial: quem está nele rola +1 dado de defesa contra atacantes voadores cujo ataque passa por cima das fortificações e +2 contra atacantes no solo cujo ataque à distância passa por elas. Duas criaturas no telhado não ganham esse bônus uma contra a outra.") },
       { title: tt("Corpo a corpo e alcance"), text: tt("Criaturas no solo não fazem ataques corpo a corpo contra quem está no telhado, e quem está no telhado em terra não faz ataques corpo a corpo contra quem está fora. Ataques à distância saindo do telhado não sofrem penalidade.") },
-      { title: 'Entrar e sair', text: tt("Criaturas no solo não entram na fortaleza: se terminarem o movimento sobre ela, recuam. Criaturas voadoras passam por cima livremente e podem pousar no telhado depois de se mover. Quem está no telhado em terra pode descer para o solo do lado de fora e recebe uma ficha de Exaustão por isso.") },
-      { title: 'Atacar a fortaleza', text: tt("De fora, dá para atacar o portão, as muralhas e as torres, que contam como \"criaturas\" no solo para o texto das cartas, mas são imunes a efeitos críticos e a dano de Veneno. Um marcador de Estouro colocado do lado de fora conta como ataque vindo de fora.") },
+      { title: tt("Entrar e sair"), text: tt("Criaturas no solo não entram na fortaleza: se terminarem o movimento sobre ela, recuam. Criaturas voadoras passam por cima livremente e podem pousar no telhado depois de se mover. Quem está no telhado em terra pode descer para o solo do lado de fora e recebe uma ficha de Exaustão por isso.") },
+      { title: tt("Atacar a fortaleza"), text: tt("De fora, dá para atacar o portão, as muralhas e as torres, que contam como \"criaturas\" no solo para o texto das cartas, mas são imunes a efeitos críticos e a dano de Veneno. Um marcador de Estouro colocado do lado de fora conta como ataque vindo de fora.") },
       { title: tt("Valor de Fortificação"), text: tt("Cada parte tem um Valor de Fortificação (VF), que funciona como Armadura, mas também desvia ataques que normalmente penetram Armadura, como Fire Breath ou Ice Storm. Críticos ainda ignoram o VF. O portão tem VF 1 e aguenta 4 de dano antes de ser rompido. Cada muralha tem VF 2 e aguenta 5. Cada torre tem VF 3 e aguenta 6 antes de desabar. Marquem o dano de cada parte com as fichas de dano da fortaleza.") },
-      { title: 'A brecha', text: tt("Depois que o portão ou uma muralha for rompido, cada ataque feito através da brecha dá 1 ficha de objetivo às Forças do Mal. Um ataque de Cone ou de Estouro capaz de causar dano dá 2 fichas.") },
-      { title: 'O tempo passa', text: tt("Em cada Fase Final, tirem 1 ficha de aventura do jogo.") },
+      { title: tt("A brecha"), text: tt("Depois que o portão ou uma muralha for rompido, cada ataque feito através da brecha dá 1 ficha de objetivo às Forças do Mal. Um ataque de Cone ou de Estouro capaz de causar dano dá 2 fichas.") },
+      { title: tt("O tempo passa"), text: tt("Em cada Fase Final, tirem 1 ficha de aventura do jogo.") },
     ],
     objectives: [
-      { side: 'Forças do Mal', text: [tt("Vencem se uma torre desabar ou se juntarem 5 fichas de objetivo (depois da batalha 1).")] },
-      { side: 'Forças do Bem', text: [tt("Vencem se todas as Forças do Mal forem destruídas ou se a nona ficha de aventura sair do jogo antes de o Mal vencer. Nymmestra e Galadaeros seguraram a fortaleza até as tropas de Lua Prateada chegarem (depois da batalha 2).")] },
+      { side: tt('Forças do Mal'), text: [tt("Vencem se uma torre desabar ou se juntarem 5 fichas de objetivo (depois da batalha 1).")] },
+      { side: tt('Forças do Bem'), text: [tt("Vencem se todas as Forças do Mal forem destruídas ou se a nona ficha de aventura sair do jogo antes de o Mal vencer. Nymmestra e Galadaeros seguraram a fortaleza até as tropas de Lua Prateada chegarem (depois da batalha 2).")] },
     ],
     outcomes: [
-      { id: '1', title: 'A fortaleza cai', summary: tt("No meio dos escombros, as tropas de Lua Prateada acham a maga e o dragão ainda vivos. Os atacantes já foram embora. Nymmestra não sabe se foi um saque a uma vila indefesa ou o primeiro passo de uma guerra maior, mas sabe que a fortaleza precisa ser reconstruída logo, porque guarda a passagem secreta para a biblioteca dela em Lua Prateada."), rewards: [tt("Forças do Mal: 1 XP"), tt("Forças do Mal encontram o Elixir of Healing debaixo de um silo virado")] },
-      { id: '2', title: 'A fortaleza resiste', summary: tt("Enquanto cuidam dos ferimentos, Nymmestra agradece aos deuses pela presença de Galadaeros e se pergunta o que ele faz tão longe de casa. Ela não pergunta, porque dragões guardam seus segredos. Prefere dizer que deve um favor a ele e oferecer ajuda. Assim nasce a aliança: ela fica sabendo da missão do dragão de cobre e jura acompanhá-lo nas próximas aventuras."), rewards: [tt("Forças do Bem: 1 XP"), tt("Forças do Bem encontram o Elixir of Healing debaixo de um silo virado")] },
+      { id: '1', title: tt("A fortaleza cai"), summary: tt("No meio dos escombros, as tropas de Lua Prateada acham a maga e o dragão ainda vivos. Os atacantes já foram embora. Nymmestra não sabe se foi um saque a uma vila indefesa ou o primeiro passo de uma guerra maior, mas sabe que a fortaleza precisa ser reconstruída logo, porque guarda a passagem secreta para a biblioteca dela em Lua Prateada."), rewards: [tt("Forças do Mal: 1 XP"), tt("Forças do Mal encontram o Elixir of Healing debaixo de um silo virado")] },
+      { id: '2', title: tt("A fortaleza resiste"), summary: tt("Enquanto cuidam dos ferimentos, Nymmestra agradece aos deuses pela presença de Galadaeros e se pergunta o que ele faz tão longe de casa. Ela não pergunta, porque dragões guardam seus segredos. Prefere dizer que deve um favor a ele e oferecer ajuda. Assim nasce a aliança: ela fica sabendo da missão do dragão de cobre e jura acompanhá-lo nas próximas aventuras."), rewards: [tt("Forças do Bem: 1 XP"), tt("Forças do Bem encontram o Elixir of Healing debaixo de um silo virado")] },
     ],
     map: {
       areas: [
         { x: 0, y: 0, w: 90, h: 15, side: 'mal', label: tt("Forças do Mal") },
-        { x: 30, y: 60, w: 30, h: 30, side: 'bem', label: 'Fortaleza (telhado)' },
+        { x: 30, y: 60, w: 30, h: 30, side: 'bem', label: tt("Fortaleza (telhado)") },
       ],
       tokens: [{ x: 32, y: 61, label: 'torre' }, { x: 58, y: 61, label: 'torre' }, { x: 45, y: 60, label: tt("portão") }],
       note: tt("A fortaleza tem 30 x 30 cm, encostada na borda sul e a 30 cm de cada lateral. Torres nos cantos do norte, portão entre elas, muralhas no resto do contorno."),
@@ -468,13 +468,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'cacada-grossa',
     number: 3.4,
     title: tt("Caçada grossa"),
-    original: 'Big Game Hunting',
+    original: tt("Big Game Hunting"),
     source: tt("Livreto da expansão Frost Giant (Onda 1), aventura 3.4"),
     players: 2,
     playArea: tt("90 x 90 cm, uma passagem nevada no alto das Montanhas Nether"),
     components: [tt("5 fichas de objetivo (os picos)"), tt("A carta de melhoria Scale of the White Wyrm")],
     sides: [
-      { id: 'horn', name: 'Jarl Hörn', creatureUid: 301, points: 52, color: '#5b63b8', requires: tt("Jarl Hörn e melhorias") },
+      { id: 'horn', name: tt("Jarl Hörn"), creatureUid: 301, points: 52, color: '#5b63b8', requires: tt("Jarl Hörn e melhorias") },
       { id: 'cacados', name: tt("Os Caçados"), points: 65, color: '#c0282d', requires: tt("Quaisquer criaturas não únicas e melhorias") },
     ],
     synopsis: [
@@ -489,12 +489,12 @@ export const ADVENTURES: Adventure[] = [
     ],
     specialRules: [
       { title: tt("Os picos"), text: tt("As fichas de objetivo são picos cercados de ventos fortes. Contam como Obstáculos para criaturas voadoras e para as que estão no solo, mas o dano que causam não penetra a Armadura.") },
-      { title: 'Vento nos picos', text: tt("Uma criatura voadora que termina uma manobra branca ou vermelha a alcance 1 de um pico declara se vai ficar no ar, pousar ou dar um rasante, e rola um dado de defesa na hora. Com resultado em branco: no ar, recebe uma ficha de Exaustão; pousando, sofre 1 de dano crítico; no rasante, sofre as duas coisas e é obrigada a pousar. Só depois disso escolhe a Ação, se não estiver exausta.") },
+      { title: tt("Vento nos picos"), text: tt("Uma criatura voadora que termina uma manobra branca ou vermelha a alcance 1 de um pico declara se vai ficar no ar, pousar ou dar um rasante, e rola um dado de defesa na hora. Com resultado em branco: no ar, recebe uma ficha de Exaustão; pousando, sofre 1 de dano crítico; no rasante, sofre as duas coisas e é obrigada a pousar. Só depois disso escolhe a Ação, se não estiver exausta.") },
       { title: tt("Perto dos picos"), text: tt("A alcance 1 de um pico, ninguém consegue decolar nem fazer manobras vermelhas.") },
-      { title: 'Montanhista experiente', text: tt("Jarl Hörn ignora quase tudo isso: passa pelos picos livremente e pode fazer manobras vermelhas perto deles. Mas quem ele ataca através de um pico ainda ganha +1 dado de defesa.") },
+      { title: tt("Montanhista experiente"), text: tt("Jarl Hörn ignora quase tudo isso: passa pelos picos livremente e pode fazer manobras vermelhas perto deles. Mas quem ele ataca através de um pico ainda ganha +1 dado de defesa.") },
     ],
     objectives: [
-      { side: 'Os dois lados', text: [tt("Vence quem derrotar o outro lado, pelas regras normais do jogo.")] },
+      { side: tt('Os dois lados'), text: [tt("Vence quem derrotar o outro lado, pelas regras normais do jogo.")] },
     ],
     outcomes: [
       { id: '1', title: tt("Depois da batalha"), summary: tt("O eco da trompa e da avalanche chega a um pico distante, onde outra avalanche revela parte de um rosto de pedra imenso, com olhos maiores que a cabeça de Hörn. A luta derruba mais neve e expõe a metade de cima de uma figura esculpida na montanha. Ninguém via aquele monumento ao Guardião do Cemitério Primordial havia mais de mil anos, e vai levar uma ou duas estações até que agentes a favor e contra o Culto do Dragão descubram o que ele é e o que significa."), rewards: [tt("Lado vencedor: 1 XP"), tt("Lado vencedor recebe o Scale of the White Wyrm, desenterrado durante a luta")] },
@@ -502,7 +502,7 @@ export const ADVENTURES: Adventure[] = [
     map: {
       areas: [
         { x: 0, y: 0, w: 90, h: 15, side: 'cacados', label: tt("Os Caçados") },
-        { x: 0, y: 75, w: 90, h: 15, side: 'horn', label: 'Jarl Hörn' },
+        { x: 0, y: 75, w: 90, h: 15, side: 'horn', label: tt("Jarl Hörn") },
       ],
       tokens: [{ x: 28, y: 28 }, { x: 62, y: 34 }, { x: 14, y: 54 }, { x: 40, y: 54 }, { x: 66, y: 62 }],
       note: tt("Hörn põe 3 picos na metade sul e os Caçados põem 2 na metade norte, sempre a 23 cm uns dos outros. O mapa mostra uma distribuição possível."),
@@ -516,14 +516,14 @@ export const ADVENTURES: Adventure[] = [
     slug: 'proteja-o-prototipo',
     number: 3.5,
     title: tt("Proteja o protótipo"),
-    original: 'Protect the Prototype',
+    original: tt("Protect the Prototype"),
     source: tt("Livreto da expansão Dwarven Ballista (Onda 1), aventura 3.5"),
     players: 2,
     playArea: tt("90 x 90 cm, o campo de treino de artilharia dos anões"),
     components: [tt("6 fichas de objetivo (as balistas de treino)"), tt("A carta de melhoria Bag of Diamond Dust")],
     sides: [
-      { id: 'calamity', name: 'Calamity', creatureUid: 201, points: 50, color: '#8a5a44', requires: tt("Calamity e melhorias") },
-      { id: 'balagos', name: 'Balagos', creatureUid: 101, points: 80, color: '#c0282d', requires: tt("Balagos, lacaios e melhorias") },
+      { id: 'calamity', name: tt("Calamity"), creatureUid: 201, points: 50, color: '#8a5a44', requires: tt("Calamity e melhorias") },
+      { id: 'balagos', name: tt("Balagos"), creatureUid: 101, points: 80, color: '#c0282d', requires: tt("Balagos, lacaios e melhorias") },
     ],
     synopsis: [
       tt("Os engenheiros anões resolveram presentear os recrutas do Campo de Treino de Artilharia com a apresentação do novo protótipo, a Calamity. Os aprendizes vão disputar uma vaga na equipe da máquina e estão ansiosos para disparar algo diferente das setas cegas de treino."),
@@ -538,20 +538,20 @@ export const ADVENTURES: Adventure[] = [
     specialRules: [
       { title: tt("Balistas de treino"), text: tt("Cada balista tem Valor da Arma Primária 3 (arma à distância, alcance 3), Agilidade 0, Vida 3 e Armadura 0. Elas não fazem Ações, não têm slots de melhoria e atacam por último em cada Fase de Combate.") },
       { title: tt("Plataformas giratórias"), text: tt("As balistas não têm rodas: ficam sobre plataformas que giram, por isso têm arco de ataque de 360 graus. Como não se movem, quem ataca uma delas rola +1 dado de ataque.") },
-      { title: 'Setas cegas', text: tt("As balistas disparam setas de treino. Cada crítico delas que não for cancelado ainda ignora a Armadura, mas só causa Cartas de Dano com a face para baixo.") },
+      { title: tt("Setas cegas"), text: tt("As balistas disparam setas de treino. Cada crítico delas que não for cancelado ainda ignora a Armadura, mas só causa Cartas de Dano com a face para baixo.") },
     ],
     objectives: [
-      { side: 'Calamity (balista)', text: [tt("Vence se Balagos chegar a 0 de Vida. Nesse caso o dragão e os lacaios fogem (depois da batalha 1).")] },
-      { side: 'Balagos (dragão vermelho)', text: [tt("Só vence se destruir Calamity e todas as balistas de treino (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se os dois objetivos forem cumpridos ao mesmo tempo, joguem a aventura de novo.")] },
+      { side: tt('Calamity (balista)'), text: [tt("Vence se Balagos chegar a 0 de Vida. Nesse caso o dragão e os lacaios fogem (depois da batalha 1).")] },
+      { side: tt('Balagos (dragão vermelho)'), text: [tt("Só vence se destruir Calamity e todas as balistas de treino (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se os dois objetivos forem cumpridos ao mesmo tempo, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: tt("O dragão foge"), summary: tt("O Mestre de Artilharia Denilon visita os recrutas feridos e um deles pergunta o que cantavam enquanto empurravam o protótipo. Era uma canção antiga em anão sobre a forja de uma corrente de âncora enorme, com elos de quase uma tonelada, e cada verso tentava adivinhar para que servia. O último verso dizia que a corrente prendia o reino de um poderoso Gigante das Nuvens chamado Luminos V. Pouco depois, um dos recrutas feridos manda essa informação para a sua verdadeira Senhora: a batalha tinha servido de distração para um espião, que enfim descobriu o segredo que veio buscar."), rewards: ['Calamity: 1 XP', 'Calamity recebe o Bag of Diamond Dust'] },
-      { id: '2', title: 'Balagos arrasa o campo', summary: tt("Balagos diz a si mesmo que matou a sede de vingança, mas o que sente é alívio por atrasar o avanço dos anões, porque os inimigos dele ficam mais perigosos à medida que ele envelhece. A missão também tinha outro objetivo. Antes de engolir um dos anões caídos, ele o interrogou e descobriu a resposta da canção \"Para que servia a corrente\": era a âncora do reino do poderoso Gigante das Nuvens, Luminos V."), rewards: ['Balagos: 2 XP'] },
+      { id: '1', title: tt("O dragão foge"), summary: tt("O Mestre de Artilharia Denilon visita os recrutas feridos e um deles pergunta o que cantavam enquanto empurravam o protótipo. Era uma canção antiga em anão sobre a forja de uma corrente de âncora enorme, com elos de quase uma tonelada, e cada verso tentava adivinhar para que servia. O último verso dizia que a corrente prendia o reino de um poderoso Gigante das Nuvens chamado Luminos V. Pouco depois, um dos recrutas feridos manda essa informação para a sua verdadeira Senhora: a batalha tinha servido de distração para um espião, que enfim descobriu o segredo que veio buscar."), rewards: [tt("Calamity: 1 XP"), tt("Calamity recebe o Bag of Diamond Dust")] },
+      { id: '2', title: tt("Balagos arrasa o campo"), summary: tt("Balagos diz a si mesmo que matou a sede de vingança, mas o que sente é alívio por atrasar o avanço dos anões, porque os inimigos dele ficam mais perigosos à medida que ele envelhece. A missão também tinha outro objetivo. Antes de engolir um dos anões caídos, ele o interrogou e descobriu a resposta da canção \"Para que servia a corrente\": era a âncora do reino do poderoso Gigante das Nuvens, Luminos V."), rewards: [tt("Balagos: 2 XP")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 12, side: 'balagos', label: 'Balagos' },
+        { x: 0, y: 0, w: 90, h: 12, side: 'balagos', label: tt("Balagos") },
         { x: 0, y: 60, w: 90, h: 30, side: 'calamity', label: tt("Calamity (atrás das balistas)") },
       ],
       tokens: [{ x: 8, y: 60 }, { x: 20, y: 60 }, { x: 32, y: 60 }, { x: 44, y: 60 }, { x: 66, y: 60 }, { x: 80, y: 60 }],
@@ -565,15 +565,15 @@ export const ADVENTURES: Adventure[] = [
   {
     slug: 'batalha-ladeira-acima',
     number: 3.6,
-    title: 'Batalha ladeira acima',
-    original: 'An Uphill Battle',
+    title: tt("Batalha ladeira acima"),
+    original: tt("An Uphill Battle"),
     source: tt("Livreto da expansão Hobgoblin Troop (Onda 1), aventura 3.6"),
     players: 2,
     playArea: tt("90 x 90 cm, uma estrada de subida no caminho do covil de Eshaedra no deserto"),
     components: [tt("1 ficha de carroça de 7,5 x 6,5 cm (3\" x 2½\")"), tt("6 fichas de dano estrutural"), tt("A carta de melhoria Juggernaut Mantlet")],
     sides: [
-      { id: 'transportadores', name: 'Transportadores', points: 120, color: '#8c2b22', requires: tt("Criaturas e melhorias, incluindo um Zhentarim Warband") },
-      { id: 'salteadores', name: 'Salteadores', points: 80, color: '#3a56b0', requires: tt("Quaisquer criaturas e melhorias") },
+      { id: 'transportadores', name: tt("Transportadores"), points: 120, color: '#8c2b22', requires: tt("Criaturas e melhorias, incluindo um Zhentarim Warband") },
+      { id: 'salteadores', name: tt("Salteadores"), points: 80, color: '#3a56b0', requires: tt("Quaisquer criaturas e melhorias") },
     ],
     synopsis: [
       tt("Eshaedra está de mudança e pagou aos Zhentarim para levar os tesouros menos valiosos dela até o novo covil no deserto. Para ficar de olho neles, mandou alguns lacaios junto como escolta. A carga vai numa carroça blindada e coberta, puxada por golens de pedra sem mente, enfeitiçados para seguir a rota."),
@@ -586,26 +586,26 @@ export const ADVENTURES: Adventure[] = [
     ],
     specialRules: [
       { title: tt("A carroça blindada"), text: tt("A carroça é um Obstáculo de solo que se move. Ela conta como \"criatura\" para o texto das cartas, mas é imune a efeitos críticos e a dano de Veneno.") },
-      { title: 'Cobertura', text: tt("A carroça protege quem está atrás dela: o defensor ganha 2 dados de defesa extras contra ataques de solo que passam por ela e 1 dado extra contra ataques aéreos que passam por ela.") },
+      { title: tt("Cobertura"), text: tt("A carroça protege quem está atrás dela: o defensor ganha 2 dados de defesa extras contra ataques de solo que passam por ela e 1 dado extra contra ataques aéreos que passam por ela.") },
       { title: tt("Valor de Fortificação 2"), text: tt("A carroça tem VF 2, que funciona como Armadura mas também desvia ataques que normalmente penetram Armadura. Críticos ainda ignoram o VF. Marquem o dano com as fichas de dano estrutural. Com 3 de dano ela fica imóvel, e com 6 ela desmonta.") },
       { title: tt("Ação: consertar a carroça"), text: tt("Na Fase de Ação, o Zhentarim Warband pode descartar 1 ficha de dano estrutural da carroça se estiver a alcance 1 dela e se ela tiver menos de 6 fichas.") },
       { title: tt("Ataque: empurrar a carroça"), text: tt("Na Fase de Combate, qualquer criatura no solo com ataque corpo a corpo e ao alcance corpo a corpo da carroça pode fazer este ataque, se a carroça tiver menos de 3 fichas de dano estrutural e estiver no arco frontal dela. Ela rola tantos dados de ataque quanto o seu Valor da Arma Primária e soma os acertos e críticos, que não causam dano mas podem ser modificados com fichas de Mira ou de Concentração. A carroça anda para a frente ou para trás com o gabarito de manobra reto desse número, e para antes se fosse terminar em cima da base de uma criatura. Quem empurra pode escolher um gabarito menor.") },
       { title: tt("Atravessar criaturas"), text: tt("A carroça passa por cima de criaturas no solo sem teste de Atropelamento.") },
     ],
     objectives: [
-      { side: 'Salteadores', text: [tt("Vencem se eliminarem todas as forças dos Transportadores, se eliminarem o Zhentarim Warband e deixarem a carroça imóvel, ou se a carroça desmontar ou sair pela borda inicial dos Transportadores (depois da batalha 1).")] },
-      { side: 'Transportadores', text: [tt("Vencem se eliminarem os Salteadores antes de perder o último soldado do Warband, se eliminarem os Salteadores com a carroça ainda andando, ou se levarem a carroça além da borda inicial dos Salteadores (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se a carroça desmontar no mesmo turno em que os Salteadores forem eliminados, joguem a aventura de novo.")] },
+      { side: tt('Salteadores'), text: [tt("Vencem se eliminarem todas as forças dos Transportadores, se eliminarem o Zhentarim Warband e deixarem a carroça imóvel, ou se a carroça desmontar ou sair pela borda inicial dos Transportadores (depois da batalha 1).")] },
+      { side: tt('Transportadores'), text: [tt("Vencem se eliminarem os Salteadores antes de perder o último soldado do Warband, se eliminarem os Salteadores com a carroça ainda andando, ou se levarem a carroça além da borda inicial dos Salteadores (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se a carroça desmontar no mesmo turno em que os Salteadores forem eliminados, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: tt("A carga se perde"), summary: tt("Eshaedra fica furiosa e não se acalma quando os Zhentarim dizem que os itens tinham seguro. Quando está para eletrocutar o mensageiro, percebe o propósito de Tiamat naquela tragédia. Como pedido de desculpas, juros da dívida ou resgate, os Zhentarim oferecem uma informação que vale a perda: a localização da Agulha da Corrente, a corrente de âncora que prende um certo Reino das Nuvens, que estaria em algum lugar das Ilhas Moonshae. Ela deixa o mensageiro ir embora só com alguns pelos chamuscados nas costas."), rewards: ['Salteadores: 1 XP', tt("Salteadores podem usar o Juggernaut Mantlet ou qualquer Artefato de Campanha ainda sem dono de uma aventura anterior")] },
-      { id: '2', title: 'A carga chega', summary: tt("Eshaedra agradece a Tiamat pela chegada dos seus enfeites, descontada a comissão de sempre dos Zhentarim. Depois da prece, decide recompensar os hobgoblins com uma peça do tesouro, grande e feia, mas útil. Em troca da generosidade, eles oferecem algo que ela queria muito: a localização da Agulha da Corrente, a corrente de âncora que prende o reino de um certo Gigante das Nuvens, que estaria em algum lugar das Ilhas Moonshae."), rewards: ['Transportadores: 1 XP', 'O Zhentarim Warband recebe o Juggernaut Mantlet'] },
+      { id: '1', title: tt("A carga se perde"), summary: tt("Eshaedra fica furiosa e não se acalma quando os Zhentarim dizem que os itens tinham seguro. Quando está para eletrocutar o mensageiro, percebe o propósito de Tiamat naquela tragédia. Como pedido de desculpas, juros da dívida ou resgate, os Zhentarim oferecem uma informação que vale a perda: a localização da Agulha da Corrente, a corrente de âncora que prende um certo Reino das Nuvens, que estaria em algum lugar das Ilhas Moonshae. Ela deixa o mensageiro ir embora só com alguns pelos chamuscados nas costas."), rewards: [tt("Salteadores: 1 XP"), tt("Salteadores podem usar o Juggernaut Mantlet ou qualquer Artefato de Campanha ainda sem dono de uma aventura anterior")] },
+      { id: '2', title: tt("A carga chega"), summary: tt("Eshaedra agradece a Tiamat pela chegada dos seus enfeites, descontada a comissão de sempre dos Zhentarim. Depois da prece, decide recompensar os hobgoblins com uma peça do tesouro, grande e feia, mas útil. Em troca da generosidade, eles oferecem algo que ela queria muito: a localização da Agulha da Corrente, a corrente de âncora que prende o reino de um certo Gigante das Nuvens, que estaria em algum lugar das Ilhas Moonshae."), rewards: [tt("Transportadores: 1 XP"), tt("O Zhentarim Warband recebe o Juggernaut Mantlet")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 10, side: 'transportadores', label: 'Aliados hobgoblins' },
+        { x: 0, y: 0, w: 90, h: 10, side: 'transportadores', label: tt("Aliados hobgoblins") },
         { x: 0, y: 10, w: 90, h: 20, side: 'transportadores', label: tt("Zhentarim Warband (até 30 cm)") },
-        { x: 0, y: 78, w: 90, h: 12, side: 'salteadores', label: 'Salteadores' },
+        { x: 0, y: 78, w: 90, h: 12, side: 'salteadores', label: tt("Salteadores") },
       ],
       tokens: [{ x: 45, y: 26, label: tt("carroça") }],
       note: tt("A carroça fica no centro, apontada para o sul, com a traseira a 23 cm da borda norte."),
@@ -619,14 +619,14 @@ export const ADVENTURES: Adventure[] = [
     slug: 'atras-das-linhas-inimigas',
     number: 3.7,
     title: tt("Atrás das linhas inimigas"),
-    original: 'Behind Enemy Lines',
+    original: tt("Behind Enemy Lines"),
     source: tt("Livreto da expansão Sun Elf Troop (Onda 1), aventura 3.7"),
     players: 2,
     playArea: tt("90 x 90 cm, a orla de uma grande floresta onde um exército inimigo acampou"),
     components: [tt("Nenhum componente especial"), tt("A carta de melhoria Mithral Thorn")],
     sides: [
-      { id: 'elfos', name: 'Elfos', points: 120, color: '#3f8a4a', requires: tt("Criaturas e melhorias, com pelo menos um soldado dos Harper Legion Elves") },
-      { id: 'inimigo', name: 'Inimigo', points: 120, color: '#7a3a9a', requires: tt("Quaisquer criaturas e melhorias") },
+      { id: 'elfos', name: tt("Elfos"), points: 120, color: '#3f8a4a', requires: tt("Criaturas e melhorias, com pelo menos um soldado dos Harper Legion Elves") },
+      { id: 'inimigo', name: tt("Inimigo"), points: 120, color: '#7a3a9a', requires: tt("Quaisquer criaturas e melhorias") },
     ],
     synopsis: [
       tt("Uma informação importante foi deixada para a Legião Harpista no ponto de entrega de sempre, na orla de uma grande floresta. Isso foi antes de uma força inimiga acampar bem na frente dele."),
@@ -639,17 +639,17 @@ export const ADVENTURES: Adventure[] = [
       tt("Os Elfos colocam o resto das criaturas a até 15 cm da borda inicial norte."),
     ],
     specialRules: [
-      { title: 'A tropa escondida', text: tt("Nenhuma criatura do Inimigo pode atacar a tropa de elfos até que uma destas coisas aconteça: a tropa ataca uma criatura inimiga; a tropa cruza a linha do meio; todos os aliados da tropa são derrotados; ou a tropa é pega no mesmo ataque de área que atinge pelo menos 1 aliado dela.") },
+      { title: tt("A tropa escondida"), text: tt("Nenhuma criatura do Inimigo pode atacar a tropa de elfos até que uma destas coisas aconteça: a tropa ataca uma criatura inimiga; a tropa cruza a linha do meio; todos os aliados da tropa são derrotados; ou a tropa é pega no mesmo ataque de área que atinge pelo menos 1 aliado dela.") },
       { title: tt("A saída"), text: tt("Um soldado da tropa de elfos que sai pela borda inicial norte não é derrotado. É a única forma de deixar a área sem ser derrotado nesta aventura.") },
     ],
     objectives: [
-      { side: 'Elfos', text: [tt("Vencem se pelo menos um soldado da tropa de elfos sair pela borda inicial norte (depois da batalha 1).")] },
-      { side: 'Inimigo', text: [tt("Vence se ainda tiver alguma criatura em jogo quando o último soldado da tropa de elfos morrer (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se nenhum dos objetivos for cumprido, joguem a aventura de novo.")] },
+      { side: tt('Elfos'), text: [tt("Vencem se pelo menos um soldado da tropa de elfos sair pela borda inicial norte (depois da batalha 1).")] },
+      { side: tt('Inimigo'), text: [tt("Vence se ainda tiver alguma criatura em jogo quando o último soldado da tropa de elfos morrer (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se nenhum dos objetivos for cumprido, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: 'A mensagem chega', summary: tt("Nymmestra, a maga dos elfos do sol, lê o relatório e escreve na hora para Galadaeros: o inimigo já sabe que os planos dele foram descobertos e que o dragão de cobre está tentando impedi-los, e talvez tenha as mesmas pistas que eles. Ela pede cuidado, avisa que forças maiores vão se voltar contra ele nos próximos meses e promete mandar a ajuda que puder."), rewards: ['Harper Legion Elves: 1 XP', 'Harper Legion Elves recebem o Mithral Thorn'] },
-      { id: '2', title: tt("A mensagem é interceptada"), summary: tt("A mensagem achada no corpo de um elfo é decifrada e levada a Rezmir, que a lê sorrindo: agora os inimigos sabem de tudo. Ela pergunta se houve movimento de tropas para o oeste e ouve que ainda não. Fica satisfeita, porque eles têm as mesmas pistas, mas ainda não encontraram a Agulha da Corrente."), rewards: ['Inimigo: 1 XP', 'Inimigo recebe o Mithral Thorn'] },
+      { id: '1', title: tt("A mensagem chega"), summary: tt("Nymmestra, a maga dos elfos do sol, lê o relatório e escreve na hora para Galadaeros: o inimigo já sabe que os planos dele foram descobertos e que o dragão de cobre está tentando impedi-los, e talvez tenha as mesmas pistas que eles. Ela pede cuidado, avisa que forças maiores vão se voltar contra ele nos próximos meses e promete mandar a ajuda que puder."), rewards: [tt("Harper Legion Elves: 1 XP"), tt("Harper Legion Elves recebem o Mithral Thorn")] },
+      { id: '2', title: tt("A mensagem é interceptada"), summary: tt("A mensagem achada no corpo de um elfo é decifrada e levada a Rezmir, que a lê sorrindo: agora os inimigos sabem de tudo. Ela pergunta se houve movimento de tropas para o oeste e ouve que ainda não. Fica satisfeita, porque eles têm as mesmas pistas, mas ainda não encontraram a Agulha da Corrente."), rewards: [tt("Inimigo: 1 XP"), tt("Inimigo recebe o Mithral Thorn")] },
     ],
     map: {
       areas: [
@@ -668,8 +668,8 @@ export const ADVENTURES: Adventure[] = [
   {
     slug: 'o-abismo-uivante',
     number: 4.1,
-    title: 'O abismo uivante',
-    original: 'The Howling Chasm',
+    title: tt("O abismo uivante"),
+    original: tt("The Howling Chasm"),
     source: tt("Livreto da expansão Aarakocra Troop (Onda 2), aventura 4.1"),
     players: 2,
     playArea: tt("90 x 90 cm, a borda de um abismo varrido pelo vento"),
@@ -693,12 +693,12 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("O ritual dos aarakocras"), text: tt("Os aarakocras precisam fazer um ritual para acalmar o vento do abismo antes de voltar para ele, e isso não dá para fazer no meio de uma luta. Por isso não podem voltar para casa até o Culto ser derrotado e precisam manter o controle do abismo: a tropa perde a aventura se o soldado da ponta se afastar demais dele.") },
     ],
     objectives: [
-      { side: 'Força parlamentar', text: [tt("Vence se eliminar toda a Força do Culto (depois da batalha 1).")] },
-      { side: 'Força do Culto', text: [
+      { side: tt('Força parlamentar'), text: [tt("Vence se eliminar toda a Força do Culto (depois da batalha 1).")] },
+      { side: tt('Força do Culto'), text: [
         tt("Vence se a tropa Aarakocra for derrotada, mesmo que outras criaturas da Força parlamentar sobrevivam (depois da batalha 2)."),
         tt("Os aarakocras também são derrotados se o soldado da ponta não estiver a alcance 3 da ficha de abismo no começo da Fase Final."),
       ] },
-      { side: 'Empate', text: [tt("Se os dois objetivos forem cumpridos ao mesmo tempo, joguem a aventura de novo.")] },
+      { side: tt('Empate'), text: [tt("Se os dois objetivos forem cumpridos ao mesmo tempo, joguem a aventura de novo.")] },
     ],
     outcomes: [
       { id: '1', title: tt("O Culto é expulso"), summary: tt("Aaroqa, líder da tropa, diz que os Mestres preferiam ficar fora do conflito, mas isso já não é possível. Os aarakocras não vão se separar da Chave, mas, como ela pode servir a quem não voa, vão deixar que alguém assim a use e vão acompanhar o grupo até o que eles chamam de Portão da Ventania, embora ninguém saiba onde ele fica."), rewards: [tt("Força parlamentar: 1 XP"), tt("Força parlamentar recebe o 7th Shard of Law")] },
@@ -708,7 +708,7 @@ export const ADVENTURES: Adventure[] = [
       areas: [
         { x: 0, y: 0, w: 90, h: 10, side: 'parlamentares', label: tt("Força parlamentar") },
         { x: 0, y: 80, w: 90, h: 10, side: 'culto', label: tt("Força do Culto") },
-        { x: 36.5, y: 36.5, w: 17, h: 17, side: 'culto', label: 'Abismo' },
+        { x: 36.5, y: 36.5, w: 17, h: 17, side: 'culto', label: tt("Abismo") },
       ],
       tokens: [],
       note: tt("O abismo tem 18 x 18 cm no centro da área. A zona segura dos aarakocras vai até alcance 3 (23 cm) da ficha de abismo."),
@@ -722,14 +722,14 @@ export const ADVENTURES: Adventure[] = [
     slug: 'uma-noite-de-sombras',
     number: 4.2,
     title: tt("Uma noite de sombras"),
-    original: 'A Night of Shadows',
+    original: tt("A Night of Shadows"),
     source: tt("Livreto da expansão Black Shadow Dragon (Onda 2), aventura 4.2"),
     players: 2,
     playArea: tt("90 x 90 cm, um acampamento na noite, iluminado só por uma fogueira"),
     components: [tt("1 ficha de fogueira de 2,5 cm (1\") de diâmetro"), tt("A carta de melhoria The Ebon Cloak")],
     sides: [
-      { id: 'umberlis', name: 'Umberlis', creatureUid: 1101, points: 60, color: '#55505a', requires: tt("Umberlis e melhorias") },
-      { id: 'campistas', name: 'Campistas', points: 80, color: '#3f8a4a', requires: tt("Só criaturas terrestres e melhorias, a menos que o jogador não tenha nenhuma") },
+      { id: 'umberlis', name: tt("Umberlis"), creatureUid: 1101, points: 60, color: '#55505a', requires: tt("Umberlis e melhorias") },
+      { id: 'campistas', name: tt("Campistas"), points: 80, color: '#3f8a4a', requires: tt("Só criaturas terrestres e melhorias, a menos que o jogador não tenha nenhuma") },
     ],
     synopsis: [
       tt("Desde que saiu do ovo, Spite foi o menor da ninhada de dragões negros, sempre maltratado e expulso dos melhores pântanos. Deprimido, levou o tesouro de que mais gostava, uma capa negra tirada do corpo de um assassino ousado demais, e se enfiou numa caverna úmida querendo só se encolher e morrer. De certa forma, morreu."),
@@ -748,20 +748,20 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("O ataque surpresa"), text: tt("Na primeira rodada, só Umberlis planeja manobra, se move, faz Ação e ataca. Os Campistas só podem se defender nessa rodada.") },
     ],
     objectives: [
-      { side: 'Campistas', text: [tt("Vencem se eliminarem Umberlis (depois da batalha 1).")] },
-      { side: 'Umberlis', text: [
+      { side: tt('Campistas'), text: [tt("Vencem se eliminarem Umberlis (depois da batalha 1).")] },
+      { side: tt('Umberlis'), text: [
         tt("Vence se eliminar todas as criaturas menos uma (ou um soldado) e deixar essa última com 1 ou 2 de Vida (depois da batalha 2)."),
         tt("Se eliminar todos os Campistas, consegue só uma vitória parcial (depois da batalha 3)."),
       ] },
     ],
     outcomes: [
-      { id: '1', title: 'Umberlis recua', summary: tt("Com o odiado amanhecer chegando, Umberlis recupera o juízo e a velha sensação de inferioridade volta. Desta vez ele a afasta com uma facilidade estranha e planeja o próximo passo com calma: se a Inky é uma chave, ele ainda pode encontrar esse inimigo na porta e chegar aonde quer. Por enquanto, precisa de uma escuridão que o acalme."), rewards: ['Campistas: 1 XP', 'Campistas recebem The Ebon Cloak'] },
-      { id: '2', title: tt("Um sobrevivente para interrogar"), summary: tt("Acariciando a capa como um bicho de estimação, Umberlis fala com o único sobrevivente consciente. Uma aura de escuridão total se junta em volta do dragão e a voz rouca dele ecoa em sussurros: o prisioneiro vai contar o que eles querem saber, ou vai conhecer um tipo novo de escuridão."), rewards: ['Umberlis: 2 XP', 'Umberlis recebe The Ebon Cloak'] },
-      { id: '3', title: tt("Ninguém sobra para falar"), summary: tt("Umberlis grita, esfregando a capa no rosto: matou todos de novo. Mas pode seguir o rastro de onde eles vieram e talvez achar outros que saibam onde fica a porta. Ele parte noite adentro antes de perder a pista, sem saber que alguns daqueles inimigos ainda estão vivos."), rewards: ['Umberlis: 1 XP', 'Umberlis recebe The Ebon Cloak'] },
+      { id: '1', title: tt("Umberlis recua"), summary: tt("Com o odiado amanhecer chegando, Umberlis recupera o juízo e a velha sensação de inferioridade volta. Desta vez ele a afasta com uma facilidade estranha e planeja o próximo passo com calma: se a Inky é uma chave, ele ainda pode encontrar esse inimigo na porta e chegar aonde quer. Por enquanto, precisa de uma escuridão que o acalme."), rewards: [tt("Campistas: 1 XP"), tt("Campistas recebem The Ebon Cloak")] },
+      { id: '2', title: tt("Um sobrevivente para interrogar"), summary: tt("Acariciando a capa como um bicho de estimação, Umberlis fala com o único sobrevivente consciente. Uma aura de escuridão total se junta em volta do dragão e a voz rouca dele ecoa em sussurros: o prisioneiro vai contar o que eles querem saber, ou vai conhecer um tipo novo de escuridão."), rewards: [tt("Umberlis: 2 XP"), tt("Umberlis recebe The Ebon Cloak")] },
+      { id: '3', title: tt("Ninguém sobra para falar"), summary: tt("Umberlis grita, esfregando a capa no rosto: matou todos de novo. Mas pode seguir o rastro de onde eles vieram e talvez achar outros que saibam onde fica a porta. Ele parte noite adentro antes de perder a pista, sem saber que alguns daqueles inimigos ainda estão vivos."), rewards: [tt("Umberlis: 1 XP"), tt("Umberlis recebe The Ebon Cloak")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 15, side: 'umberlis', label: 'Umberlis' },
+        { x: 0, y: 0, w: 90, h: 15, side: 'umberlis', label: tt("Umberlis") },
         { x: 30, y: 45, w: 30, h: 30, side: 'campistas', label: tt("Clarão da fogueira") },
       ],
       tokens: [{ x: 45, y: 60, label: 'fogueira' }],
@@ -776,7 +776,7 @@ export const ADVENTURES: Adventure[] = [
     slug: 'os-olhos-sempre-atentos',
     number: 4.3,
     title: tt("Os olhos sempre atentos"),
-    original: 'The Ever-Watchful Eyes',
+    original: tt("The Ever-Watchful Eyes"),
     source: tt("Livreto da expansão Movanic Deva Angel (Onda 2), aventura 4.3"),
     players: 2,
     playArea: tt("90 x 90 cm, entre dois acampamentos aos pés da estátua de Luminos nas Montanhas Nether"),
@@ -795,19 +795,19 @@ export const ADVENTURES: Adventure[] = [
       tt("Os jogadores posicionam as criaturas nas áreas iniciais, pela preparação padrão para 2 jogadores: Sarpiel ao norte e o Culto ao sul."),
     ],
     specialRules: [
-      { title: 'Bravura', text: tt("O desafio de Sarpiel inspirou todos. Quem ataca a criatura de Nível mais alto do lado adversário rola +1 dado de ataque. Se houver empate no Nível mais alto de um lado, todas as empatadas contam como as de Nível mais alto.") },
+      { title: tt("Bravura"), text: tt("O desafio de Sarpiel inspirou todos. Quem ataca a criatura de Nível mais alto do lado adversário rola +1 dado de ataque. Se houver empate no Nível mais alto de um lado, todas as empatadas contam como as de Nível mais alto.") },
       { title: tt("As barracas"), text: tt("Cada barraca é um Obstáculo de solo só para as criaturas adversárias. As suas criaturas entram, atravessam e atacam através da sua barraca sem penalidade.") },
       { title: tt("Atacar uma barraca"), text: tt("Uma barraca pode ser atacada como se fosse uma criatura terrestre sem Armadura e sem defesa, com 3 de Vida. Ela é imune a ataques de veneno e a efeitos críticos. Quando destruída, sai da área.") },
       { title: tt("Ação: descansar na barraca"), text: tt("Uma criatura que termina o movimento a alcance 1 da própria barraca pode usar a Ação para remover 1 das suas Cartas de Dano viradas para baixo. Nessa rodada ela não pode atacar.") },
     ],
     objectives: [
-      { side: 'Força de Sarpiel', text: [tt("Vence se eliminar todas as criaturas do lado adversário (depois da batalha 1).")] },
-      { side: 'Força do Culto', text: [tt("Vence se eliminar todas as criaturas do lado adversário (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se todos forem eliminados no mesmo turno, joguem a aventura de novo.")] },
+      { side: tt('Força de Sarpiel'), text: [tt("Vence se eliminar todas as criaturas do lado adversário (depois da batalha 1).")] },
+      { side: tt('Força do Culto'), text: [tt("Vence se eliminar todas as criaturas do lado adversário (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se todos forem eliminados no mesmo turno, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: 'O anjo vence', summary: tt("Sarpiel se cura depressa e ordena que todas as criaturas malignas deixem o lugar sagrado na hora. Enquanto os trabalhadores do Culto fogem, ele cuida dos feridos do seu lado e promete mostrar o que eles procuram. Leiam também o final 3."), rewards: ['Leiam o final 3'] },
-      { id: '2', title: tt("O Culto vence"), summary: tt("Vencido, Sarpiel fala com amargura e dignidade: se pouparem as pessoas boas dali e as deixarem partir, ele vai mostrar o que procuram, para o bem que isso possa trazer. Leiam também o final 3."), rewards: ['Leiam o final 3'] },
+      { id: '1', title: tt("O anjo vence"), summary: tt("Sarpiel se cura depressa e ordena que todas as criaturas malignas deixem o lugar sagrado na hora. Enquanto os trabalhadores do Culto fogem, ele cuida dos feridos do seu lado e promete mostrar o que eles procuram. Leiam também o final 3."), rewards: [tt("Leiam o final 3")] },
+      { id: '2', title: tt("O Culto vence"), summary: tt("Vencido, Sarpiel fala com amargura e dignidade: se pouparem as pessoas boas dali e as deixarem partir, ele vai mostrar o que procuram, para o bem que isso possa trazer. Leiam também o final 3."), rewards: [tt("Leiam o final 3")] },
       { id: '3', title: tt("A Agulha da Corrente"), summary: tt("Sarpiel leva os vencedores a uma entrada escondida atrás da coroa da estátua e desce uma longa escada até duas salas secretas atrás dos olhos. Numa delas, um baú que o anjo abre guarda uma varinha misteriosa de duas pontas, um item de grande poder que também serve de Chave. Na outra há uma grande luneta ornamentada, fixa para olhar pelo olho do gigante. Num dia limpo, ela mostra, entre dois picos no extremo oeste da cordilheira, uma tempestade enorme sob uma nuvem colossal, com raios caindo sempre no mesmo ponto e apontando para uma ilha das Moonshae. A Agulha da Corrente foi encontrada."), rewards: [tt("Força vencedora: 2 XP"), tt("Força vencedora recebe o Tuning Fork of Neutrality")] },
     ],
     map: {
@@ -827,13 +827,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'um-erro-fatal',
     number: 5.1,
     title: tt("Um erro fatal"),
-    original: 'A Grave Mistake',
+    original: tt("A Grave Mistake"),
     source: tt("Livreto da expansão Wyvern (Onda 3), aventura 5.1"),
     players: 2,
     playArea: tt("90 x 90 cm, a caverna escura onde Blackthorn guarda as presas"),
     components: [tt("10 fichas de coluna (4 cm de diâmetro)"), tt("1 ficha de corpo"), tt("A carta de melhoria Sulfuric Dagger")],
     sides: [
-      { id: 'blackthorn', name: 'Blackthorn', creatureUid: 1901, points: 50, color: '#c0282d', requires: tt("Blackthorn e melhorias") },
+      { id: 'blackthorn', name: tt("Blackthorn"), creatureUid: 1901, points: 50, color: '#c0282d', requires: tt("Blackthorn e melhorias") },
       { id: 'busca', name: tt("Grupo de busca"), points: 60, color: '#3a56b0', requires: tt("Quaisquer criaturas e melhorias") },
     ],
     synopsis: [
@@ -851,21 +851,21 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Escuridão"), text: tt("A caverna inteira está quase totalmente escura. Algumas criaturas, e algumas melhorias, têm vantagens no escuro.") },
       { title: tt("A saída"), text: tt("A única saída é a borda sul da área inicial do Grupo de busca. Uma criatura sai da aventura se qualquer parte da base dela passar dessa borda, e é eliminada se não estiver levando a ficha de corpo.") },
       { title: tt("As colunas"), text: tt("As colunas são estalactites e estalagmites unidas. São obstáculos de solo e de ar cujo dano não penetra a Armadura, mas não contam como obstáculos para Blackthorn.") },
-      { title: 'Blackthorn conhece a caverna', text: tt("Ele não voa tão bem ao ar livre, mas na própria casa é muito ágil. Se fosse terminar o movimento sobre uma coluna, ele pode girar a base para que alguma parte dela encoste na coluna, virado para onde quiser, desde que não fique sobre uma criatura inimiga. Ele ataca através das colunas como se elas não estivessem lá, mas quem ele ataca através delas ainda ganha +1 dado de defesa pela regra normal de obstáculos.") },
+      { title: tt("Blackthorn conhece a caverna"), text: tt("Ele não voa tão bem ao ar livre, mas na própria casa é muito ágil. Se fosse terminar o movimento sobre uma coluna, ele pode girar a base para que alguma parte dela encoste na coluna, virado para onde quiser, desde que não fique sobre uma criatura inimiga. Ele ataca através das colunas como se elas não estivessem lá, mas quem ele ataca através delas ainda ganha +1 dado de defesa pela regra normal de obstáculos.") },
       { title: tt("Ação: pegar o corpo"), text: tt("Um membro do Grupo de busca a alcance 1 da ficha de corpo pode usar a Ação para colocá-la na carta da criatura. Se a criatura que carrega o corpo for eliminada, deslizem a ficha para algum ponto embaixo da base dela antes de removê-la, onde o jogador do Grupo de busca preferir.") },
     ],
     objectives: [
-      { side: 'Grupo de busca', text: [tt("Vence se eliminar Blackthorn ou se a criatura que carrega a ficha de corpo sair pela borda sul (depois da batalha 1).")] },
-      { side: 'Blackthorn', text: [tt("Vence se eliminar o Grupo de busca (depois da batalha 2).")] },
+      { side: tt('Grupo de busca'), text: [tt("Vence se eliminar Blackthorn ou se a criatura que carrega a ficha de corpo sair pela borda sul (depois da batalha 1).")] },
+      { side: tt('Blackthorn'), text: [tt("Vence se eliminar o Grupo de busca (depois da batalha 2).")] },
     ],
     outcomes: [
-      { id: '1', title: tt("O corpo é recuperado"), summary: tt("Revistando o corpo de Legunt e a caverna, os vencedores entendem como o velho hobgoblin entrava em tantas bibliotecas: uma adaga mágica de cerâmica, numa bainha de vidro, que solta um ácido capaz de derreter o metal de qualquer fechadura. Leiam também o final 3."), rewards: ['Leiam o final 3'] },
-      { id: '2', title: 'A serpe guarda a presa', summary: tt("A velha serpe defende o corpo que capturou, enquanto alguns dos que vieram buscá-lo fogem mancando. Se tanta gente quer aquela carne, ela deve ter valor, pensa ele, e é melhor comê-la logo. Além disso, os que fugiram talvez não cheguem longe com o veneno dele no corpo. Leiam também o final 3."), rewards: ['Leiam o final 3'] },
-      { id: '3', title: tt("Uma história recente das Moonshae"), summary: tt("Depois de muitas perguntas a testemunhas, alguém acha a sacola que Legunt deixou cair quando foi atacado, e que Blackthorn largou sem perceber ao arrastá-lo para o covil. O livro dentro dela, Uma História Recente das Moonshae, aponta quem pode saber como entrar no castelo do rei gigante: a antiga governante da Ilha da Tempestade, a ilha inacessível onde a Agulha da Corrente está ancorada. É a rainha harpia Sycorax, hoje exilada numa ilha vizinha, de onde observa com amargura o território que perdeu. O autor duvida que ela aceite conversar sobre qualquer assunto, mas ela continua sendo a melhor chance de atravessar as tempestades que guardam o caminho até o Palácio de Luminos."), rewards: ['Jogador vencedor: 1 XP', 'Jogador vencedor recebe o Sulfuric Dagger'] },
+      { id: '1', title: tt("O corpo é recuperado"), summary: tt("Revistando o corpo de Legunt e a caverna, os vencedores entendem como o velho hobgoblin entrava em tantas bibliotecas: uma adaga mágica de cerâmica, numa bainha de vidro, que solta um ácido capaz de derreter o metal de qualquer fechadura. Leiam também o final 3."), rewards: [tt("Leiam o final 3")] },
+      { id: '2', title: tt("A serpe guarda a presa"), summary: tt("A velha serpe defende o corpo que capturou, enquanto alguns dos que vieram buscá-lo fogem mancando. Se tanta gente quer aquela carne, ela deve ter valor, pensa ele, e é melhor comê-la logo. Além disso, os que fugiram talvez não cheguem longe com o veneno dele no corpo. Leiam também o final 3."), rewards: [tt("Leiam o final 3")] },
+      { id: '3', title: tt("Uma história recente das Moonshae"), summary: tt("Depois de muitas perguntas a testemunhas, alguém acha a sacola que Legunt deixou cair quando foi atacado, e que Blackthorn largou sem perceber ao arrastá-lo para o covil. O livro dentro dela, Uma História Recente das Moonshae, aponta quem pode saber como entrar no castelo do rei gigante: a antiga governante da Ilha da Tempestade, a ilha inacessível onde a Agulha da Corrente está ancorada. É a rainha harpia Sycorax, hoje exilada numa ilha vizinha, de onde observa com amargura o território que perdeu. O autor duvida que ela aceite conversar sobre qualquer assunto, mas ela continua sendo a melhor chance de atravessar as tempestades que guardam o caminho até o Palácio de Luminos."), rewards: [tt("Jogador vencedor: 1 XP"), tt("Jogador vencedor recebe o Sulfuric Dagger")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 10, side: 'blackthorn', label: 'Blackthorn' },
+        { x: 0, y: 0, w: 90, h: 10, side: 'blackthorn', label: tt("Blackthorn") },
         { x: 0, y: 78, w: 90, h: 12, side: 'busca', label: tt("Grupo de busca (saída ao sul)") },
       ],
       tokens: [
@@ -884,15 +884,15 @@ export const ADVENTURES: Adventure[] = [
   {
     slug: 'reconquista',
     number: 5.2,
-    title: 'Reconquista',
-    original: 'Reclamation',
+    title: tt("Reconquista"),
+    original: tt("Reclamation"),
     source: tt("Livreto da expansão Harpy (Onda 3), aventura 5.2"),
     players: 2,
     playArea: tt("90 x 90 cm, a ilha onde Sycorax vive exilada, diante da Ilha da Tempestade"),
     components: [tt("1 ficha de jaula de 7,5 x 12,5 cm (3\" x 5\")"), tt("3 fichas de elfo"), tt("A carta de melhoria Boots of Balance")],
     sides: [
-      { id: 'sycorax', name: 'Sycorax e a comitiva', creatureUid: 2001, points: 120, color: '#d9822b', requires: tt("Criaturas Malignas e Neutras; Sycorax com melhorias custa mais que qualquer outra criatura") },
-      { id: 'resgate', name: 'Resgate', points: 120, color: '#8a3a9a', requires: tt("Criaturas não malignas (110 pontos se incluir uma tropa de elfos)") },
+      { id: 'sycorax', name: tt("Sycorax e a comitiva"), creatureUid: 2001, points: 120, color: '#d9822b', requires: tt("Criaturas Malignas e Neutras; Sycorax com melhorias custa mais que qualquer outra criatura") },
+      { id: 'resgate', name: tt("Resgate"), points: 120, color: '#8a3a9a', requires: tt("Criaturas não malignas (110 pontos se incluir uma tropa de elfos)") },
     ],
     synopsis: [
       tt("Depois de semanas de negociação delicada com a rainha harpia Sycorax, o Culto do Dragão mandou uma comitiva de criaturas. Ela não é forte o bastante para assustar a rainha: veio entregar três prisioneiros elfos robustos e garantir que o Culto quer ver Sycorax de volta ao trono da Ilha da Tempestade. Em troca, ela só precisa ajudar o Culto a atravessar a tempestade até o interior da ilha, sob o olho do temporal. Para isso, a rainha harpia vai fazer um ritual antigo que exige o sacrifício de três elfos."),
@@ -905,34 +905,34 @@ export const ADVENTURES: Adventure[] = [
       tt("Os jogadores posicionam as criaturas nas áreas iniciais, pela preparação padrão para 2 jogadores: o Resgate ao norte e Sycorax ao sul."),
     ],
     specialRules: [
-      { title: 'A jaula', text: tt("A jaula guarda os elfos que a comitiva trouxe de \"presente\". Ela tem Valor de Fortificação 1 e 3 de Vida e é imune a veneno e a efeitos críticos. O VF funciona como Armadura, mas ataques que penetram Armadura não penetram o VF; críticos ainda passam. Os três elfos estão sem armadura, sem defesa e com 1 de Vida, e a jaula não os protege de ataques de área. A jaula e os elfos contam como criaturas terrestres para o texto das cartas.") },
+      { title: tt("A jaula"), text: tt("A jaula guarda os elfos que a comitiva trouxe de \"presente\". Ela tem Valor de Fortificação 1 e 3 de Vida e é imune a veneno e a efeitos críticos. O VF funciona como Armadura, mas ataques que penetram Armadura não penetram o VF; críticos ainda passam. Os três elfos estão sem armadura, sem defesa e com 1 de Vida, e a jaula não os protege de ataques de área. A jaula e os elfos contam como criaturas terrestres para o texto das cartas.") },
       { title: tt("Atirar através da jaula"), text: tt("Um ataque à distância que passa pela jaula pode acertar um elfo, a menos que seja um ataque que não é de área e ignora obstáculos ou criaturas no caminho, como o Precise Shot. Depois de declarar o ataque, rolem 1 dado de ataque: com acerto ou crítico, o tiro atinge um elfo no caminho e uma ficha de elfo sai da jaula. Senão, o ataque segue como declarado, e o alvo ainda ganha +1 dado de defesa por ser atacado através de um obstáculo.") },
       { title: tt("Abrir a jaula"), text: tt("A jaula pode ser aberta sem ferir os elfos, mas só com ataques corpo a corpo. Se uma criatura do Resgate destruir a jaula com um ataque corpo a corpo, as 3 fichas de elfo vão para a carta dela. Se essa criatura for derrotada, os elfos também contam como derrotados.") },
       { title: tt("Reforços élficos"), text: tt("Se os elfos forem soltos e o Resgate tiver uma tropa de elfos com pelo menos 1 soldado, os elfos que restarem viram reforços: para cada ficha de elfo resgatado, ponham 1 ficha de tropa de volta na carta da criatura e 1 soldado de verdade na formação. Ignorem o que passar de seis membros. As 3 fichas de elfo saem do jogo.") },
     ],
     objectives: [
-      { side: 'Sycorax', text: [
+      { side: tt('Sycorax'), text: [
         tt("Vence se eliminar o Resgate."),
         tt("Se os três prisioneiros ainda estiverem vivos na jaula, é vitória total (depois da batalha 2)."),
         tt("Se algum elfo foi resgatado ou derrotado, é vitória parcial (depois da batalha 1)."),
       ] },
-      { side: 'Resgate', text: [
+      { side: tt('Resgate'), text: [
         tt("Vence se Sycorax e a comitiva forem eliminadas."),
         tt("Se os três elfos foram tirados da jaula, mesmo que derrotados depois, é vitória total (depois da batalha 3)."),
         tt("Se os elfos ainda estiverem na jaula ou algum deles foi eliminado lá dentro, é vitória parcial (depois da batalha 3)."),
       ] },
-      { side: 'Empate', text: [tt("Se os dois lados forem eliminados ao mesmo tempo, joguem a aventura de novo.")] },
+      { side: tt('Empate'), text: [tt("Se os dois lados forem eliminados ao mesmo tempo, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: tt("Vitória parcial de Sycorax"), summary: tt("A rainha harpia grita de raiva: precisava daqueles elfos vivos, e exige que arranjem mais na mesma hora. Leiam também o final 2."), rewards: ['Sycorax: 1 XP'] },
-      { id: '2', title: 'O ritual', summary: tt("Sycorax manda pôr a jaula no lugar e mostra uma grande laje de pedra, retangular e coberta de selos. O sangue de três elfos vivos deve encher os três sulcos da pedra, cuja gêmea está na ilha, no olho da tempestade. Ela vai cantar as palavras que ligam as duas pedras, e um portal vai se abrir para atacar o usurpador que a expulsou e para que o Culto chegue ao palácio. Ela pede que mandem uma legião maior, porque vão precisar dela contra o inimigo."), rewards: [tt("Na vitória total: Sycorax ganha 2 XP e recebe o Boots of Balance, tirado de um dos prisioneiros sacrificados")] },
+      { id: '1', title: tt("Vitória parcial de Sycorax"), summary: tt("A rainha harpia grita de raiva: precisava daqueles elfos vivos, e exige que arranjem mais na mesma hora. Leiam também o final 2."), rewards: [tt("Sycorax: 1 XP")] },
+      { id: '2', title: tt("O ritual"), summary: tt("Sycorax manda pôr a jaula no lugar e mostra uma grande laje de pedra, retangular e coberta de selos. O sangue de três elfos vivos deve encher os três sulcos da pedra, cuja gêmea está na ilha, no olho da tempestade. Ela vai cantar as palavras que ligam as duas pedras, e um portal vai se abrir para atacar o usurpador que a expulsou e para que o Culto chegue ao palácio. Ela pede que mandem uma legião maior, porque vão precisar dela contra o inimigo."), rewards: [tt("Na vitória total: Sycorax ganha 2 XP e recebe o Boots of Balance, tirado de um dos prisioneiros sacrificados")] },
       { id: '3', title: tt("A voz no ar"), summary: tt("Segundos depois da queda do último inimigo, o mundo parece se torcer em volta de um ponto no ar do outro lado da jaula, que cresce enquanto os vencedores observam assustados. Uma voz feminina, forte e melodiosa, diz que eles se saíram bem e provaram ser leais. Ela manda pegar uma moeda, juntar as Chaves e os aliados, e promete abrir um portal igual onde a moeda estiver dali a dois dias, para que eles a visitem no olho da tempestade. Uma moeda de prata aparece e cai no chão enquanto o portal se fecha com uma risada grave. A voz ainda avisa, divertida, para não guardar a moeda no bolso."), rewards: [tt("Vitória total: o Resgate ganha 2 XP e recebe o Boots of Balance de um elfo agradecido"), tt("Vitória parcial: o Resgate ganha 1 XP")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 10, side: 'resgate', label: 'Resgate' },
-        { x: 0, y: 78, w: 90, h: 12, side: 'sycorax', label: 'Sycorax e a comitiva' },
-        { x: 39, y: 56.5, w: 12.5, h: 3.5, side: 'resgate', label: 'Jaula' },
+        { x: 0, y: 0, w: 90, h: 10, side: 'resgate', label: tt("Resgate") },
+        { x: 0, y: 78, w: 90, h: 12, side: 'sycorax', label: tt("Sycorax e a comitiva") },
+        { x: 39, y: 56.5, w: 12.5, h: 3.5, side: 'resgate', label: tt("Jaula") },
       ],
       tokens: [{ x: 41.5, y: 58.2 }, { x: 45.2, y: 58.2 }, { x: 48.9, y: 58.2 }],
       note: tt("A jaula fica a 30 cm da borda sul, no centro entre leste e oeste, com os 3 elfos prisioneiros sobre ela."),
@@ -946,13 +946,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'uma-agulha-no-olho',
     number: 5.3,
     title: tt("Uma agulha no olho"),
-    original: 'A Needle in the Eye',
+    original: tt("A Needle in the Eye"),
     source: tt("Livreto da expansão Silver Dragon (Onda 3), aventura 5.3"),
     players: 2,
     playArea: tt("90 x 90 cm, o olho da tempestade na Ilha da Tempestade, em volta da Agulha da Corrente"),
     components: [tt("1 ficha da Agulha da Corrente de 15 cm (6\") de diâmetro"), tt("A carta de melhoria Monocle of the Twitching Tail")],
     sides: [
-      { id: 'bem', name: tt("Força dos dragões bons"), creatureUid: 2101, points: 150, color: '#5b7fc4', requires: 'Vakka e aliados' },
+      { id: 'bem', name: tt("Força dos dragões bons"), creatureUid: 2101, points: 150, color: '#5b7fc4', requires: tt("Vakka e aliados") },
       { id: 'culto', name: tt("Força do Culto"), points: 150, color: '#c0282d', requires: tt("Quaisquer criaturas e melhorias") },
     ],
     synopsis: [
@@ -970,14 +970,14 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("A Agulha da Corrente"), text: tt("A ficha representa a corrente gigante que prende o palácio de Luminos. Ela é um Obstáculo de solo e de ar, e o dano que causa penetra a Armadura.") },
       { title: tt("O olho e a tempestade"), text: tt("Ventos de tornado giram no sentido horário em volta do olho, que é a área circular até alcance 4 da Agulha. Depois que cada criatura faz qualquer manobra (inclusive as concedidas por investida, finta ou outra manobra especial), e antes de escolher a Ação, confiram se a base dela está inteira dentro do olho, a alcance 1 a 4 da ficha. Uma criatura, ou o soldado da ponta de uma tropa, que não estiver inteira no olho é levada pela tempestade na hora.") },
       { title: tt("Destroços"), text: tt("Façam um ataque de 5 dados contra cada criatura levada pela tempestade. Ela não rola defesa, mas a Armadura protege normalmente. Se o soldado da ponta de uma tropa for pego, o dano conta como ataque de área contra a tropa inteira. Se o soldado da ponta estiver seguro no olho, os soldados que estiverem fora dele ficam pressionados.") },
-      { title: 'Arrastada pelo vento', text: tt("A criatura que sobreviver recebe pontos de vento: 1 por acerto e 2 por crítico rolados no ataque de 5 dados. Usem um gabarito de curva com esse número para movê-la no sentido horário em volta do olho; acima de 4, combinem gabaritos de curva que somem o total. Antes, virem a base para que o flanco direito fique voltado para a Agulha, com a borda da base paralela a ela, e movam a criatura para a frente. Se o movimento terminasse sobre outra criatura, continuem com mais gabaritos de curva até passar.") },
+      { title: tt("Arrastada pelo vento"), text: tt("A criatura que sobreviver recebe pontos de vento: 1 por acerto e 2 por crítico rolados no ataque de 5 dados. Usem um gabarito de curva com esse número para movê-la no sentido horário em volta do olho; acima de 4, combinem gabaritos de curva que somem o total. Antes, virem a base para que o flanco direito fique voltado para a Agulha, com a borda da base paralela a ela, e movam a criatura para a frente. Se o movimento terminasse sobre outra criatura, continuem com mais gabaritos de curva até passar.") },
       { title: tt("Tropas na tempestade"), text: tt("Se o soldado da ponta for pego, ele é movido como descrito, e todos os outros soldados sobreviventes ficam pressionados, agarrados uns aos outros.") },
       { title: tt("Sem fôlego"), text: tt("Uma criatura que foi levada pela tempestade não faz Ação nem ataque nesse turno, mesmo que não tenha sofrido dano e que o vento não a tenha movido.") },
     ],
     objectives: [
-      { side: 'Força do Culto', text: [tt("Vence se eliminar a Força dos dragões bons (depois da batalha 1).")] },
-      { side: 'Força dos dragões bons', text: [tt("Vence se eliminar a Força do Culto (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
+      { side: tt('Força do Culto'), text: [tt("Vence se eliminar a Força dos dragões bons (depois da batalha 1).")] },
+      { side: tt('Força dos dragões bons'), text: [tt("Vence se eliminar a Força do Culto (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
     ],
     outcomes: [
       { id: '1', title: tt("O Culto domina o olho"), summary: tt("Quase morta, Vakka sussurra palavras de poder e se teleporta com os aliados feridos para longe. Um dos cultistas vitoriosos olha o céu limpo e imagina os três portões místicos do Palácio das Nuvens de Luminos, o Poderoso, satisfeito por ser o primeiro a vê-los."), rewards: [tt("Força do Culto: 2 XP"), tt("Força do Culto recebe o Monocle of the Twitching Tail")] },
@@ -1000,7 +1000,7 @@ export const ADVENTURES: Adventure[] = [
     slug: 'o-portao-pulsante',
     number: 6.1,
     title: tt("O Portão Pulsante"),
-    original: 'The Pulsating Gate',
+    original: tt("The Pulsating Gate"),
     source: tt("Livreto da expansão Gold Dragon (Onda 4), aventura 6.1"),
     players: 2,
     playArea: tt("90 x 90 cm, a câmara do Portão Pulsante no Palácio de Luminos"),
@@ -1022,25 +1022,25 @@ export const ADVENTURES: Adventure[] = [
     ],
     specialRules: [
       { title: tt("As sentinelas de energia"), text: tt("As fichas de pulso se movem como criaturas voadoras, inclusive para sobreposição, mas não podem ser atacadas nem sofrer dano.") },
-      { title: 'O pulso', text: tt("No começo da Fase Final, o jogador com a ficha de iniciativa escolhe uma das fichas de pulso e a move com o gabarito reto ou de curva 1 ou 2, encaixado num dos entalhes (da frente ou de trás). Se o movimento levaria a ficha para fora da área, ela não se move nessa rodada. Depois de mover, a ficha causa 1 de dano a todas as criaturas no solo e no ar a alcance 1 dela. Ninguém rola defesa, e o dano ignora toda Armadura, mesmo a que não pode ser penetrada. Criaturas do mesmo tipo de energia (positiva ou negativa) ignoram esse dano, e quem carrega o Tuning Fork of Neutrality é imune aos dois tipos.") },
+      { title: tt("O pulso"), text: tt("No começo da Fase Final, o jogador com a ficha de iniciativa escolhe uma das fichas de pulso e a move com o gabarito reto ou de curva 1 ou 2, encaixado num dos entalhes (da frente ou de trás). Se o movimento levaria a ficha para fora da área, ela não se move nessa rodada. Depois de mover, a ficha causa 1 de dano a todas as criaturas no solo e no ar a alcance 1 dela. Ninguém rola defesa, e o dano ignora toda Armadura, mesmo a que não pode ser penetrada. Criaturas do mesmo tipo de energia (positiva ou negativa) ignoram esse dano, e quem carrega o Tuning Fork of Neutrality é imune aos dois tipos.") },
       { title: tt("A outra sentinela"), text: tt("Em seguida, o jogador sem a ficha de iniciativa move a outra ficha de pulso do mesmo jeito, e o dano é aplicado de novo a alcance 1 dela.") },
       { title: tt("Choque entre as sentinelas"), text: tt("Se uma ficha de pulso passar por cima, encostar ou se sobrepor à outra, em vez de 1 de dano às criaturas ao redor, façam um ataque de 5 dados contra cada criatura a alcance 1 das duas fichas, no ponto onde elas se encontraram. Ninguém rola defesa, e o dano ignora toda Armadura. Criaturas de energia positiva ou negativa podem ignorar 1 acerto ou crítico à escolha delas, e quem carrega o Tuning Fork of Neutrality pode ignorar 2.") },
     ],
     objectives: [
-      { side: 'Guardiões do Portão', text: [tt("Vencem se os Mestres da Chave forem eliminados.")] },
-      { side: 'Mestres da Chave', text: [tt("Vencem se os Guardiões do Portão forem eliminados.")] },
-      { side: 'Qual final ler', text: [tt("Se o lado de Pacatus vencer, leiam o final 1. Se não, leiam o final 2. Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
+      { side: tt('Guardiões do Portão'), text: [tt("Vencem se os Mestres da Chave forem eliminados.")] },
+      { side: tt('Mestres da Chave'), text: [tt("Vencem se os Guardiões do Portão forem eliminados.")] },
+      { side: tt('Qual final ler'), text: [tt("Se o lado de Pacatus vencer, leiam o final 1. Se não, leiam o final 2. Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: 'Pacatus vence', summary: tt("Depois de curar a si mesmo e aos sobreviventes dos dois lados, de olho nas sentinelas flutuantes, Pacatus pega o Tuning Fork of Neutrality e bate com ele perto do ouvido. Uma nota pura soa, e as sentinelas de energia se aproximam uma da outra e param a uns vinte passos de distância. Talvez a Luck Gem que ele preparou de manhã o tenha ajudado a descobrir o verdadeiro poder do diapasão. Com a câmara segura, ele toca a runa no centro e ouve um grande mecanismo girar dentro das muralhas. A câmara não leva mais para dentro da fortaleza, mas ele está um passo mais perto do pátio do palácio e do Cemitério Primordial."), rewards: ['Pacatus: 1 XP', 'Pacatus recebe a Luck Gem'] },
-      { id: '2', title: tt("O lado de Pacatus perde"), summary: tt("O vilão diz que aquilo vai ensinar Pacatus a pensar antes de se meter e bate com tanta força no ombro do dragão ferido que solta uma escama dourada. Embaixo dela brilha uma joia, que a criatura maligna pega na hora e testa com o Tuning Fork of Neutrality para ver se tem alguma proteção. As sentinelas de energia se aproximam e param a uns vinte passos uma da outra. Sorrindo, a criatura toca a runa no centro da câmara e ouve um grande mecanismo girar dentro das muralhas: está um passo mais perto do pátio do palácio e do Cemitério Primordial."), rewards: ['Jogador vencedor: 1 XP', 'Jogador vencedor recebe a Luck Gem'] },
+      { id: '1', title: tt("Pacatus vence"), summary: tt("Depois de curar a si mesmo e aos sobreviventes dos dois lados, de olho nas sentinelas flutuantes, Pacatus pega o Tuning Fork of Neutrality e bate com ele perto do ouvido. Uma nota pura soa, e as sentinelas de energia se aproximam uma da outra e param a uns vinte passos de distância. Talvez a Luck Gem que ele preparou de manhã o tenha ajudado a descobrir o verdadeiro poder do diapasão. Com a câmara segura, ele toca a runa no centro e ouve um grande mecanismo girar dentro das muralhas. A câmara não leva mais para dentro da fortaleza, mas ele está um passo mais perto do pátio do palácio e do Cemitério Primordial."), rewards: [tt("Pacatus: 1 XP"), tt("Pacatus recebe a Luck Gem")] },
+      { id: '2', title: tt("O lado de Pacatus perde"), summary: tt("O vilão diz que aquilo vai ensinar Pacatus a pensar antes de se meter e bate com tanta força no ombro do dragão ferido que solta uma escama dourada. Embaixo dela brilha uma joia, que a criatura maligna pega na hora e testa com o Tuning Fork of Neutrality para ver se tem alguma proteção. As sentinelas de energia se aproximam e param a uns vinte passos uma da outra. Sorrindo, a criatura toca a runa no centro da câmara e ouve um grande mecanismo girar dentro das muralhas: está um passo mais perto do pátio do palácio e do Cemitério Primordial."), rewards: [tt("Jogador vencedor: 1 XP"), tt("Jogador vencedor recebe a Luck Gem")] },
     ],
     map: {
       areas: [
         { x: 0, y: 0, w: 90, h: 15, side: 'guardioes', label: tt("Guardiões do Portão") },
         { x: 0, y: 75, w: 90, h: 15, side: 'chaveiros', label: tt("Mestres da Chave") },
       ],
-      tokens: [{ x: 3, y: 45, label: 'pulso positivo' }, { x: 87, y: 45, label: 'pulso negativo' }],
+      tokens: [{ x: 3, y: 45, label: tt("pulso positivo") }, { x: 87, y: 45, label: tt("pulso negativo") }],
       note: tt("O pulso positivo começa no centro da borda oeste e o negativo no centro da borda leste, com os entalhes virados para leste e oeste."),
     },
     origin: 'livro',
@@ -1052,13 +1052,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'o-portao-da-ventania',
     number: 6.2,
     title: tt("O Portão da Ventania"),
-    original: 'The Gale Force Gate',
+    original: tt("The Gale Force Gate"),
     source: tt("Livreto da expansão Gargoyle (Onda 4), aventura 6.2"),
     players: 2,
     playArea: tt("90 x 90 cm, a câmara do Portão da Ventania, com o poleiro de Malebolge ao fundo"),
     components: [tt("2 fichas de basilisco de 4 cm (1,5\") com entalhe"), tt("10 fichas de dano"), tt("10 fichas de petrificação"), tt("A carta de melhoria Bag of Winds")],
     sides: [
-      { id: 'malebolge', name: 'Malebolge', creatureUid: 2401, points: 50, color: '#5b8fc4', requires: tt("Malebolge e melhorias") },
+      { id: 'malebolge', name: tt("Malebolge"), creatureUid: 2401, points: 50, color: '#5b8fc4', requires: tt("Malebolge e melhorias") },
       { id: 'invasores', name: tt("Invasores do Portão"), points: 90, color: '#c0282d', requires: tt("O lado que ganhou o 7th Shard of Law na aventura 4.1") },
     ],
     synopsis: [
@@ -1074,23 +1074,23 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Os basiliscos"), text: tt("Cada ficha de basilisco é uma criatura terrestre sem dados de ataque nem de defesa, com Armadura 0 e 5 de Vida, imune a efeitos críticos. Marquem o dano de cada basilisco com fichas de dano ao lado dele. Um basilisco que recebe dano letal sai da área na hora, sem esperar a Fase Final.") },
       { title: tt("O olhar de pedra"), text: tt("No fim da Fase de Ativação, depois que todas as outras criaturas se moveram, Malebolge controla os 2 basiliscos. Cada um pode girar livremente para qualquer direção ou andar para a frente com o gabarito reto 1, 2 ou 3. Logo depois de se mover, o basilisco pode pôr 1 ficha de petrificação numa criatura a alcance 1 a 3 no arco de ataque frontal dele.") },
       { title: tt("Petrificação"), text: tt("Cada criatura com fichas de petrificação rola -1 dado de ataque e -1 dado de defesa por ficha. Isso pode tirar todos os dados de defesa dela, mas ela sempre rola pelo menos 1 dado de ataque. Se a soma de fichas de petrificação e Cartas de Dano chegar à Vida da criatura, ela vira pedra para sempre: conta como derrotada e sai da área na hora, sem esperar a Fase Final.") },
-      { title: 'Desfazer a pedra', text: tt("No começo da Fase Final, se os dois basiliscos já foram derrotados, os Invasores podem tirar 1 ficha de petrificação de uma das criaturas sobreviventes deles. Uma criatura que já virou pedra por inteiro não pode ser recuperada.") },
+      { title: tt("Desfazer a pedra"), text: tt("No começo da Fase Final, se os dois basiliscos já foram derrotados, os Invasores podem tirar 1 ficha de petrificação de uma das criaturas sobreviventes deles. Uma criatura que já virou pedra por inteiro não pode ser recuperada.") },
     ],
     objectives: [
-      { side: 'Malebolge', text: [tt("Vence se os Invasores do Portão forem eliminados (depois da batalha 1).")] },
-      { side: 'Invasores do Portão', text: [tt("Vencem se eliminarem Malebolge e os basiliscos (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
+      { side: tt('Malebolge'), text: [tt("Vence se os Invasores do Portão forem eliminados (depois da batalha 1).")] },
+      { side: tt('Invasores do Portão'), text: [tt("Vencem se eliminarem Malebolge e os basiliscos (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: tt("A gárgula vence"), summary: tt("Um canto da boca de granito de Malebolge se curva para cima: a espera valeu a pena. Ele pega o 7th Shard of Law, uma relíquia dos aarakocras que ele despreza, e ela queima as mãos dele. Uma runa embaixo do poleiro brilha e um vento forte varre a câmara sem tocá-lo. Ele ouve um grande mecanismo girar dentro das muralhas sem entender o que significa, e quando o vento passa volta ao poleiro para esperar a próxima vítima, desconfiado da bolsa mágica que surgiu no centro da câmara."), rewards: ['Malebolge: 1 XP', 'Malebolge recebe o Bag of Winds'] },
+      { id: '1', title: tt("A gárgula vence"), summary: tt("Um canto da boca de granito de Malebolge se curva para cima: a espera valeu a pena. Ele pega o 7th Shard of Law, uma relíquia dos aarakocras que ele despreza, e ela queima as mãos dele. Uma runa embaixo do poleiro brilha e um vento forte varre a câmara sem tocá-lo. Ele ouve um grande mecanismo girar dentro das muralhas sem entender o que significa, e quando o vento passa volta ao poleiro para esperar a próxima vítima, desconfiado da bolsa mágica que surgiu no centro da câmara."), rewards: [tt("Malebolge: 1 XP"), tt("Malebolge recebe o Bag of Winds")] },
       { id: '2', title: tt("O portão é vencido"), summary: tt("O vencedor, de pé sobre os restos de Malebolge e dos bichos dele, leva a Chave até o poleiro da gárgula. O nome do portão faz sentido na hora: ventos tão fortes quanto os da tempestade lá embaixo jogam tudo e todos para fora da câmara, menos quem segura o 7th Shard of Law, que fica numa bolha de calma. Um grande mecanismo gira dentro das muralhas, o vento para, e no centro da câmara fica uma bolsa mágica com propriedades maravilhosas."), rewards: [tt("Invasores do Portão: 1 XP"), tt("Invasores do Portão recebem o Bag of Winds")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 12, side: 'malebolge', label: 'Malebolge e basiliscos' },
+        { x: 0, y: 0, w: 90, h: 12, side: 'malebolge', label: tt("Malebolge e basiliscos") },
         { x: 0, y: 78, w: 90, h: 12, side: 'invasores', label: tt("Invasores do Portão") },
       ],
-      tokens: [{ x: 45, y: 4, label: 'Malebolge' }, { x: 25, y: 7, label: 'basilisco' }, { x: 65, y: 7, label: 'basilisco' }],
+      tokens: [{ x: 45, y: 4, label: tt("Malebolge") }, { x: 25, y: 7, label: 'basilisco' }, { x: 65, y: 7, label: 'basilisco' }],
       note: tt("Malebolge começa de costas para o centro da borda norte. Os dois basiliscos ficam em qualquer outro ponto da área inicial dele."),
     },
     origin: 'livro',
@@ -1102,13 +1102,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'o-portao-sussurrante',
     number: 6.3,
     title: tt("O Portão Sussurrante"),
-    original: 'The Whispering Gate',
+    original: tt("The Whispering Gate"),
     source: tt("Livreto da expansão Stone Giant (Onda 4), aventura 6.3"),
     players: 2,
     playArea: tt("90 x 90 cm, a câmara do Portão dos Sussurros, com o arco selado ao norte"),
     components: [tt("1 ficha de arco de 15 x 2,5 cm (6\" x 1\")"), tt("1 ficha da Umbra (Shadowfell)"), tt("A carta de melhoria Ring of Freedom of Movement")],
     sides: [
-      { id: 'ancoram', name: 'Ancoram', creatureUid: 2501, points: 50, color: '#5b8fc4', requires: tt("Ancoram e melhorias") },
+      { id: 'ancoram', name: tt("Ancoram"), creatureUid: 2501, points: 50, color: '#5b8fc4', requires: tt("Ancoram e melhorias") },
       { id: 'despertadores', name: tt("Os que o acordaram"), points: 90, color: '#c0282d', requires: tt("O lado que ganhou The Ebon Cloak na aventura 4.2") },
     ],
     synopsis: [
@@ -1123,23 +1123,23 @@ export const ADVENTURES: Adventure[] = [
     specialRules: [
       { title: tt("Ondas da Umbra"), text: tt("Ondas de energia de sombra saem do portão em intervalos regulares e em várias direções. Ancoram conhece o padrão e costuma conseguir desviar delas.") },
       { title: tt("O cone de sombra"), text: tt("No começo da Fase Final, Ancoram coloca a ficha da Umbra com a ponta encostada na marca central da ficha de arco e a parte larga apontando para onde ele quiser. A ficha marca o arco de um ataque em cone que atinge todas as criaturas a alcance 1 a 4 da borda arredondada, dentro do arco de 60 graus da ficha.") },
-      { title: 'Quem a sombra atinge', text: tt("As criaturas no cone com a palavra-chave sombra, inclusive quem está equipado com The Ebon Cloak, sofrem 1 de dano normal. As outras criaturas no cone, inclusive Ancoram se estiver nele, sofrem 1 de dano crítico. Ninguém rola defesa, e o dano ignora toda Armadura, mesmo a que não pode ser penetrada. Depois tirem a ficha da Umbra, para que ela seja colocada de novo na rodada seguinte.") },
+      { title: tt("Quem a sombra atinge"), text: tt("As criaturas no cone com a palavra-chave sombra, inclusive quem está equipado com The Ebon Cloak, sofrem 1 de dano normal. As outras criaturas no cone, inclusive Ancoram se estiver nele, sofrem 1 de dano crítico. Ninguém rola defesa, e o dano ignora toda Armadura, mesmo a que não pode ser penetrada. Depois tirem a ficha da Umbra, para que ela seja colocada de novo na rodada seguinte.") },
     ],
     objectives: [
-      { side: 'Ancoram', text: [tt("Vence no fim de qualquer rodada em que todos os inimigos dele tenham sido eliminados (depois da batalha 1).")] },
-      { side: 'Os que o acordaram', text: [tt("Vencem se Ancoram for eliminado (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
+      { side: tt('Ancoram'), text: [tt("Vence no fim de qualquer rodada em que todos os inimigos dele tenham sido eliminados (depois da batalha 1).")] },
+      { side: tt('Os que o acordaram'), text: [tt("Vencem se Ancoram for eliminado (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: 'Ancoram defende o arco', summary: tt("Ele sabe que não vai conseguir voltar a dormir, mas talvez ainda dê para evitar que o palácio seja invadido de vez se correr. Pega uma caixa de pedra pequena e grossa que construiu há muito tempo para isso e guarda a capa nela. Quando vai fechar a caixa, ouve o som que temia: as grandes engrenagens de pedra que ele fez dentro das muralhas estão girando e realinhando o portão num padrão que pode destrancar o portão do pátio. Frustrado, ele quebra a caixa. Se os outros cilindros da fechadura mística também já giraram, a entrada do pátio de Luminos, o Poderoso, está aberta de novo."), rewards: ['Ancoram: 1 XP', 'Ancoram recebe o Ring of Freedom of Movement'] },
-      { id: '2', title: 'O gigante cai', summary: tt("Os sussurros tinham dito ao vencedor que não deixasse nada detê-lo, porque havia grandes recompensas ao alcance. Ele ouviu e ainda está ouvindo, mesmo quando os ecos são abafados pelo som de um grande mecanismo atrás das paredes. O portão do pátio do palácio finalmente se abriu."), rewards: [tt("Os que o acordaram: 1 XP"), tt("Os que o acordaram recebem o Ring of Freedom of Movement")] },
+      { id: '1', title: tt("Ancoram defende o arco"), summary: tt("Ele sabe que não vai conseguir voltar a dormir, mas talvez ainda dê para evitar que o palácio seja invadido de vez se correr. Pega uma caixa de pedra pequena e grossa que construiu há muito tempo para isso e guarda a capa nela. Quando vai fechar a caixa, ouve o som que temia: as grandes engrenagens de pedra que ele fez dentro das muralhas estão girando e realinhando o portão num padrão que pode destrancar o portão do pátio. Frustrado, ele quebra a caixa. Se os outros cilindros da fechadura mística também já giraram, a entrada do pátio de Luminos, o Poderoso, está aberta de novo."), rewards: [tt("Ancoram: 1 XP"), tt("Ancoram recebe o Ring of Freedom of Movement")] },
+      { id: '2', title: tt("O gigante cai"), summary: tt("Os sussurros tinham dito ao vencedor que não deixasse nada detê-lo, porque havia grandes recompensas ao alcance. Ele ouviu e ainda está ouvindo, mesmo quando os ecos são abafados pelo som de um grande mecanismo atrás das paredes. O portão do pátio do palácio finalmente se abriu."), rewards: [tt("Os que o acordaram: 1 XP"), tt("Os que o acordaram recebem o Ring of Freedom of Movement")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 12, side: 'ancoram', label: 'Ancoram' },
+        { x: 0, y: 0, w: 90, h: 12, side: 'ancoram', label: tt("Ancoram") },
         { x: 0, y: 78, w: 90, h: 12, side: 'despertadores', label: tt("Os que o acordaram") },
       ],
-      tokens: [{ x: 37.5, y: 1.5, label: 'arco' }, { x: 45, y: 1.5, label: 'arco' }, { x: 52.5, y: 1.5, label: 'arco' }, { x: 45, y: 8, label: 'Umbra' }],
+      tokens: [{ x: 37.5, y: 1.5, label: 'arco' }, { x: 45, y: 1.5, label: 'arco' }, { x: 52.5, y: 1.5, label: 'arco' }, { x: 45, y: 8, label: tt("Umbra") }],
       note: tt("O arco de 15 x 2,5 cm fica centralizado na borda norte. A ficha da Umbra não está na mesa no começo: Ancoram a coloca em cada Fase Final, com a ponta no centro do arco."),
     },
     origin: 'livro',
@@ -1151,7 +1151,7 @@ export const ADVENTURES: Adventure[] = [
     slug: 'combate-de-perto',
     number: 7.1,
     title: tt("Combate de perto"),
-    original: 'Close Quarters',
+    original: tt("Close Quarters"),
     source: tt("Livreto da expansão Drow Elf Ranger (Onda 5), aventura 7.1"),
     players: 2,
     playArea: tt("90 x 90 cm, o pátio murado do palácio de Luminos, coberto por uma Muralha de Energia"),
@@ -1173,11 +1173,11 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("A Muralha de Energia"), text: tt("Como uma Muralha de Energia fecha o alto do pátio, cada criatura voadora começa o jogo com uma ficha de rasante. No passo de mudar de altitude da Fase de Ativação, cada criatura voadora escolhe se continua em rasante ou se pousa. Uma criatura voadora que decola do solo recebe uma ficha de rasante na hora.") },
     ],
     objectives: [
-      { side: 'Forças de Drizzt', text: [tt("Vencem se todas as Forças do Culto forem eliminadas (depois da batalha 1).")] },
-      { side: 'Forças do Culto do Dragão', text: [tt("Vencem se todas as Forças de Drizzt forem eliminadas (depois da batalha 2).")] },
+      { side: tt('Forças de Drizzt'), text: [tt("Vencem se todas as Forças do Culto forem eliminadas (depois da batalha 1).")] },
+      { side: tt('Forças do Culto do Dragão'), text: [tt("Vencem se todas as Forças de Drizzt forem eliminadas (depois da batalha 2).")] },
     ],
     outcomes: [
-      { id: '1', title: 'Drizzt vence', summary: tt("Drizzt e os aliados recuperam o fôlego e seguem até as grandes portas de adamantina no fim do pátio. O patrulheiro drow levou alguns golpes fortes, mas a camisa de seda de aranha desviou o pior. As portas são grossas e enormes, largas o bastante para gigantes e dragões, mas ninguém acha o mecanismo que as abre. Enquanto os dragões batem e sopram contra elas sem resultado, Drizzt examina as paredes em volta do arco e acha uma trava que abre uma porta secreta, pequena demais para os aliados maiores. Ele chama quem couber para entrar e tentar abrir as portas por dentro."), rewards: [tt("Forças de Drizzt: 1 XP"), tt("Forças de Drizzt recebem o Spider Silk Shirt")] },
+      { id: '1', title: tt("Drizzt vence"), summary: tt("Drizzt e os aliados recuperam o fôlego e seguem até as grandes portas de adamantina no fim do pátio. O patrulheiro drow levou alguns golpes fortes, mas a camisa de seda de aranha desviou o pior. As portas são grossas e enormes, largas o bastante para gigantes e dragões, mas ninguém acha o mecanismo que as abre. Enquanto os dragões batem e sopram contra elas sem resultado, Drizzt examina as paredes em volta do arco e acha uma trava que abre uma porta secreta, pequena demais para os aliados maiores. Ele chama quem couber para entrar e tentar abrir as portas por dentro."), rewards: [tt("Forças de Drizzt: 1 XP"), tt("Forças de Drizzt recebem o Spider Silk Shirt")] },
       { id: '2', title: tt("O Culto vence"), summary: tt("O líder das forças do Culto revira o pátio e tira a camisa de seda de aranha do rival drow desacordado. Um aliado avisa que as grandes portas do palácio não abrem por mais que batam, mas que um batedor achou uma passagem pequena. O cultista aprova e aponta para as estátuas, antes belas, agora em pedaços pelo pátio: já quebrou ossos e estátuas o bastante por um dia."), rewards: [tt("Forças do Culto: 1 XP"), tt("Forças do Culto recebem o Spider Silk Shirt")] },
     ],
     map: {
@@ -1198,7 +1198,7 @@ export const ADVENTURES: Adventure[] = [
     slug: 'o-salao-de-luminos',
     number: 7.2,
     title: tt("O salão de Luminos, o Poderoso"),
-    original: 'The Hall of Luminos the Mighty',
+    original: tt("The Hall of Luminos the Mighty"),
     source: tt("Livreto da expansão Young Bronze Dragon (Onda 5), aventura 7.2"),
     players: 2,
     playArea: tt("90 x 90 cm, o grande salão do trono de Luminos, pouco iluminado"),
@@ -1221,8 +1221,8 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Salão escuro"), text: tt("O salão antigo é mal iluminado, e todas as criaturas de sombra contam como \"no escuro\".") },
     ],
     objectives: [
-      { side: 'Forças de Eyruaad', text: [tt("Vencem se todas as Forças do Culto forem eliminadas.")] },
-      { side: 'Forças do Culto do Dragão', text: [tt("Vencem se todas as Forças de Eyruaad forem eliminadas.")] },
+      { side: tt('Forças de Eyruaad'), text: [tt("Vencem se todas as Forças do Culto forem eliminadas.")] },
+      { side: tt('Forças do Culto do Dragão'), text: [tt("Vencem se todas as Forças de Eyruaad forem eliminadas.")] },
     ],
     outcomes: [
       { id: '1', title: tt("Luminos se levanta"), summary: tt("Uma voz poderosa grita \"Basta!\". A poeira do trono se mexe e o esqueleto gigante se levanta, erguendo o cetro. Ele diz que esperou muito pelos guerreiros: uma profecia antiga anunciou que ele abriria o caminho para o Cemitério Primordial quando o seu salão de banquetes virasse campo de batalha, e isso acaba de acontecer diante dos olhos frios dele. Um portal mágico brilhante se abre ao lado do trono, e ao mesmo tempo as portas de adamantina do pátio se abrem. Lá fora a batalha recomeçou com força, com mais tropas dos dragões bons e malignos chegando. Mas a luta para quando todos veem Luminos. Ele proíbe mais combate no salão sagrado e explica que o cemitério fica num plano distante do nosso. Os vencedores do salão têm o direito de entrar primeiro no Portal com os aliados, e os rivais podem segui-los depois, para que todos encontrem o destino anunciado quando as estrelas eram jovens. Enquanto o exército vencedor se prepara, o esqueleto real tira a pérola cintilante do cetro e, inclinando a cabeça em respeito, entrega a joia como prêmio pela coragem."), rewards: [tt("Força vencedora: 2 XP"), tt("Força vencedora recebe o Pearl of Power")] },
@@ -1245,7 +1245,7 @@ export const ADVENTURES: Adventure[] = [
     slug: 'aniquilacao-e-vitoria',
     number: 7.3,
     title: tt("Aniquilação e vitória"),
-    original: 'Annihilation and Victory',
+    original: tt("Annihilation and Victory"),
     source: tt("Livreto da expansão Red Dracolich (Onda 5), aventura 7.3"),
     players: 2,
     playArea: tt("90 x 90 cm, o Cemitério Primordial (pode ser maior se a batalha tiver mais pontos)"),
@@ -1277,18 +1277,18 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Ficha 7: esfera de aniquilação"), text: tt("Uma esfera de aniquilação aparece sobre o campo de batalha. Cada criatura precisa descartar na hora 1 melhoria à sua escolha.") },
     ],
     objectives: [
-      { side: 'Dragões malignos', text: [
+      { side: tt('Dragões malignos'), text: [
         tt("Vencem se todas as forças dos Dragões bons forem eliminadas (depois da batalha 1)."),
         tt("Se isso acontecer durante a Fase de Combate, por exemplo pela habilidade de Maurghoros de derrotar inimigos na hora, sem esperar a Fase Final, os Dragões malignos vencem imediatamente, sem passar para a Fase Final."),
       ] },
-      { side: 'Dragões bons', text: [
+      { side: tt('Dragões bons'), text: [
         tt("Vencem imediatamente no começo da Fase Final se a última ficha de objetivo sair da área (depois da batalha 2)."),
         tt("Vencem mesmo que todas as criaturas restantes deles fossem eliminadas depois, nessa Fase Final, por dano letal: o poder do cemitério revitaliza as criaturas que morreriam dos ferimentos nessa rodada."),
         tt("Lembrem que Maurghoros não pode ser derrotado enquanto houver fichas de objetivo na área, então os Dragões bons só vencem ativando todas as proteções."),
       ] },
     ],
     outcomes: [
-      { id: '1', title: 'Maurghoros triunfa', summary: tt("Maurghoros despedaça os inimigos com uma fúria que assusta até os novos aliados. Ele declara que o cemitério é deles para profanar: a maioria dos objetos é abençoada e não serve para eles, então vão derretê-los e oferecer o metal à sua amada senhora. Um aliado mostra que entre as relíquias há uma que vai agradá-lo, e Maurghoros olha para o colar que os dragões bons esperavam enterrar ali, onde os dragões malignos nunca o achariam. Ele aprova e decide usá-lo no pescoço na mesma hora."), rewards: [tt("Dragões malignos: 4 XP"), tt("Dragões malignos recebem o Talisman of Ultimate Evil")] },
+      { id: '1', title: tt("Maurghoros triunfa"), summary: tt("Maurghoros despedaça os inimigos com uma fúria que assusta até os novos aliados. Ele declara que o cemitério é deles para profanar: a maioria dos objetos é abençoada e não serve para eles, então vão derretê-los e oferecer o metal à sua amada senhora. Um aliado mostra que entre as relíquias há uma que vai agradá-lo, e Maurghoros olha para o colar que os dragões bons esperavam enterrar ali, onde os dragões malignos nunca o achariam. Ele aprova e decide usá-lo no pescoço na mesma hora."), rewards: [tt("Dragões malignos: 4 XP"), tt("Dragões malignos recebem o Talisman of Ultimate Evil")] },
       { id: '2', title: tt("As proteções se fecham"), summary: tt("Quando a última proteção é ativada, a esfera de aniquilação que flutuava sobre o campo cresce e engole Maurghoros. Entre gritos de agonia, o globo escuro bane o espírito dele e o corpo roubado do multiverso para sempre, e depois se fecha. Os aliados do dracolich, derrotados e feridos, se rendem, cada um já planejando a vingança. Pacatus diz que eles não vão morrer, mas vão sofrer pelo que quase conseguiram. Galadaeros, aliviado, diz que venceram afinal. Quelindritar o chama de Chama do Poente, elogia a coragem dele ao longo de meses de conflito e, embora a maior parte dos tesouros deva ficar com os ancestrais, entrega a ele um símbolo de coragem e bondade. Galadaeros aceita o presente brilhante com humildade e já pensa nas próximas aventuras com Nymmestra e os outros, agora que a amizade deles foi forjada em sangue e vitória."), rewards: [tt("Dragões bons: 4 XP"), tt("Dragões bons recebem o Talisman of Pure Good")] },
     ],
     epilogue: tt("Fim da campanha O Cemitério Primordial. Somem a XP de cada jogador: vence a campanha quem tiver mais experiência acumulada."),
@@ -1311,8 +1311,8 @@ export const ADVENTURES: Adventure[] = [
   {
     slug: 'fortaleza-rivergard',
     number: 8,
-    title: 'A fortaleza Rivergard',
-    original: 'Rivergard Keep',
+    title: tt("A fortaleza Rivergard"),
+    original: tt("Rivergard Keep"),
     source: tt("Livreto de aventura #8 (Onda 6, Mal Elemental)"),
     players: 2,
     playArea: tt("90 x 90 cm, a areia da praia em volta da fortaleza Rivergard, à beira do rio"),
@@ -1337,13 +1337,13 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Medo de acertar os seus"), text: tt("Quem da Companhia de Ulfgar estiver a alcance 1 de pelo menos uma criatura inimiga não é alvo das flechas: os arqueiros têm medo de acertar os próprios aliados.") },
     ],
     objectives: [
-      { side: 'Defensores da fortaleza', text: [tt("Vencem se eliminarem a Companhia de Ulfgar (depois da batalha 1).")] },
-      { side: 'Companhia de Ulfgar', text: [tt("Vence se eliminar os Defensores da fortaleza (depois da batalha 2).")] },
-      { side: 'Empate', text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
+      { side: tt('Defensores da fortaleza'), text: [tt("Vencem se eliminarem a Companhia de Ulfgar (depois da batalha 1).")] },
+      { side: tt('Companhia de Ulfgar'), text: [tt("Vence se eliminar os Defensores da fortaleza (depois da batalha 2).")] },
+      { side: tt('Empate'), text: [tt("Se os dois lados forem eliminados na mesma rodada, joguem a aventura de novo.")] },
     ],
     outcomes: [
-      { id: '1', title: 'A fortaleza resiste', summary: tt("Algum tempo depois, no domínio dele sob as Colinas Sumber, Gar Shatterkeel ouve um mensageiro da fortaleza: Rivergard foi defendida, mas outras legiões vão ser mandadas contra eles, e é preciso dinheiro para contratar mais defensores. Gar concorda e sorri sombrio enquanto revira os objetos de poder tomados dos inimigos."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Hammer of Thunderbolts, Frost Brand (expansão Water Cult Warrior) ou Brooch of Shielding (expansão White Dragon)")] },
-      { id: '2', title: 'A fortaleza cai', summary: tt("A dragoa de bronze Quelindritar, aliada da Ordem da Manopla, chega depois da batalha para cumprimentar Ulfgar. Ela diz que ele provou o valor dele mais uma vez, mas que a batalha só começou: os cultos elementais devem estar protegendo algo de grande poder, e é preciso impedi-los a qualquer custo. Ela oferece prêmios para a próxima luta."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Hammer of Thunderbolts, Frost Brand (expansão Water Cult Warrior) ou Brooch of Shielding (expansão White Dragon)")] },
+      { id: '1', title: tt("A fortaleza resiste"), summary: tt("Algum tempo depois, no domínio dele sob as Colinas Sumber, Gar Shatterkeel ouve um mensageiro da fortaleza: Rivergard foi defendida, mas outras legiões vão ser mandadas contra eles, e é preciso dinheiro para contratar mais defensores. Gar concorda e sorri sombrio enquanto revira os objetos de poder tomados dos inimigos."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Hammer of Thunderbolts, Frost Brand (expansão Water Cult Warrior) ou Brooch of Shielding (expansão White Dragon)")] },
+      { id: '2', title: tt("A fortaleza cai"), summary: tt("A dragoa de bronze Quelindritar, aliada da Ordem da Manopla, chega depois da batalha para cumprimentar Ulfgar. Ela diz que ele provou o valor dele mais uma vez, mas que a batalha só começou: os cultos elementais devem estar protegendo algo de grande poder, e é preciso impedi-los a qualquer custo. Ela oferece prêmios para a próxima luta."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Hammer of Thunderbolts, Frost Brand (expansão Water Cult Warrior) ou Brooch of Shielding (expansão White Dragon)")] },
     ],
     map: {
       areas: [
@@ -1362,14 +1362,14 @@ export const ADVENTURES: Adventure[] = [
     slug: 'mosteiro-da-pedra-sagrada',
     number: 9,
     title: tt("O mosteiro da Pedra Sagrada"),
-    original: 'Monastery of the Sacred Stone',
+    original: tt("Monastery of the Sacred Stone"),
     source: tt("Livreto de aventura #9 (Onda 6, Mal Elemental)"),
     players: 2,
     playArea: tt("90 x 90 cm, a frente do mosteiro da Pedra Sagrada, com a muralha elevada ao norte"),
     components: [tt("4 fichas de parapeito"), tt("6 fichas de objetivo (formações de rocha)"), tt("Prêmio à escolha: Deep Red Ioun Stone, Exploding Gem ou Necklace of Adaptation")],
     sides: [
       { id: 'terra', name: tt("Cultistas da Terra"), points: 100, color: '#3a2f8a', requires: tt("Só criaturas Malignas") },
-      { id: 'enclave', name: 'Enclave Esmeralda', creatureUid: 3501, points: 120, color: '#3f8a4a', requires: tt("Bellatoris com a melhoria Milo Timberheart e aliados") },
+      { id: 'enclave', name: tt("Enclave Esmeralda"), creatureUid: 3501, points: 120, color: '#3f8a4a', requires: tt("Bellatoris com a melhoria Milo Timberheart e aliados") },
     ],
     synopsis: [
       tt("Milo Timberheart, patrulheiro humano, é um aliado de confiança do Enclave Esmeralda. Ele é respeitado pela pontaria, e enquanto ouve o ancião explicar a próxima missão, não para quieto esperando a \"parte boa\". Na semana anterior, uma das videntes mais talentosas do Enclave, Lijanne, foi ao mosteiro da Pedra Sagrada consultar os monges sobre um assunto pessoal e não voltou. Os monges garantem que ela foi e voltou sem problemas, mas a égua dela foi vista nos estábulos, e ela nunca trocaria nem deixaria a montaria lá. Algo sinistro acontece no mosteiro, e Milo deve reunir uma força e arrancar a verdade."),
@@ -1384,24 +1384,24 @@ export const ADVENTURES: Adventure[] = [
     ],
     specialRules: [
       { title: tt("A muralha do mosteiro"), text: tt("Criaturas terrestres de fora não entram no mosteiro: se terminarem o movimento passando pelos parapeitos ou sobre eles, recuam. Uma criatura terrestre está sobre a muralha enquanto pelo menos parte da base estiver dentro dos parapeitos ou encostada neles.") },
-      { title: 'A queda', text: tt("Uma criatura terrestre, ou uma voadora que pousou, que sai inteira da muralha rola 3 dados de ataque e sofre dano por acerto e por crítico, sem rolar defesa nem usar a Armadura. Depois disso ela fica no solo, do lado de fora do mosteiro. Por isso as criaturas que andam pelo solo levam dano de queda se saírem da borda da muralha.") },
+      { title: tt("A queda"), text: tt("Uma criatura terrestre, ou uma voadora que pousou, que sai inteira da muralha rola 3 dados de ataque e sofre dano por acerto e por crítico, sem rolar defesa nem usar a Armadura. Depois disso ela fica no solo, do lado de fora do mosteiro. Por isso as criaturas que andam pelo solo levam dano de queda se saírem da borda da muralha.") },
       { title: tt("Parede dos fundos"), text: tt("A parte da borda norte dentro do semicírculo é uma parede. Uma criatura que fosse terminar o movimento fora da área por ali não é derrotada: recua até ficar inteira dentro da área. Uma criatura voadora nessa situação precisa pousar sobre a muralha.") },
       { title: tt("Corpo a corpo e distância"), text: tt("Criaturas terrestres de fora não fazem ataques corpo a corpo contra inimigos sobre a muralha, nem o contrário. Ataques à distância entre os dois níveis valem normalmente.") },
       { title: tt("Espelhos dos monges"), text: tt("Os servos do culto da terra usam espelhos e lentes para ofuscar os invasores. Uma criatura voadora do Enclave que termina o movimento a alcance 2 a 4 do parapeito mais próximo, virada para o mosteiro (com algum parapeito no arco frontal), precisa pousar ou fica sem atacar pelo resto da rodada; ponham uma ficha de \"sem ataque\" ao lado dela. Se qualquer parte dela estiver a alcance 1 dos parapeitos, ou se ela passar por cima deles, os servos não conseguem mirar e ela ataca normalmente.") },
       { title: tt("Formações de rocha"), text: tt("As fichas de objetivo são formações de rocha altas: obstáculos para criaturas no solo e para as que estão em rasante, e o dano de atravessá-las não penetra a Armadura. Criaturas voadoras que não estão em rasante não são afetadas, a menos que pousem ou deem rasante encostadas nelas.") },
     ],
     objectives: [
-      { side: 'Cultistas da Terra', text: [tt("Vencem se eliminarem o Enclave Esmeralda (depois da batalha 1).")] },
-      { side: 'Enclave Esmeralda', text: [tt("Vence se eliminar os Cultistas da Terra (depois da batalha 2).")] },
+      { side: tt('Cultistas da Terra'), text: [tt("Vencem se eliminarem o Enclave Esmeralda (depois da batalha 1).")] },
+      { side: tt('Enclave Esmeralda'), text: [tt("Vence se eliminar os Cultistas da Terra (depois da batalha 2).")] },
     ],
     outcomes: [
-      { id: '1', title: 'O mosteiro resiste', summary: tt("Marlos Urnrayle, Profeta da Terra do Olho Elemental Ancião, ouve com preocupação crescente a notícia do ataque ao mosteiro. Primeiro foi a fortaleza do culto da água, e agora uma das deles foi sitiada. A medusa enlouquecida decide que quem conspira contra eles deve ser esmagado como todos que se opõem a ela, e então se consola examinando os despojos trazidos pelas forças vitoriosas."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Deep Red Ioun Stone, Exploding Gem (expansão Earth Cult Warrior) ou Necklace of Adaptation (expansão Young Blue Dragon)")] },
-      { id: '2', title: 'O mosteiro cai', summary: tt("Milo acha os restos da pobre Lijanne e a enterra nas colinas próximas. Quando vai descansar sobre a muralha tomada, um bufo nervoso de Bellatoris avisa que um dragão se aproxima. Contra o sol poente, ele vê o brilho de um dragão de bronze, com um anão robusto montado nas costas. É Ulfgar Ironfist, que desce do ombro do dragão e apresenta a nova companheira, Quelindritar, que está reunindo aliados para um golpe decisivo contra os cultos elementais. Milo aceita, e Quelindritar recompensa a coragem dele com um presente."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Deep Red Ioun Stone, Exploding Gem (expansão Earth Cult Warrior) ou Necklace of Adaptation (expansão Young Blue Dragon)")] },
+      { id: '1', title: tt("O mosteiro resiste"), summary: tt("Marlos Urnrayle, Profeta da Terra do Olho Elemental Ancião, ouve com preocupação crescente a notícia do ataque ao mosteiro. Primeiro foi a fortaleza do culto da água, e agora uma das deles foi sitiada. A medusa enlouquecida decide que quem conspira contra eles deve ser esmagado como todos que se opõem a ela, e então se consola examinando os despojos trazidos pelas forças vitoriosas."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Deep Red Ioun Stone, Exploding Gem (expansão Earth Cult Warrior) ou Necklace of Adaptation (expansão Young Blue Dragon)")] },
+      { id: '2', title: tt("O mosteiro cai"), summary: tt("Milo acha os restos da pobre Lijanne e a enterra nas colinas próximas. Quando vai descansar sobre a muralha tomada, um bufo nervoso de Bellatoris avisa que um dragão se aproxima. Contra o sol poente, ele vê o brilho de um dragão de bronze, com um anão robusto montado nas costas. É Ulfgar Ironfist, que desce do ombro do dragão e apresenta a nova companheira, Quelindritar, que está reunindo aliados para um golpe decisivo contra os cultos elementais. Milo aceita, e Quelindritar recompensa a coragem dele com um presente."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Deep Red Ioun Stone, Exploding Gem (expansão Earth Cult Warrior) ou Necklace of Adaptation (expansão Young Blue Dragon)")] },
     ],
     map: {
       areas: [
         { x: 0, y: 0, w: 90, h: 10, side: 'terra', label: tt("Cultistas da Terra (muralha ao norte)") },
-        { x: 0, y: 78, w: 90, h: 12, side: 'enclave', label: 'Enclave Esmeralda' },
+        { x: 0, y: 78, w: 90, h: 12, side: 'enclave', label: tt("Enclave Esmeralda") },
       ],
       tokens: [
         { x: 30, y: 9, label: 'parapeito' }, { x: 38, y: 17, label: 'parapeito' }, { x: 52, y: 17, label: 'parapeito' }, { x: 60, y: 9, label: 'parapeito' },
@@ -1417,15 +1417,15 @@ export const ADVENTURES: Adventure[] = [
   {
     slug: 'sociedade-feathergale',
     number: 10,
-    title: 'A Sociedade Feathergale',
-    original: 'The Feathergale Society',
+    title: tt("A Sociedade Feathergale"),
+    original: tt("The Feathergale Society"),
     source: tt("Livreto de aventura #10 (Onda 6, Mal Elemental)"),
     players: 2,
     playArea: tt("90 x 90 cm, o céu em volta da Torre Feathergale, nas Colinas Sumber"),
     components: [tt("3 fichas de cavaleiro de hipogrifo (5 x 5 cm)"), tt("3 fichas de dano de hipogrifo (2,5 x 2,5 cm)"), tt("Prêmio à escolha: Gem of Seeing, Dagger of Venom ou Cloak of Resistance")],
     sides: [
-      { id: 'feathergale', name: 'Sociedade Feathergale', points: 90, color: '#c0282d', requires: tt("Criaturas Neutras e Malignas; +5 pontos se incluir pelo menos 1 guerreiro do culto do ar") },
-      { id: 'harpistas', name: 'Harpistas', creatureUid: 3951, points: 120, color: '#3a2f8a', requires: tt("Criaturas Neutras e Boas, sem Quelindritar") },
+      { id: 'feathergale', name: tt("Sociedade Feathergale"), points: 90, color: '#c0282d', requires: tt("Criaturas Neutras e Malignas; +5 pontos se incluir pelo menos 1 guerreiro do culto do ar") },
+      { id: 'harpistas', name: tt("Harpistas"), creatureUid: 3951, points: 120, color: '#3a2f8a', requires: tt("Criaturas Neutras e Boas, sem Quelindritar") },
     ],
     synopsis: [
       tt("Os ataques recentes aos cultos elementais não passaram despercebidos pelos Harpistas. Investigando um pouco mais, eles concluíram que uma força enorme e sinistra se reúne em algum ponto das Colinas Sumber. Ainda não juntaram todas as peças, mas descobriram onde fica uma fortaleza elemental, que seria usada por um clube rico de voo de hipogrifos chamado Sociedade Feathergale."),
@@ -1440,22 +1440,22 @@ export const ADVENTURES: Adventure[] = [
     specialRules: [
       { title: tt("Ventos das proteções"), text: tt("A batalha acontece no alto. Quem pousa ou dá rasante, por escolha ou à força, é atingido por tempestades de vento disparadas pelas proteções mágicas. Criaturas no solo ou em rasante não fazem Ações nem atacam, e ainda sofrem dano na Fase Final.") },
       { title: tt("Os cavaleiros de hipogrifo"), text: tt("As fichas de cavaleiro de hipogrifo são criaturas voadoras malignas que só querem fugir. Não fazem Ações nem atacam, e só mudam de altitude para voltar a voar se uma habilidade especial as forçou a pousar ou dar rasante. Têm Valor da Arma Primária 0, Agilidade 2, Vida 2 e Armadura 1. Críticos passam pela Armadura normalmente, mas elas são imunes a efeitos críticos. Marquem o dano com as fichas de dano de hipogrifo. Um cavaleiro que recebe dano letal sai do jogo na hora, sem esperar a Fase Final.") },
-      { title: 'A fuga', text: tt("No começo da Fase de Ativação, antes de qualquer outra criatura se mover, a Sociedade move cada cavaleiro na área para a frente com o gabarito reto 1, 2 ou 3, esteja ele no ar ou forçado ao solo. Um cavaleiro que sai só em parte pela borda oposta continua em jogo, e a parte da base ainda na área pode ser atacada normalmente. Se um cavaleiro sair inteiro pela área inicial dos Harpistas, a Sociedade vence na hora.") },
-      { title: 'Fase Final, passo 1', text: tt("Todas as criaturas no solo ou em rasante sofrem 1 de dano normal, sem rolar defesa nem usar a Armadura.") },
-      { title: 'Fase Final, passo 2', text: tt("A Sociedade põe um novo cavaleiro de hipogrifo com a traseira encostada na borda inicial dela, virado para a borda do adversário. Quando os 3 cavaleiros já tiverem entrado, este passo é pulado. Cavaleiros eliminados saem do jogo para sempre. Se alguma criatura lançou o feitiço Time Stop, este passo também é pulado.") },
+      { title: tt("A fuga"), text: tt("No começo da Fase de Ativação, antes de qualquer outra criatura se mover, a Sociedade move cada cavaleiro na área para a frente com o gabarito reto 1, 2 ou 3, esteja ele no ar ou forçado ao solo. Um cavaleiro que sai só em parte pela borda oposta continua em jogo, e a parte da base ainda na área pode ser atacada normalmente. Se um cavaleiro sair inteiro pela área inicial dos Harpistas, a Sociedade vence na hora.") },
+      { title: tt("Fase Final, passo 1"), text: tt("Todas as criaturas no solo ou em rasante sofrem 1 de dano normal, sem rolar defesa nem usar a Armadura.") },
+      { title: tt("Fase Final, passo 2"), text: tt("A Sociedade põe um novo cavaleiro de hipogrifo com a traseira encostada na borda inicial dela, virado para a borda do adversário. Quando os 3 cavaleiros já tiverem entrado, este passo é pulado. Cavaleiros eliminados saem do jogo para sempre. Se alguma criatura lançou o feitiço Time Stop, este passo também é pulado.") },
     ],
     objectives: [
-      { side: 'Sociedade Feathergale', text: [tt("Vence se eliminar os Harpistas ou se pelo menos 1 cavaleiro de hipogrifo sair da área pela borda inicial dos Harpistas (depois da batalha 1).")] },
-      { side: 'Harpistas', text: [tt("Vencem se eliminarem a Sociedade Feathergale e os 3 cavaleiros de hipogrifo (depois da batalha 2).")] },
+      { side: tt('Sociedade Feathergale'), text: [tt("Vence se eliminar os Harpistas ou se pelo menos 1 cavaleiro de hipogrifo sair da área pela borda inicial dos Harpistas (depois da batalha 1).")] },
+      { side: tt('Harpistas'), text: [tt("Vencem se eliminarem a Sociedade Feathergale e os 3 cavaleiros de hipogrifo (depois da batalha 2).")] },
     ],
     outcomes: [
-      { id: '1', title: tt("O culto do ar resiste"), summary: tt("A líder do Culto do Ódio Uivante, a elfa alada Aerisi Kalinoth, lê o relatório da batalha furiosa por ter sido atacada, mas orgulhosa da vitória. Ela conclui que os cultos da água e da terra podem ter entregado o jogo, mas que os Harpistas sabem o que eles pretendem, e manda avisar o culto do fogo. Quando o mensageiro pergunta se o culto do fogo vai ouvir, ela dá um tapa nele: eles vão obedecer porque sabem que o culto do ar é o mais forte, servo de Yan-C-Bin, o mais poderoso dos príncipes elementais, e do Olho. Talvez até se separem de algo bonito como agradecimento."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Gem of Seeing, Dagger of Venom (expansão Air Cult Warrior) ou Cloak of Resistance (expansão Mind Flayer)")] },
-      { id: '2', title: 'A torre cai', summary: tt("Pouco depois da vitória, Janic recebe a visita da famosa dragoa de bronze Quelindritar, com o anão Ulfgar Ironfist, o patrulheiro Milo Timberheart e o pégaso Bellatoris. Eles ficam felizes de ver Janic inteira. Quelindritar não esconde muito bem a irritação por ter perdido a batalha de novo, mas tenta distrair Janic com uma boa escolha de recompensas."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Gem of Seeing, Dagger of Venom (expansão Air Cult Warrior) ou Cloak of Resistance (expansão Mind Flayer)")] },
+      { id: '1', title: tt("O culto do ar resiste"), summary: tt("A líder do Culto do Ódio Uivante, a elfa alada Aerisi Kalinoth, lê o relatório da batalha furiosa por ter sido atacada, mas orgulhosa da vitória. Ela conclui que os cultos da água e da terra podem ter entregado o jogo, mas que os Harpistas sabem o que eles pretendem, e manda avisar o culto do fogo. Quando o mensageiro pergunta se o culto do fogo vai ouvir, ela dá um tapa nele: eles vão obedecer porque sabem que o culto do ar é o mais forte, servo de Yan-C-Bin, o mais poderoso dos príncipes elementais, e do Olho. Talvez até se separem de algo bonito como agradecimento."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Gem of Seeing, Dagger of Venom (expansão Air Cult Warrior) ou Cloak of Resistance (expansão Mind Flayer)")] },
+      { id: '2', title: tt("A torre cai"), summary: tt("Pouco depois da vitória, Janic recebe a visita da famosa dragoa de bronze Quelindritar, com o anão Ulfgar Ironfist, o patrulheiro Milo Timberheart e o pégaso Bellatoris. Eles ficam felizes de ver Janic inteira. Quelindritar não esconde muito bem a irritação por ter perdido a batalha de novo, mas tenta distrair Janic com uma boa escolha de recompensas."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Gem of Seeing, Dagger of Venom (expansão Air Cult Warrior) ou Cloak of Resistance (expansão Mind Flayer)")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 15, side: 'harpistas', label: 'Harpistas' },
-        { x: 0, y: 75, w: 90, h: 15, side: 'feathergale', label: 'Sociedade Feathergale' },
+        { x: 0, y: 0, w: 90, h: 15, side: 'harpistas', label: tt("Harpistas") },
+        { x: 0, y: 75, w: 90, h: 15, side: 'feathergale', label: tt("Sociedade Feathergale") },
       ],
       tokens: [{ x: 45, y: 87, label: 'hipogrifo' }],
       note: tt("Os cavaleiros de hipogrifo entram um por vez pela borda sul e tentam atravessar a área até sair pela borda norte."),
@@ -1469,13 +1469,13 @@ export const ADVENTURES: Adventure[] = [
     slug: 'fortaleza-da-lua-escarlate',
     number: 11,
     title: tt("A fortaleza da Lua Escarlate"),
-    original: 'The Scarlet Moon Keep',
+    original: tt("The Scarlet Moon Keep"),
     source: tt("Livreto de aventura #11 (Onda 6, Mal Elemental)"),
     players: 2,
     playArea: tt("90 x 90 cm, as ruínas da fortaleza da Lua Escarlate, nas Colinas Sumber"),
     components: [tt("6 fichas de objetivo, numeradas de 1 a 6 (as armadilhas de fogo)"), tt("6 fichas de aventura"), tt("3 fichas de duração"), tt("1 copo ou algo parecido"), tt("Prêmio à escolha: Pale Green Ioun Stone, Flame Tongue ou Amulet of Health")],
     sides: [
-      { id: 'chama', name: 'Chama Eterna', points: 170, color: '#8a2b22', requires: tt("Criaturas Malignas; +5 pontos por cultista elemental único") },
+      { id: 'chama', name: tt("Chama Eterna"), points: 170, color: '#8a2b22', requires: tt("Criaturas Malignas; +5 pontos por cultista elemental único") },
       { id: 'alianca', name: tt("Aliança dos Lordes"), creatureUid: 4301, points: 200, color: '#3f8a4a', requires: tt("Criaturas Neutras e Boas, incluindo Borion com a melhoria Ahnah Crimson") },
     ],
     synopsis: [
@@ -1492,22 +1492,22 @@ export const ADVENTURES: Adventure[] = [
     ],
     specialRules: [
       { title: tt("Armadilhas de fogo"), text: tt("Cada ficha de objetivo é uma armadilha de fogo que a Chama Eterna pode disparar quando uma criatura no solo ou no ar termina o movimento a alcance 1 dela. A Chama Eterna pode usar a régua de alcance para conferir. A armadilha atinge todas as criaturas a alcance 1 da ficha que estejam no mesmo nível de jogo de quem a disparou (solo ou ar). A Chama Eterna sempre pode escolher não disparar.") },
-      { title: 'Disparar a armadilha', text: tt("Ao disparar, a Chama Eterna vira a ficha com o número para cima e faz um ataque de fogo de 3 dados contra cada criatura atingida, que penetra a Armadura. Criaturas de fogo recebem 1 resultado de esquiva pela regra normal de resistência a energia. Cada armadilha normalmente dispara uma vez por jogo, mas a ficha fica virada para cima na área, porque ninguém sabe se ela é a armadilha especial.") },
+      { title: tt("Disparar a armadilha"), text: tt("Ao disparar, a Chama Eterna vira a ficha com o número para cima e faz um ataque de fogo de 3 dados contra cada criatura atingida, que penetra a Armadura. Criaturas de fogo recebem 1 resultado de esquiva pela regra normal de resistência a energia. Cada armadilha normalmente dispara uma vez por jogo, mas a ficha fica virada para cima na área, porque ninguém sabe se ela é a armadilha especial.") },
       { title: tt("O feitiço de Quelindritar"), text: tt("Nas três primeiras rodadas, toda criatura da Aliança na área conta como se tivesse resistência a fogo, graças a Quelindritar. Enquanto o efeito durar, sempre que uma criatura da Aliança sofrer dano de fogo, ela recebe 1 resultado de esquiva grátis, como se fosse uma criatura de fogo. Uma criatura que já é de fogo não ganha proteção extra. Tirem 1 ficha de duração na Fase Final de cada rodada; depois da terceira rodada a proteção acaba.") },
       { title: tt("O unguento da Chama Eterna"), text: tt("Todas as criaturas da Chama Eterna foram cobertas por um unguento grosso com resistência a fogo parecida, que dura a aventura inteira. Depois das três primeiras rodadas, só elas têm essa proteção.") },
-      { title: 'A armadilha especial', text: tt("Uma das armadilhas tem uma segunda carga, mais forte, embaixo da primeira, e pode disparar uma segunda vez. O número dela é o número de fichas de aventura debaixo do copo. A Chama Eterna só pode disparar a segunda explosão depois da primeira, numa rodada seguinte. Ao disparar, ela revela as fichas debaixo do copo para provar qual é a armadilha e faz um ataque de fogo de 5 dados contra cada criatura a alcance 1 a 2 da ficha, no solo e no ar, que penetra a Armadura.") },
+      { title: tt("A armadilha especial"), text: tt("Uma das armadilhas tem uma segunda carga, mais forte, embaixo da primeira, e pode disparar uma segunda vez. O número dela é o número de fichas de aventura debaixo do copo. A Chama Eterna só pode disparar a segunda explosão depois da primeira, numa rodada seguinte. Ao disparar, ela revela as fichas debaixo do copo para provar qual é a armadilha e faz um ataque de fogo de 5 dados contra cada criatura a alcance 1 a 2 da ficha, no solo e no ar, que penetra a Armadura.") },
     ],
     objectives: [
-      { side: 'Chama Eterna', text: [tt("Vence se eliminar a Aliança dos Lordes (depois da batalha 1).")] },
-      { side: 'Aliança dos Lordes', text: [tt("Vence se eliminar a Chama Eterna (depois da batalha 2).")] },
+      { side: tt('Chama Eterna'), text: [tt("Vence se eliminar a Aliança dos Lordes (depois da batalha 1).")] },
+      { side: tt('Aliança dos Lordes'), text: [tt("Vence se eliminar a Chama Eterna (depois da batalha 2).")] },
     ],
     outcomes: [
-      { id: '1', title: 'A Chama Eterna vence', summary: tt("Vanifer, Profetisa da Chama Eterna, acha adequado que a Aliança dos Lordes tenha vindo contra eles: agora ficou provado que as riquezas deles não servem para nada. Ela gira numa dança de fogo e diz que o mundo inteiro vai queimar, começando por eles e suas cidades douradas. Mas este prêmio, segundo ela, merece até alguém como ela."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Pale Green Ioun Stone, Flame Tongue (expansão Human Barbarian, Fire Cult) ou Amulet of Health (expansão Young Black Dragon)")] },
-      { id: '2', title: tt("A Aliança vence"), summary: tt("Depois de cuidar dos ferimentos e conferir que não há mais armadilhas, os comandantes dispensam as tropas para comemorar. Milo tenta tirar a fuligem da crina de Bellatoris, com medo de que o Enclave não empreste mais o pégaso, e Ulfgar bebe demais e dá tapinhas nas costas de Ahnah Crimson até levar um empurrão merecido. Quelindritar diz a Janic que teme que essas fortalezas sejam só uma peça do problema; o dragão de latão responde que eles fizeram a parte deles e que ela precisa aprender a relaxar. Ela admite que faz muito tempo que não descansa. Um representante da Aliança chega com um presente para \"a Lady Crimson\", cujo futuro nas fileiras da Aliança parece garantido."), rewards: ['Jogador vencedor: 2 XP', tt("Escolha um artefato: Pale Green Ioun Stone, Flame Tongue (expansão Human Barbarian, Fire Cult) ou Amulet of Health (expansão Young Black Dragon)")] },
+      { id: '1', title: tt("A Chama Eterna vence"), summary: tt("Vanifer, Profetisa da Chama Eterna, acha adequado que a Aliança dos Lordes tenha vindo contra eles: agora ficou provado que as riquezas deles não servem para nada. Ela gira numa dança de fogo e diz que o mundo inteiro vai queimar, começando por eles e suas cidades douradas. Mas este prêmio, segundo ela, merece até alguém como ela."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Pale Green Ioun Stone, Flame Tongue (expansão Human Barbarian, Fire Cult) ou Amulet of Health (expansão Young Black Dragon)")] },
+      { id: '2', title: tt("A Aliança vence"), summary: tt("Depois de cuidar dos ferimentos e conferir que não há mais armadilhas, os comandantes dispensam as tropas para comemorar. Milo tenta tirar a fuligem da crina de Bellatoris, com medo de que o Enclave não empreste mais o pégaso, e Ulfgar bebe demais e dá tapinhas nas costas de Ahnah Crimson até levar um empurrão merecido. Quelindritar diz a Janic que teme que essas fortalezas sejam só uma peça do problema; o dragão de latão responde que eles fizeram a parte deles e que ela precisa aprender a relaxar. Ela admite que faz muito tempo que não descansa. Um representante da Aliança chega com um presente para \"a Lady Crimson\", cujo futuro nas fileiras da Aliança parece garantido."), rewards: [tt("Jogador vencedor: 2 XP"), tt("Escolha um artefato: Pale Green Ioun Stone, Flame Tongue (expansão Human Barbarian, Fire Cult) ou Amulet of Health (expansão Young Black Dragon)")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 15, side: 'chama', label: 'Chama Eterna' },
+        { x: 0, y: 0, w: 90, h: 15, side: 'chama', label: tt("Chama Eterna") },
         { x: 0, y: 75, w: 90, h: 15, side: 'alianca', label: tt("Aliança dos Lordes") },
       ],
       tokens: [{ x: 26, y: 28 }, { x: 64, y: 28 }, { x: 44, y: 38 }, { x: 18, y: 52 }, { x: 70, y: 52 }, { x: 34, y: 60 }],
@@ -1522,14 +1522,14 @@ export const ADVENTURES: Adventure[] = [
     slug: 'covil-do-gelo-antigo',
     number: 101,
     title: tt("O covil do gelo antigo"),
-    original: 'Lair of Ancient Frost',
+    original: tt("Lair of Ancient Frost"),
     source: tt("Cenário especial #1"),
     players: 2,
     playArea: tt("90 x 90 cm, o covil de Ossalur, cheio de armadilhas mágicas"),
     components: [tt("6 fichas de objetivo, numeradas de 1 a 6 (as armadilhas)")],
     sides: [
-      { id: 'ossalur', name: 'Ossalur', creatureUid: 4601, points: 100, color: '#3a56b0', requires: tt("Ossalur e melhorias") },
-      { id: 'intrusos', name: 'Intrusos', points: 120, color: '#c0282d', requires: tt("Só criaturas Malignas") },
+      { id: 'ossalur', name: tt("Ossalur"), creatureUid: 4601, points: 100, color: '#3a56b0', requires: tt("Ossalur e melhorias") },
+      { id: 'intrusos', name: tt("Intrusos"), points: 120, color: '#c0282d', requires: tt("Só criaturas Malignas") },
     ],
     synopsis: [
       tt("Há mais de mil anos o dragão de prata Ossalur percorre o mundo espalhando a sua sabedoria. Mas a cada cem anos, mais ou menos, ele escolhe descansar por um longo tempo, e nesse período o dragão normalmente gentil perde a paciência rápido quando o acordam. Hoje essa paciência vai ser testada."),
@@ -1551,15 +1551,15 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Ficha 6: nuvem de névoa"), text: tt("Todos os inimigos a alcance 1 a 2 precisam escolher e descartar 1 melhoria.") },
     ],
     objectives: [
-      { side: 'Ossalur', text: [tt("Vence se eliminar todos os intrusos.")] },
-      { side: 'Intrusos', text: [tt("Vencem se eliminarem Ossalur.")] },
-      { side: 'Empate', text: [tt("Se todas as criaturas forem derrotadas na mesma Fase Final, Ossalur vence.")] },
+      { side: tt('Ossalur'), text: [tt("Vence se eliminar todos os intrusos.")] },
+      { side: tt('Intrusos'), text: [tt("Vencem se eliminarem Ossalur.")] },
+      { side: tt('Empate'), text: [tt("Se todas as criaturas forem derrotadas na mesma Fase Final, Ossalur vence.")] },
     ],
     outcomes: [],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 15, side: 'ossalur', label: 'Ossalur' },
-        { x: 0, y: 75, w: 90, h: 15, side: 'intrusos', label: 'Intrusos' },
+        { x: 0, y: 0, w: 90, h: 15, side: 'ossalur', label: tt("Ossalur") },
+        { x: 0, y: 75, w: 90, h: 15, side: 'intrusos', label: tt("Intrusos") },
       ],
       tokens: [{ x: 28, y: 26 }, { x: 64, y: 30 }, { x: 46, y: 39 }, { x: 22, y: 50 }, { x: 62, y: 52 }, { x: 38, y: 60 }],
       note: tt("Ossalur põe as 6 armadilhas depois de todas as criaturas, sem olhar os números, longe das bordas e dos inimigos. O mapa mostra uma distribuição possível."),
@@ -1616,17 +1616,17 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Pilares de basalto"), text: tt("Os pilares são obstáculos para o solo e para o ar. O dano por passar por eles é normal e não penetra a Armadura.") },
       { title: tt("Nuvens de cinzas"), text: tt("A fumaça quente esconde quem está dentro. Uma criatura com qualquer parte da base dentro de uma nuvem rola +1 dado de defesa contra ataques à distância, e quem está dentro dela não pode fazer a ação Adquirir alvo.") },
       { title: tt("Controlar um altar"), text: tt("No começo da Fase Final, um lado controla um altar se tiver pelo menos uma criatura a Alcance 1 dele e o adversário não tiver nenhuma. O altar 1, sobre a lava, também pode ser controlado por criaturas no ar sobre ele. Para cada altar controlado, o lado ganha 1 ficha de ponto.") },
-      { title: 'Sopro amplificado', text: tt("Um dragão a Alcance 1 de um altar que o seu lado controlou na rodada anterior rola +1 dado de ataque em ataques de Arma de Sopro.") },
-      { title: 'O vale treme', text: tt("No começo da rodada 4 e da rodada 7, o vale treme: cada criatura no solo a Alcance 1 do rio de lava sofre 1 de dano normal, sem defesa, e as nuvens de cinzas se deslocam 5 cm para o leste (para o oeste se encostarem na borda leste).") },
+      { title: tt("Sopro amplificado"), text: tt("Um dragão a Alcance 1 de um altar que o seu lado controlou na rodada anterior rola +1 dado de ataque em ataques de Arma de Sopro.") },
+      { title: tt("O vale treme"), text: tt("No começo da rodada 4 e da rodada 7, o vale treme: cada criatura no solo a Alcance 1 do rio de lava sofre 1 de dano normal, sem defesa, e as nuvens de cinzas se deslocam 5 cm para o leste (para o oeste se encostarem na borda leste).") },
       { title: tt("Duração"), text: tt("A batalha dura no máximo 8 rodadas. Usem fichas de duração para contar.") },
     ],
     objectives: [
-      { side: 'Os dois lados', text: [
+      { side: tt('Os dois lados'), text: [
         tt("Vence na hora quem chegar a 6 fichas de ponto."),
         tt("Também vence quem eliminar todas as criaturas do adversário."),
         tt("Se ninguém vencer até o fim da rodada 8, vence quem tiver mais fichas de ponto; com empate, vence quem tiver mais pontos de legião em criaturas ainda vivas."),
       ] },
-      { side: 'Depois da batalha', text: [tt("Se o Conselho Metálico vencer, leiam o final 1. Se a Revoada de Tiamat vencer, leiam o final 2.")] },
+      { side: tt('Depois da batalha'), text: [tt("Se o Conselho Metálico vencer, leiam o final 1. Se a Revoada de Tiamat vencer, leiam o final 2.")] },
     ],
     outcomes: [
       { id: '1', title: tt("O Conselho Metálico guarda os altares"), summary: tt("Quando a última fumaça baixa, Galadaeros pousa sobre o altar do rio e sente o calor das runas subir pelas garras. Os dragões metálicos decidem enterrar dois dos altares sob basalto, para que ninguém volte a usá-los, e levam a pedra do terceiro para Quelindritar estudar. Pelas runas, ela descobre que o Primeiro Fôlego não é só uma lenda: as pedras foram talhadas por alguém que conhecia o Cemitério Primordial."), rewards: [tt("Lado vencedor: 1 XP"), tt("+1 XP se a vitória veio pelas fichas de ponto antes da rodada 6")] },
@@ -1644,12 +1644,12 @@ export const ADVENTURES: Adventure[] = [
         { kind: 'lava', x: 65, y: 40, w: 25, h: 9, label: tt("Rio de lava") },
         { kind: 'bridge', x: 25, y: 40, w: 7, h: 9, label: tt('Ponte') },
         { kind: 'bridge', x: 58, y: 40, w: 7, h: 9, label: tt('Ponte') },
-        { kind: 'pillar', x: 16, y: 58, w: 4, h: 4, label: 'Pilar' },
-        { kind: 'pillar', x: 72, y: 28, w: 4, h: 4, label: 'Pilar' },
-        { kind: 'pillar', x: 40, y: 26, w: 4, h: 4, label: 'Pilar' },
-        { kind: 'pillar', x: 48, y: 62, w: 4, h: 4, label: 'Pilar' },
-        { kind: 'ash', x: 62, y: 18, w: 10, h: 10, label: 'Cinzas' },
-        { kind: 'ash', x: 22, y: 64, w: 10, h: 10, label: 'Cinzas' },
+        { kind: 'pillar', x: 16, y: 58, w: 4, h: 4, label: tt("Pilar") },
+        { kind: 'pillar', x: 72, y: 28, w: 4, h: 4, label: tt("Pilar") },
+        { kind: 'pillar', x: 40, y: 26, w: 4, h: 4, label: tt("Pilar") },
+        { kind: 'pillar', x: 48, y: 62, w: 4, h: 4, label: tt("Pilar") },
+        { kind: 'ash', x: 62, y: 18, w: 10, h: 10, label: tt("Cinzas") },
+        { kind: 'ash', x: 22, y: 64, w: 10, h: 10, label: tt("Cinzas") },
       ],
       note: tt("Os altares 1, 2 e 3 têm posição fixa. Os pilares e as nuvens de cinzas são colocados pelos jogadores; o mapa mostra uma distribuição possível."),
     },
@@ -1673,12 +1673,12 @@ export const ADVENTURES: Adventure[] = [
       tt("A folha de terrenos desta aventura, para imprimir em A4 na escala real"),
     ],
     sides: [
-      { id: 'bem', name: 'Harpistas e aliados', points: 120, color: '#3f8a4a', requires: tt("Criaturas Boas e Neutras, com pelo menos um dragão Bom"),
+      { id: 'bem', name: tt("Harpistas e aliados"), points: 120, color: '#3f8a4a', requires: tt("Criaturas Boas e Neutras, com pelo menos um dragão Bom"),
         suggested: { code: 'Mzk1MToxMDg6MTE2OjA6MTE4LDI4MDE6MTA5OjExNTowOjAsNjAyOjA6MDowOjAsNjA3OjA6MA', total: 119, list: [
           tt("Janic (39), dragoa de latão aliada dos Harpistas, com Fire Breath, Legendary Resistance e Shield"),
           tt("Eyruaad (30), jovem dragão de bronze, com Lightning Breath e Hidecarved Scales"),
           tt("Harper Legion Elves 2 (25), a tropa harpista que saqueia as carroças no solo"),
-          'Sun Elf Archers (10), arqueiros escondidos nos bosques',
+          tt("Sun Elf Archers (10), arqueiros escondidos nos bosques"),
         ], note: tt("Os dragões atacam a escolta do alto, e as duas tropas chegam às carroças para saquear.") } },
       { id: 'mal', name: tt("Culto do Dragão"), points: 120, color: '#7a3a9a', requires: tt("Criaturas Malignas e Neutras, com pelo menos um dragão Maligno"),
         suggested: { code: 'NDAxOjQwMzoxMTY6MTE4OjAsMTAzOjEwOToxMTQ6MDowOjAsNTAxOjA6MDowOjAsNTA3OjA6MA', total: 119, list: [
@@ -1700,7 +1700,7 @@ export const ADVENTURES: Adventure[] = [
       tt("Os Harpistas começam a até 15 cm da borda oeste. O Culto começa a até 15 cm da borda leste. As criaturas são posicionadas pela preparação padrão para 2 jogadores."),
     ],
     specialRules: [
-      { title: 'O rio Winding Water', text: tt("O rio é um obstáculo só para criaturas no solo, que só o atravessam pela ponte. Uma criatura no solo que passaria por cima da água para encostada na margem. Criaturas voadoras que pousam, dão rasante ou são forçadas ao solo sobre o rio vão para a margem mais próxima e recebem uma ficha de Exaustão.") },
+      { title: tt("O rio Winding Water"), text: tt("O rio é um obstáculo só para criaturas no solo, que só o atravessam pela ponte. Uma criatura no solo que passaria por cima da água para encostada na margem. Criaturas voadoras que pousam, dão rasante ou são forçadas ao solo sobre o rio vão para a margem mais próxima e recebem uma ficha de Exaustão.") },
       { title: tt("A Ponte de Boareskyr"), text: tt("A ponte conta como solo comum. Uma criatura no solo sobre a ponte rola +1 dado de defesa contra ataques à distância, pela proteção das muretas de pedra.") },
       { title: tt("Bosques e ruína"), text: tt("Os bosques são obstáculos só para o solo e dão +1 dado de defesa contra ataques à distância a quem está dentro deles. A ruína da estalagem é um obstáculo para o solo e para o ar.") },
       { title: tt("As carroças do tesouro"), text: tt("Cada carroça é uma criatura terrestre do Culto que não ataca, não faz ações e não pode ser alvo de efeitos críticos. Ela tem Agilidade 0, Armadura 1 e 4 de Vida. Quem passa por cima dela é tratado como se passasse por um obstáculo.") },
@@ -1709,30 +1709,30 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("Ao entardecer"), text: tt("A batalha dura no máximo 8 rodadas. Usem fichas de duração para contar.") },
     ],
     objectives: [
-      { side: 'Culto do Dragão', text: [tt("Vence se 2 carroças escaparem pela borda oeste (depois da batalha 1)."), tt("Também vence se eliminar todas as criaturas dos Harpistas (depois da batalha 1).")] },
-      { side: 'Harpistas e aliados', text: [tt("Vencem se 2 carroças saírem do jogo, saqueadas ou destruídas (depois da batalha 2)."), tt("Também vencem se eliminarem todas as criaturas do Culto.")] },
-      { side: 'No fim da rodada 8', text: [tt("Se ninguém venceu, vence o Culto se tiver alguma carroça em jogo a oeste do rio; senão, vencem os Harpistas.")] },
+      { side: tt('Culto do Dragão'), text: [tt("Vence se 2 carroças escaparem pela borda oeste (depois da batalha 1)."), tt("Também vence se eliminar todas as criaturas dos Harpistas (depois da batalha 1).")] },
+      { side: tt('Harpistas e aliados'), text: [tt("Vencem se 2 carroças saírem do jogo, saqueadas ou destruídas (depois da batalha 2)."), tt("Também vencem se eliminarem todas as criaturas do Culto.")] },
+      { side: tt('No fim da rodada 8'), text: [tt("Se ninguém venceu, vence o Culto se tiver alguma carroça em jogo a oeste do rio; senão, vencem os Harpistas.")] },
     ],
     outcomes: [
       { id: '1', title: tt("O ouro segue para o Poço dos Dragões"), summary: tt("As carroças somem na poeira da Estrada do Comércio, e Claugiyliamatar conta de cabeça a parte que lhe cabe. Rezmir recebe a notícia com um sorriso e manda pregar no portão de Boareskyr o estandarte dos Harpistas que caiu no rio. Ninguém precisava saber que uma das carroças levava só pedras: era a isca para descobrir quem anda vendendo as rotas do Culto."), rewards: [tt("Culto do Dragão: 1 XP"), tt("+1 XP se as 3 carroças escaparam")] },
-      { id: '2', title: tt("O tesouro volta para a Costa da Espada"), summary: tt("Os Harpistas dividem o ouro em sacos pequenos para devolver às aldeias saqueadas, e Janic insiste em contar as moedas ela mesma, para garantir que ninguém a chame de distraída depois. Entre o ouro, eles acham uma lista com os nomes das próximas cidades que o Culto pretende atacar. Eyruaad voa na mesma noite para levá-la à mãe."), rewards: ['Harpistas e aliados: 1 XP', tt("+1 XP se as 3 carroças foram saqueadas ou destruídas")] },
+      { id: '2', title: tt("O tesouro volta para a Costa da Espada"), summary: tt("Os Harpistas dividem o ouro em sacos pequenos para devolver às aldeias saqueadas, e Janic insiste em contar as moedas ela mesma, para garantir que ninguém a chame de distraída depois. Entre o ouro, eles acham uma lista com os nomes das próximas cidades que o Culto pretende atacar. Eyruaad voa na mesma noite para levá-la à mãe."), rewards: [tt("Harpistas e aliados: 1 XP"), tt("+1 XP se as 3 carroças foram saqueadas ou destruídas")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 15, h: 90, side: 'bem', label: 'Harpistas e aliados' },
+        { x: 0, y: 0, w: 15, h: 90, side: 'bem', label: tt("Harpistas e aliados") },
         { x: 75, y: 0, w: 15, h: 90, side: 'mal', label: tt("Culto do Dragão") },
       ],
       tokens: [],
       terrain: [
         { kind: 'road', x: 0, y: 42.5, w: 90, h: 5, label: tt("Estrada do Comércio") },
-        { kind: 'river', x: 40, y: 0, w: 9, h: 40, label: 'Winding Water' },
-        { kind: 'river', x: 40, y: 50, w: 9, h: 40, label: 'Winding Water' },
+        { kind: 'river', x: 40, y: 0, w: 9, h: 40, label: tt("Winding Water") },
+        { kind: 'river', x: 40, y: 50, w: 9, h: 40, label: tt("Winding Water") },
         { kind: 'bridge', x: 40, y: 40, w: 9, h: 10, label: tt("Ponte de Boareskyr") },
         { kind: 'wagon', x: 57, y: 43, w: 6.5, h: 4, label: '1' },
         { kind: 'wagon', x: 65.5, y: 43, w: 6.5, h: 4, label: '2' },
         { kind: 'wagon', x: 74, y: 43, w: 6.5, h: 4, label: '3' },
-        { kind: 'grove', x: 18, y: 18, w: 10, h: 10, label: 'Bosque' },
-        { kind: 'grove', x: 22, y: 62, w: 10, h: 10, label: 'Bosque' },
+        { kind: 'grove', x: 18, y: 18, w: 10, h: 10, label: tt("Bosque") },
+        { kind: 'grove', x: 22, y: 62, w: 10, h: 10, label: tt("Bosque") },
         { kind: 'ruin', x: 60, y: 62, w: 6, h: 4, label: tt("Ruína") },
       ],
       note: tt("O rio e a ponte têm posição fixa, e as carroças começam em fila na estrada, a leste do rio. Os bosques e a ruína são colocados pelos jogadores; o mapa mostra uma distribuição possível."),
@@ -1790,13 +1790,13 @@ export const ADVENTURES: Adventure[] = [
       { title: tt("As Máscaras Dracônicas"), text: tt("Cada máscara é uma criatura terrestre do Culto que não se move, não ataca e não faz ações. Ela tem Agilidade 0, Armadura 2 e 3 de Vida, e é imune a efeitos críticos. Uma máscara destruída por dano sai da mesa.") },
       { title: tt("Ação: arrancar a máscara"), text: tt("Uma criatura dos Dragões Metálicos, no solo ou em rasante, a Alcance 1 de uma máscara e sem nenhuma criatura do Culto a Alcance 1 dela (Tiamat não conta), pode usar a Ação para arrancar a máscara: ela sai da mesa.") },
       { title: tt("A dor da Rainha"), text: tt("Cada vez que uma máscara sai da mesa, Tiamat recebe 1 Carta de Dano virada para cima.") },
-      { title: 'O ritual', text: tt("No começo de cada Fase Final, o Culto ganha 1 ficha de invocação para cada máscara que tenha uma criatura do Culto a Alcance 1 dela e nenhuma criatura dos Dragões Metálicos a Alcance 1. Tiamat conta para as máscaras ao alcance dela.") },
-      { title: 'A cratera', text: tt("As rochas de basalto são obstáculos para o solo e para o ar. A batalha dura no máximo 8 rodadas.") },
+      { title: tt("O ritual"), text: tt("No começo de cada Fase Final, o Culto ganha 1 ficha de invocação para cada máscara que tenha uma criatura do Culto a Alcance 1 dela e nenhuma criatura dos Dragões Metálicos a Alcance 1. Tiamat conta para as máscaras ao alcance dela.") },
+      { title: tt("A cratera"), text: tt("As rochas de basalto são obstáculos para o solo e para o ar. A batalha dura no máximo 8 rodadas.") },
     ],
     objectives: [
-      { side: 'Culto do Dragão', text: [tt("Vence na hora ao chegar a 10 fichas de invocação: Tiamat se liberta do portal (depois da batalha 1)."), tt("Também vence se eliminar todas as criaturas dos Dragões Metálicos.")] },
-      { side: 'Dragões Metálicos', text: [tt("Vencem na hora quando a terceira máscara sair da mesa: o portal se fecha e Tiamat volta para Avernus (depois da batalha 2).")] },
-      { side: 'No fim da rodada 8', text: [tt("Se ninguém venceu, vence o Culto se tiver 6 ou mais fichas de invocação; senão, vencem os Dragões Metálicos.")] },
+      { side: tt('Culto do Dragão'), text: [tt("Vence na hora ao chegar a 10 fichas de invocação: Tiamat se liberta do portal (depois da batalha 1)."), tt("Também vence se eliminar todas as criaturas dos Dragões Metálicos.")] },
+      { side: tt('Dragões Metálicos'), text: [tt("Vencem na hora quando a terceira máscara sair da mesa: o portal se fecha e Tiamat volta para Avernus (depois da batalha 2).")] },
+      { side: tt('No fim da rodada 8'), text: [tt("Se ninguém venceu, vence o Culto se tiver 6 ou mais fichas de invocação; senão, vencem os Dragões Metálicos.")] },
     ],
     outcomes: [
       { id: '1', title: tt("A Rainha pisa em Faerûn"), summary: tt("As cinco cabeças rugem ao mesmo tempo e a cratera inteira treme quando Tiamat arranca as patas do portal. Os dragões metálicos recuam para o sul, levando os feridos, enquanto os Wyrmspeakers se ajoelham na cinza. A notícia vai correr a Costa da Espada em poucos dias, e todas as cidades vão olhar para o céu à procura de cinco sombras."), rewards: [tt("Culto do Dragão: 2 XP")] },
@@ -1814,7 +1814,7 @@ export const ADVENTURES: Adventure[] = [
         { kind: 'mask', x: 61.3, y: 46.3, w: 3.8, h: 3.8, label: 'A' },
         { kind: 'mask', x: 28.7, y: 46.3, w: 3.8, h: 3.8, label: 'N' },
         { kind: 'mask', x: 68, y: 30, w: 3.8, h: 3.8, label: 'B' },
-        { kind: 'mask', x: 22, y: 30, w: 3.8, h: 3.8, label: 'Ve' },
+        { kind: 'mask', x: 22, y: 30, w: 3.8, h: 3.8, label: tt("Ve") },
         { kind: 'pillar', x: 12, y: 58, w: 6, h: 6, label: 'Rocha' },
         { kind: 'pillar', x: 72, y: 60, w: 6, h: 6, label: 'Rocha' },
         { kind: 'pillar', x: 42, y: 64, w: 6, h: 6, label: 'Rocha' },
@@ -1844,8 +1844,8 @@ export const ADVENTURES: Adventure[] = [
       tt("Fichas de exaustão"),
     ],
     sides: [
-      { id: 'balagos', name: 'Balagos', creatureUid: 101, points: 60, color: '#c0282d' },
-      { id: 'eshaedra', name: 'Eshaedra', creatureUid: 103, points: 55, color: '#1f6fb5' },
+      { id: 'balagos', name: tt("Balagos"), creatureUid: 101, points: 60, color: '#c0282d' },
+      { id: 'eshaedra', name: tt("Eshaedra"), creatureUid: 103, points: 55, color: '#1f6fb5' },
     ],
     synopsis: [
       tt("Dragões azuis fazem seus ninhos em desertos e caçam dentro das tempestades que eles mesmos atraem. Eshaedra guarda uma ninhada num campo de dunas, e Balagos, que nunca esqueceu quem entrou no seu covil, descobriu onde fica."),
@@ -1859,17 +1859,17 @@ export const ADVENTURES: Adventure[] = [
       tt("Eshaedra começa a até alcance 1 do ninho, em qualquer direção. Balagos começa na faixa da borda norte, a até 15 cm dela e a pelo menos 30 cm de cada canto."),
     ],
     specialRules: [
-      { title: 'A tempestade', text: tt("Em cada Fase Final, tirem 1 ficha de duração da pilha. Quando a última sair, a areia baixa e a aventura termina.") },
-      { title: 'Areia nos olhos', text: tt("Enquanto houver tempestade, ataques a alcance 3 ou mais rolam 1 dado de ataque a menos. Criaturas do Tipo de Energia Raio ignoram esta regra: é o clima delas.") },
-      { title: 'Raios', text: tt("Em cada Fase Final, depois de tirar a ficha de duração, Eshaedra rola 1 dado de ataque. Num resultado de crítico, um raio cai sobre a criatura voadora mais distante do ninho: ela sofre 1 de dano normal, que penetra a Armadura. Criaturas do Tipo de Energia Raio não são atingidas.") },
+      { title: tt("A tempestade"), text: tt("Em cada Fase Final, tirem 1 ficha de duração da pilha. Quando a última sair, a areia baixa e a aventura termina.") },
+      { title: tt("Areia nos olhos"), text: tt("Enquanto houver tempestade, ataques a alcance 3 ou mais rolam 1 dado de ataque a menos. Criaturas do Tipo de Energia Raio ignoram esta regra: é o clima delas.") },
+      { title: tt("Raios"), text: tt("Em cada Fase Final, depois de tirar a ficha de duração, Eshaedra rola 1 dado de ataque. Num resultado de crítico, um raio cai sobre a criatura voadora mais distante do ninho: ela sofre 1 de dano normal, que penetra a Armadura. Criaturas do Tipo de Energia Raio não são atingidas.") },
       { title: tt("Ação: pegar um ovo"), text: tt("Uma criatura do lado de Balagos a até alcance 1 de uma ficha de objetivo pode usar a Ação para pegá-la e virá-la. Se for uma pedra (3 ou 4), a ficha sai do jogo e a criatura recebe uma ficha de exaustão pela raiva. Se for um ovo (1 ou 2), a criatura o carrega na carta. Cada criatura carrega no máximo 1 ovo.") },
       { title: tt("Carregar um ovo"), text: tt("A criatura com um ovo não pode fazer manobras vermelhas e rola 1 dado de defesa a menos. Se sofrer 2 ou mais de dano de uma mesma fonte num turno, larga o ovo logo atrás da base, com o número para cima. Qualquer criatura do lado de Eshaedra a até alcance 1 de um ovo largado pode usar a Ação para devolvê-lo ao ninho, encostado na ficha de aventura.") },
-      { title: 'A fuga', text: tt("A criatura com um ovo que sai da área pela borda norte não é derrotada: ela escapa e o ovo conta como roubado. Sair por qualquer outra borda segue a regra normal de fuga do campo de batalha, e o ovo volta ao ninho.") },
+      { title: tt("A fuga"), text: tt("A criatura com um ovo que sai da área pela borda norte não é derrotada: ela escapa e o ovo conta como roubado. Sair por qualquer outra borda segue a regra normal de fuga do campo de batalha, e o ovo volta ao ninho.") },
       { title: tt("A mãe"), text: tt("Eshaedra rola 1 dado de defesa a mais enquanto estiver a até alcance 1 do ninho.") },
     ],
     objectives: [
       {
-        side: 'Balagos',
+        side: tt('Balagos'),
         text: [
           tt("Vitória total: roubar os 2 ovos verdadeiros antes de a tempestade acabar (desfecho 1)."),
           tt("Vitória parcial: roubar 1 ovo verdadeiro antes de a tempestade acabar (desfecho 2)."),
@@ -1877,7 +1877,7 @@ export const ADVENTURES: Adventure[] = [
         ],
       },
       {
-        side: 'Eshaedra',
+        side: tt('Eshaedra'),
         text: [
           tt("Vitória total: derrotar Balagos, ou a tempestade acabar com os 2 ovos verdadeiros no ninho e nenhuma criatura de Balagos carregando um ovo (desfecho 3)."),
           tt("Se Eshaedra for derrotada, Balagos tem até a tempestade acabar para pegar e levar o que conseguir."),
@@ -1885,13 +1885,13 @@ export const ADVENTURES: Adventure[] = [
       },
     ],
     outcomes: [
-      { id: '1', title: tt("Os dois ovos levados"), summary: tt("Balagos sai da tempestade com a ninhada inteira. Eshaedra passa a lhe dever obediência, e o vermelho ganha uma aliada contra a vontade dela."), rewards: ['Balagos: 2 XP'] },
-      { id: '2', title: tt("Um ovo levado"), summary: tt("Um dos ovos some com o vermelho. Eshaedra guarda o outro e jura reaver o primeiro, o que dá a Balagos uma vantagem sobre ela nas próximas vezes em que se encontrarem."), rewards: ['Balagos: 1 XP', tt("Eshaedra: 1 XP se derrotou alguma criatura de Balagos")] },
-      { id: '3', title: 'O ninho resiste', summary: tt("A areia baixa e o ninho está inteiro. Balagos voa para longe com as pedras que achou e uma lição sobre dragões azuis no próprio deserto."), rewards: ['Eshaedra: 2 XP'] },
+      { id: '1', title: tt("Os dois ovos levados"), summary: tt("Balagos sai da tempestade com a ninhada inteira. Eshaedra passa a lhe dever obediência, e o vermelho ganha uma aliada contra a vontade dela."), rewards: [tt("Balagos: 2 XP")] },
+      { id: '2', title: tt("Um ovo levado"), summary: tt("Um dos ovos some com o vermelho. Eshaedra guarda o outro e jura reaver o primeiro, o que dá a Balagos uma vantagem sobre ela nas próximas vezes em que se encontrarem."), rewards: [tt("Balagos: 1 XP"), tt("Eshaedra: 1 XP se derrotou alguma criatura de Balagos")] },
+      { id: '3', title: tt("O ninho resiste"), summary: tt("A areia baixa e o ninho está inteiro. Balagos voa para longe com as pedras que achou e uma lição sobre dragões azuis no próprio deserto."), rewards: [tt("Eshaedra: 2 XP")] },
     ],
     map: {
       areas: [
-        { x: 30, y: 0, w: 30, h: 15, side: 'balagos', label: 'Balagos (borda norte)' },
+        { x: 30, y: 0, w: 30, h: 15, side: 'balagos', label: tt("Balagos (borda norte)") },
         { x: 37.5, y: 56, w: 15, h: 12, side: 'eshaedra', label: tt("Eshaedra, a até alcance 1 do ninho") },
       ],
       tokens: [
@@ -1934,7 +1934,7 @@ export const ADVENTURES: Adventure[] = [
       },
       {
         id: 'cultos',
-        name: 'Cultos Elementais',
+        name: tt("Cultos Elementais"),
         points: 160,
         color: '#b2452c',
         requires: tt("Um líder de culto (Bastian Embers, Valen Shatterhelm, Mortimer Flax ou Aeryn Crestin) e criaturas de pelo menos dois cultos diferentes. Só criaturas de alinhamento Mau; no máximo um dragão."),
@@ -1952,7 +1952,7 @@ export const ADVENTURES: Adventure[] = [
       tt("A iniciativa segue a regra de Construção de Legiões: quem gastou menos pontos decide."),
     ],
     specialRules: [
-      { title: 'A noite', text: tt("Em cada Fase Final, tirem 1 ficha de duração da pilha da noite. Quando a última sair, o sol nasce, os reforços do clã chegam e a aventura termina.") },
+      { title: tt("A noite"), text: tt("Em cada Fase Final, tirem 1 ficha de duração da pilha da noite. Quando a última sair, o sol nasce, os reforços do clã chegam e a aventura termina.") },
       { title: tt("Ação: sabotar uma forja"), text: tt("Uma criatura dos cultos a até alcance 1 de uma forja acesa pode usar a Ação para tirar 1 brasa dela. Criaturas do Culto do Fogo ou do Culto da Terra tiram 2 brasas, porque conhecem o fogo e a pedra. Quando sai a última brasa, a forja se apaga: coloquem uma ficha de efeito sobre ela.") },
       { title: tt("Ação: alimentar o fogo"), text: tt("Uma criatura Anã a até alcance 1 de uma forja ainda acesa pode usar a Ação para devolver 1 brasa a ela, até o máximo de 3. Uma forja apagada não volta a acender.") },
       { title: tt("Virotes da forja"), text: tt("Uma Arma de Cerco Anã a até alcance 2 de uma forja acesa rola 1 dado de ataque a mais nos seus ataques à distância.") },
@@ -1962,14 +1962,14 @@ export const ADVENTURES: Adventure[] = [
     ],
     objectives: [
       {
-        side: 'Cultos Elementais',
+        side: tt('Cultos Elementais'),
         text: [
           tt("Vitória total: apagar as 3 forjas antes do nascer do sol (desfecho 1)."),
           tt("Vitória parcial: ter 2 forjas apagadas quando o sol nascer, ou derrotar Ulfgar Ironfist, sem apagar as 3 (desfecho 2)."),
         ],
       },
       {
-        side: 'Clã Ironfist',
+        side: tt('Clã Ironfist'),
         text: [
           tt("Vitória total: chegar ao nascer do sol com pelo menos 2 forjas acesas e Ulfgar vivo, ou derrotar todas as criaturas dos cultos (desfecho 3)."),
           tt("Se o sol nascer com 1 forja acesa ou com Ulfgar caído, os cultos ficam com a vitória parcial."),
@@ -1977,13 +1977,13 @@ export const ADVENTURES: Adventure[] = [
       },
     ],
     outcomes: [
-      { id: '1', title: tt("As três forjas apagadas"), summary: tt("O pátio amanhece frio. Os cultos se dispersam antes da chegada dos reforços, cada profeta contando a vitória como sua, e a aliança entre eles começa a rachar na mesma manhã."), rewards: ['Cultos: 2 XP'] },
-      { id: '2', title: 'A fortaleza ferida', summary: tt("Os reforços encontram fogo em parte das forjas e um clã exausto. O metal vai demorar meses para voltar a sair na quantidade de antes, e os cultos ganham esse tempo."), rewards: ['Cultos: 1 XP', tt("Clã: 1 XP se Ulfgar estiver vivo")] },
-      { id: '3', title: 'O fogo resiste', summary: tt("O sol nasce sobre as balistas ainda quentes. Ulfgar manda os primeiros virotes da manhã para as fortalezas vizinhas, e os cultos voltam a brigar entre si pela culpa."), rewards: [tt("Clã: 2 XP")] },
+      { id: '1', title: tt("As três forjas apagadas"), summary: tt("O pátio amanhece frio. Os cultos se dispersam antes da chegada dos reforços, cada profeta contando a vitória como sua, e a aliança entre eles começa a rachar na mesma manhã."), rewards: [tt("Cultos: 2 XP")] },
+      { id: '2', title: tt("A fortaleza ferida"), summary: tt("Os reforços encontram fogo em parte das forjas e um clã exausto. O metal vai demorar meses para voltar a sair na quantidade de antes, e os cultos ganham esse tempo."), rewards: [tt("Cultos: 1 XP"), tt("Clã: 1 XP se Ulfgar estiver vivo")] },
+      { id: '3', title: tt("O fogo resiste"), summary: tt("O sol nasce sobre as balistas ainda quentes. Ulfgar manda os primeiros virotes da manhã para as fortalezas vizinhas, e os cultos voltam a brigar entre si pela culpa."), rewards: [tt("Clã: 2 XP")] },
     ],
     map: {
       areas: [
-        { x: 0, y: 0, w: 90, h: 15, side: 'cultos', label: 'Cultos Elementais (borda norte)' },
+        { x: 0, y: 0, w: 90, h: 15, side: 'cultos', label: tt("Cultos Elementais (borda norte)") },
         { x: 0, y: 75, w: 90, h: 15, side: 'cla', label: tt("Clã Ironfist (borda sul, o portão)") },
       ],
       tokens: [
@@ -2032,7 +2032,7 @@ export const STAGES: Record<string, Stage[]> = {
       codes: ['4.1', '4.2', '4.3'],
     },
     {
-      id: 'onda3', title: 'Atravessar a tempestade', wave: 'Onda 3',
+      id: 'onda3', title: tt("Atravessar a tempestade"), wave: 'Onda 3',
       summary: tt("Com as Chaves na mão, ninguém consegue passar pela tempestade que protege o palácio. O livro que Legunt carregava aponta a rainha harpia Sycorax, exilada da Ilha da Tempestade, como a única que conhece o caminho. O ritual dela abre um portal para o olho do temporal, onde a dragoa de prata Vakka guarda a Agulha da Corrente e o Culto chega pelo mesmo caminho."),
       codes: ['5.1', '5.2', '5.3'],
     },
@@ -2058,12 +2058,12 @@ export const STAGES: Record<string, Stage[]> = {
 
 /* O que cada capítulo revela ou entrega para o capítulo seguinte. */
 export const CHAPTER_HOOKS: Record<string, string> = {
-  '1': 'Balagos descobre quem invadiu o covil.',
+  '1': tt("Balagos descobre quem invadiu o covil."),
   '2': tt("Galadaeros recebe a missão de achar o Cemitério Primordial."),
   '3.1': tt("O Tomo de Nomes cita o \"Baronato Inferior\"."),
   '3.2': tt("Maximilian revela Luminos V, o Guardião do Cemitério."),
   '3.3': tt("Nymmestra se alia a Galadaeros."),
-  '3.4': 'A avalanche descobre o monumento a Luminos.',
+  '3.4': tt("A avalanche descobre o monumento a Luminos."),
   '3.5': tt("A canção dos anões: a corrente ancora o reino de Luminos."),
   '3.6': tt("A Agulha da Corrente fica nas Ilhas Moonshae."),
   '3.7': tt("Rezmir sabe de tudo, mas não achou a Agulha."),
@@ -2074,7 +2074,7 @@ export const CHAPTER_HOOKS: Record<string, string> = {
   '5.2': tt("Uma moeda abre o portal para o olho da tempestade."),
   '5.3': tt("Vakka guia o voo até os três portões do Palácio das Nuvens."),
   '6.1': tt("O Tuning Fork acalma as sentinelas e gira o primeiro mecanismo."),
-  '6.2': 'O 7th Shard of Law vence a ventania e gira o segundo mecanismo.',
+  '6.2': tt("O 7th Shard of Law vence a ventania e gira o segundo mecanismo."),
   '6.3': tt("O portão do pátio do palácio se abre."),
   '7.1': tt("As portas não abrem, mas há uma passagem secreta pequena."),
   '7.2': tt("Luminos abre o portal para o Cemitério Primordial."),

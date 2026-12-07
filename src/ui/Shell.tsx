@@ -72,15 +72,15 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
           <span className="brand-sub">{tt("Portal de D&D Attack Wing")}</span>
         </div>
       </Link>
-      <Link to="/construtor" className={`nav-legion${target != null && total > target ? ' is-over' : ''}${n ? '' : ' is-empty'}`} title={tt("{0}: {1}{2} pontos", name, total, target != null ? ` de ${target}` : '')}>
+      <Link to="/construtor" className={`nav-legion${target != null && total > target ? ' is-over' : ''}${n ? '' : ' is-empty'}`} title={tt("{0}: {1}{2} pontos", name, total, target != null ? tt(" de {0}", target) : '')}>
         <span className="nav-legion-ic" aria-hidden>{n || '+'}</span>
         <span className="nav-legion-txt">
           <b>{n ? name : tt("Nenhuma legião aberta")}</b>
-          <small>{n ? tt("{0} criatura{1} · {2}{3} pts", n, n > 1 ? 's' : '', total, target != null ? ` de ${target}` : '') : tt("Começar no construtor")}</small>
+          <small>{n ? tt("{0} criatura{1} · {2}{3} pts", n, n > 1 ? 's' : '', total, target != null ? tt(" de {0}", target) : '') : tt("Começar no construtor")}</small>
           {n > 0 && target != null && <i style={{ '--w': Math.min(1, total / target) } as React.CSSProperties} />}
         </span>
       </Link>
-      <nav className="nav" aria-label="Principal">
+      <nav className="nav" aria-label={tt("Principal")}>
         <NavLink to="/" end className={navClass}>
           <span className="nav-ic" title={tt("Início")}><NavIcon d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z" /></span> <span className="nav-label">{tt("Início")}</span>
         </NavLink>
@@ -124,7 +124,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
         <Link to="/" className="topbar-brand"><Mark size={22} light /> Attack Wing</Link>
         <div className="topbar-slot">{topbar ?? (
           <button type="button" className="search-trigger" onClick={openSearch}>
-            <NavIcon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /> <span>{tt("Buscar cartas")}</span> <kbd>Ctrl K</kbd>
+            <NavIcon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /> <span>{tt("Buscar cartas")}</span> <kbd>{tt("Ctrl K")}</kbd>
           </button>
         )}</div>
         <button type="button" className="search-mini" aria-label={tt("Buscar cartas")} onClick={openSearch}><NavIcon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /></button>
@@ -132,7 +132,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
       <main className="sheet">{children}</main>
 
       {menuOpen && (
-        <div className="menu-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="menu-sheet" role="dialog" aria-modal="true" aria-label={tt("Menu")}>
           <button className="icon-btn menu-close" aria-label={tt("Fechar menu")} onClick={() => setMenuOpen(false)}>×</button>
           {nav}
         </div>
@@ -144,7 +144,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
               <NavIcon d={t.icon} /><span>{t.label}</span>
             </NavLink>
           ))}
-          <button type="button" onClick={() => setMenuOpen(true)}><NavIcon d="M4 7h16M4 12h16M4 17h16" /><span>Menu</span></button>
+          <button type="button" onClick={() => setMenuOpen(true)}><NavIcon d="M4 7h16M4 12h16M4 17h16" /><span>{tt("Menu")}</span></button>
         </nav>
       )}
       {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}

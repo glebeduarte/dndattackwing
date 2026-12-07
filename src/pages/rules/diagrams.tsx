@@ -23,10 +23,10 @@ function Base({ x, y, size = 6, rot = 0, color = SEAL, label }: { x: number; y: 
 
 export function PhaseCycle() {
   const phases = [
-    ['Planejamento', tt("Todos escolhem a manobra de cada criatura, em segredo, no disco.")],
+    [tt("Planejamento"), tt("Todos escolhem a manobra de cada criatura, em segredo, no disco.")],
     [tt("Ativação"), tt("Uma criatura por vez, do menor nível para o maior: revela, move, ação.")],
-    ['Combate', tt("Uma criatura por vez, do maior nível para o menor: um ataque cada.")],
-    ['Final', tt("Efeitos de fim de rodada, criaturas derrotadas saem, fichas são limpas.")],
+    [tt("Combate"), tt("Uma criatura por vez, do maior nível para o menor: um ataque cada.")],
+    [tt("Final"), tt("Efeitos de fim de rodada, criaturas derrotadas saem, fichas são limpas.")],
   ];
   return (
     <ol className="rg-cycle">
@@ -43,9 +43,9 @@ export function PhaseCycle() {
 
 export function LevelOrder() {
   const cs = [
-    { n: 'Balagos', l: 8, c: SEAL },
-    { n: 'Eshaedra', l: 9, c: BLUE },
-    { n: 'Galadaeros', l: 10, c: COPPER },
+    { n: tt("Balagos"), l: 8, c: SEAL },
+    { n: tt("Eshaedra"), l: 9, c: BLUE },
+    { n: tt("Galadaeros"), l: 10, c: COPPER },
   ];
   return (
     <div className="rg-order">
@@ -68,7 +68,7 @@ export function ManeuverTypes() {
     { t: tt("Curva"), d: tt("Avança e desvia de leve; termina girada 45°."), path: 'M20 46 L20 30 Q20 14 32 10', end: [32, 10, 45] },
     { t: tt('Curva acentuada'), d: tt("Vira forte para o lado; termina girada 90°."), path: 'M14 46 L14 26 Q14 16 24 16 L34 16', end: [34, 16, 90] },
     { t: tt("Volta"), d: tt("Mesmo gabarito da reta, mas termina virada para trás (180°)."), path: 'M20 46 L20 12', end: [20, 12, 180] },
-    { t: 'Recuo', d: tt("Anda para trás em linha reta, sem girar."), path: 'M20 18 L20 46', end: [20, 46, 0], back: true },
+    { t: tt("Recuo"), d: tt("Anda para trás em linha reta, sem girar."), path: 'M20 18 L20 46', end: [20, 46, 0], back: true },
     { t: tt("Pivô"), d: tt("Fica no lugar e pode girar 90° ou 180°."), path: '', end: [20, 28, 90], pivot: true },
   ];
   return (
@@ -135,7 +135,7 @@ export function ArcDiagram() {
       </svg>
       <ul className="rg-fig-key">
         <li><span className="sw" style={{ background: SEAL, opacity: 0.4 }} />  {tt("Arco frontal, a mesma cunha desenhada na base")}</li>
-        <li><span className="sw" style={{ background: BLUE, opacity: 0.3 }} /> Arco traseiro</li>
+        <li><span className="sw" style={{ background: BLUE, opacity: 0.3 }} />  {tt("Arco traseiro")}</li>
         <li><span className="sw" style={{ background: GREEN }} />  {tt("Alvos dentro de um arco")}</li>
         <li><span className="sw" style={{ background: MUTED }} />  {tt("Alvo fora dos dois arcos: não pode ser atacado")}</li>
       </ul>
@@ -149,7 +149,7 @@ export function AltitudeTable() {
   return (
     <table className="rg-table">
       <thead>
-        <tr><th>Quem ataca, corpo a corpo</th><th>{tt("Alvo no chão")}</th><th>{tt("Alvo no ar")}</th></tr>
+        <tr><th>{tt("Quem ataca, corpo a corpo")}</th><th>{tt("Alvo no chão")}</th><th>{tt("Alvo no ar")}</th></tr>
       </thead>
       <tbody>
         <tr><td><img src="/icons/charge.png" alt="" width={18} height={18} />  {tt("No chão (ficha de Solo)")}</td><td>{tt("Sim")}</td><td>{tt("Não")}</td></tr>
@@ -176,7 +176,7 @@ export function AreaAttacks() {
           <Base x={30} y={12} size={6} color={GREEN} />
           <Base x={46} y={22} size={6} color={MUTED} />
         </svg>
-        <figcaption><strong>Linha</strong>{tt("A régua sai da base, dentro do arco frontal, e acerta cada criatura que tocar.")}</figcaption>
+        <figcaption><strong>{tt("Linha")}</strong>{tt("A régua sai da base, dentro do arco frontal, e acerta cada criatura que tocar.")}</figcaption>
       </figure>
       <figure>
         <svg viewBox="0 0 60 60" aria-hidden>
@@ -199,7 +199,7 @@ export function AreaAttacks() {
           <Base x={42} y={26} size={6} color={GREEN} />
           <Base x={52} y={46} size={6} color={MUTED} />
         </svg>
-        <figcaption><strong>Estouro</strong>{tt("A ficha de estouro vai para um ponto dentro do arco e do alcance; dali se mede a área.")}</figcaption>
+        <figcaption><strong>{tt("Estouro")}</strong>{tt("A ficha de estouro vai para um ponto dentro do arco e do alcance; dali se mede a área.")}</figcaption>
       </figure>
     </div>
   );
@@ -215,7 +215,7 @@ export function DiceFaces() {
           <li><img src="/icons/hit.png" alt="" width={22} height={22} /> <strong>{tt("Acerto")}</strong>  {tt("1 de dano normal")}</li>
           <li><img src="/icons/critical.png" alt="" width={22} height={22} /> <strong>{tt("Crítico")}</strong>  {tt("1 de dano crítico, ignora a Armadura")}</li>
           <li><img src="/icons/concentrate.png" alt="" width={22} height={22} /> <strong>{tt("Olho")}</strong>  {tt("nada, a menos que uma ficha de Concentração o converta")}</li>
-          <li><span className="rg-blank" /> <strong>{tt("Branco")}</strong> nada</li>
+          <li><span className="rg-blank" /> <strong>{tt("Branco")}</strong>  {tt("nada")}</li>
         </ul>
       </div>
       <div className="rg-die-set">
@@ -223,7 +223,7 @@ export function DiceFaces() {
         <ul>
           <li><img src="/icons/dodge.png" alt="" width={22} height={22} /> <strong>{tt("Esquiva")}</strong>  {tt("cancela 1 acerto ou crítico")}</li>
           <li><img src="/icons/concentrate.png" alt="" width={22} height={22} /> <strong>{tt("Olho")}</strong>  {tt("nada, a menos que uma ficha de Concentração o converta")}</li>
-          <li><span className="rg-blank" /> <strong>{tt("Branco")}</strong> nada</li>
+          <li><span className="rg-blank" /> <strong>{tt("Branco")}</strong>  {tt("nada")}</li>
         </ul>
       </div>
     </div>
@@ -266,8 +266,8 @@ export function SetupDiagram({ players }: { players: 2 | 3 }) {
         )}
       </svg>
       <ul className="rg-fig-key">
-        <li><span className="sw" style={{ background: SEAL }} /> Jogador 1{players === 3 ? tt(", no meio da borda") : ''}</li>
-        <li><span className="sw" style={{ background: BLUE }} /> Jogador 2{players === 3 ? ', num canto' : ''}</li>
+        <li><span className="sw" style={{ background: SEAL }} />  {tt("Jogador 1")}{players === 3 ? tt(", no meio da borda") : ''}</li>
+        <li><span className="sw" style={{ background: BLUE }} />  {tt("Jogador 2")}{players === 3 ? tt(", num canto") : ''}</li>
         {players === 3 && <li><span className="sw" style={{ background: COPPER }} />  {tt("Jogador 3, no outro canto")}</li>}
       </ul>
       <figcaption>

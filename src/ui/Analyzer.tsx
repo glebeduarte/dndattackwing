@@ -32,7 +32,7 @@ export function AnalyzerDialog({ onClose }: { onClose(): void }) {
               <div className={`an-score${a.score >= 68 ? ' is-good' : a.score >= 55 ? ' is-mid' : ' is-low'}`}><b className="num">{a.score}</b><small>{tt("de 100")}</small></div>
               <div>
                 <p className="an-verdict">{a.verdict}</p>
-                <p className="muted">{name} · estilo <b>{a.archetype}</b></p>
+                <p className="muted">{name}  {tt("· estilo")} <b>{a.archetype}</b></p>
               </div>
             </div>
             <ul className="an-metrics">
@@ -46,11 +46,11 @@ export function AnalyzerDialog({ onClose }: { onClose(): void }) {
             </ul>
             <div className="an-cols">
               {a.strengths.length > 0 && <section><h3>{tt("Pontos fortes")}</h3><ul>{a.strengths.map((x) => <li key={x}>{x}</li>)}</ul></section>}
-              {a.risks.length > 0 && <section className="an-risk"><h3>Riscos</h3><ul>{a.risks.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+              {a.risks.length > 0 && <section className="an-risk"><h3>{tt("Riscos")}</h3><ul>{a.risks.map((x) => <li key={x}>{x}</li>)}</ul></section>}
             </div>
             <InsightView insight={a.insight} />
             <section className="an-strat"><h3>{tt("Como jogar com ela")}</h3><ol>{a.strategy.map((x) => <li key={x}>{x}</li>)}</ol></section>
-            {a.tips.length > 0 && <section><h3>Ajustes sugeridos</h3><ul>{a.tips.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+            {a.tips.length > 0 && <section><h3>{tt("Ajustes sugeridos")}</h3><ul>{a.tips.map((x) => <li key={x}>{x}</li>)}</ul></section>}
             <p className="muted an-note">{tt("A análise usa os números das cartas e os princípios do jogo (pontos, ativações, iniciativa, dados esperados, ações exigidas pelas melhorias) e lê o texto de cada habilidade para achar combinações, atritos e o momento de usar. Não conhece a legião do adversário nem o cenário.")}</p>
           </>
         )}

@@ -57,7 +57,7 @@ function sortBy<T extends { uid: number; name: string; cost: any }>(list: T[], k
   return out;
 }
 
-export const CREATURE_GROUPS: [string, string][] = [['dragao', tt("Dragões")], ['tropa', 'Tropas'], ['heroi', tt("Heróis e montarias")], ['monstro', 'Monstros']];
+export const CREATURE_GROUPS: [string, string][] = [['dragao', tt("Dragões")], ['tropa', tt("Tropas")], ['heroi', tt("Heróis e montarias")], ['monstro', tt("Monstros")]];
 export function creatureGroup(d: CreatureData) {
   const ids = d.identifiers ?? [];
   if (ids.includes('Dragon')) return 'dragao';
@@ -136,7 +136,7 @@ export function Catalog({ tab, setTab, filters, setFilters, selection, onPreview
   const patch = (p: Partial<Filters>) => setFilters({ ...filters, ...p });
   const sets = ALL_SETS;
 const focusC = filters.forKey != null ? legion.creatures.find((c) => c.key === filters.forKey) : undefined;
-  const L: Record<string, string> = { Good: 'Bom', Neutral: 'Neutro', Evil: 'Mau', Small: tt("Base pequena"), Large: tt("Base grande"), Huge: tt("Base enorme"), Dodge: tt("Esquiva"), Target: 'Alvo', Concentrate: tt("Concentração"), Charge: 'Investida', Feint: 'Finta', unica: tt("Única"), ataque: tt("Ataque"), acao: tt("Ação"), area: tt("Em área"), penetra: tt("Atravessa Armadura"), artefato: 'Artefato', voa: 'Voa', terrestre: 'Terrestre' };
+  const L: Record<string, string> = { Good: tt("Bom"), Neutral: tt("Neutro"), Evil: tt("Mau"), Small: tt("Base pequena"), Large: tt("Base grande"), Huge: tt("Base enorme"), Dodge: tt("Esquiva"), Target: tt("Alvo"), Concentrate: tt("Concentração"), Charge: tt("Investida"), Feint: tt("Finta"), unica: tt("Única"), ataque: tt("Ataque"), acao: tt("Ação"), area: tt("Em área"), penetra: tt("Atravessa Armadura"), artefato: tt("Artefato"), voa: tt("Voa"), terrestre: tt("Terrestre") };
   const without = (k: 'align' | 'levels' | 'base' | 'only' | 'acts', v: string) => () => patch({ [k]: (filters[k] ?? []).filter((x) => x !== v) } as Partial<Filters>);
   const activeChips: [string, () => void][] = [
     ...(['align', 'base', 'only', 'acts'] as const).flatMap((k) => (filters[k] ?? []).map((v) => [L[v] ?? v, without(k, v)] as [string, () => void])),
@@ -160,19 +160,20 @@ const focusC = filters.forKey != null ? legion.creatures.find((c) => c.key === f
           {tt("Criaturas")} <span className="num tab-count">{catalog.creatures.length}</span>
         </button>
         <button role="tab" aria-selected={tab === 'upgrades'} className={tab === 'upgrades' ? 'tab is-active' : 'tab'} onClick={() => setTab('upgrades')}>
-          Upgrades <span className="num tab-count">{catalog.upgrades.length}</span>
+          
+          {tt("Upgrades")} <span className="num tab-count">{catalog.upgrades.length}</span>
         </button>
       </div>
 
       {focusC && tab === 'upgrades' && (
         <div className="focus-banner">
-          <p>Escolhendo <b>{SLOT_LABEL[filters.slot] ?? 'melhoria'}</b> para <b>{focusC.name}</b>. Toque em <b>Equipar</b>  {tt("na carta.")}</p>
+          <p>{tt("Escolhendo")} <b>{SLOT_LABEL[filters.slot] ?? tt('melhoria')}</b>  {tt("para")} <b>{focusC.name}</b>. {tt('Toque em')} <b>{tt("Equipar")}</b>  {tt("na carta.")}</p>
           <label className="check"><input type="checkbox" checked={!filters.equippable} onChange={(e) => patch({ equippable: !e.target.checked })} /> <span>{tt("Mostrar também as que não cabem, com o motivo")}</span></label>
           <button className="text-btn" onClick={() => patch({ forKey: null, slot: '', equippable: false })}>{tt("Ver o catálogo inteiro")}</button>
         </div>
       )}
       {tab === 'creatures' && (
-        <div className="group-chips" role="group" aria-label="Categoria">
+        <div className="group-chips" role="group" aria-label={tt("Categoria")}>
           <button className={!filters.group ? 'is-on' : ''} onClick={() => patch({ group: '' })}>{tt("Todas")}</button>
           {CREATURE_GROUPS.map(([id, label]) => <button key={id} className={filters.group === id ? 'is-on' : ''} onClick={() => patch({ group: filters.group === id ? '' : id })}>{label}</button>)}
         </div>
@@ -199,28 +200,28 @@ const focusC = filters.forKey != null ? legion.creatures.find((c) => c.key === f
             />
           </label>
           <button type="button" className={`qf-help-btn${help ? ' is-on' : ''}`} aria-expanded={help} onClick={() => setHelp(!help)}>
-            {help ? tt("Fechar") : `Filtros${activeChips.length ? ` (${activeChips.length})` : ''}`}
+            {help ? tt("Fechar") : tt("Filtros{0}", activeChips.length ? ` (${activeChips.length})` : '')}
           </button>
         </div>
         {help && (
           <div className="fpanel">
             {tab === 'creatures' && (
               <>
-                <FGroup label="Alinhamento" opts={[['Good', 'Bom'], ['Neutral', 'Neutro'], ['Evil', 'Mau']]} value={filters.align} set={(v) => patch({ align: v })} />
+                <FGroup label={tt("Alinhamento")} opts={[['Good', tt("Bom")], ['Neutral', tt("Neutro")], ['Evil', tt("Mau")]]} value={filters.align} set={(v) => patch({ align: v })} />
                 <FGroup label={tt("Nível")} opts={[['1-4', '1 a 4'], ['5-8', '5 a 8'], ['9-12', '9 a 12'], ['13+', tt("13 ou mais")]]} value={filters.levels} set={(v) => patch({ levels: v })} />
-                <FGroup label="Movimento" single opts={[['voa', 'Voa'], ['terrestre', 'Terrestre']]} value={filters.move ? [filters.move] : []} set={(v) => patch({ move: v[0] ?? '' })} />
+                <FGroup label={tt("Movimento")} single opts={[['voa', tt("Voa")], ['terrestre', tt("Terrestre")]]} value={filters.move ? [filters.move] : []} set={(v) => patch({ move: v[0] ?? '' })} />
                 <FGroup label={tt("Base")} opts={[['Small', tt("Pequena")], ['Large', tt("Grande")], ['Huge', tt("Enorme")]]} value={filters.base} set={(v) => patch({ base: v })} />
-                <FGroup label={tt("Ações na barra")} opts={[['Dodge', tt("Esquiva")], ['Target', 'Alvo'], ['Concentrate', tt("Concentração")], ['Charge', 'Investida'], ['Feint', 'Finta']]} value={filters.acts} set={(v) => patch({ acts: v })} />
-                <FGroup label="Outros" opts={[['unica', tt("Só únicas")]]} value={filters.only} set={(v) => patch({ only: v })} />
+                <FGroup label={tt("Ações na barra")} opts={[['Dodge', tt("Esquiva")], ['Target', tt("Alvo")], ['Concentrate', tt("Concentração")], ['Charge', tt("Investida")], ['Feint', tt("Finta")]]} value={filters.acts} set={(v) => patch({ acts: v })} />
+                <FGroup label={tt("Outros")} opts={[['unica', tt("Só únicas")]]} value={filters.only} set={(v) => patch({ only: v })} />
               </>
             )}
             {tab === 'upgrades' && (
               <>
-                <FGroup label={tt("Tipo de carta")} opts={[['ataque', tt("Ataque")], ['acao', tt("Ação")], ['area', tt("Ataque em área")], ['penetra', tt("Atravessa Armadura")], ['artefato', 'Artefato'], ['unica', tt("Única")]]} value={filters.only} set={(v) => patch({ only: v })} />
-                {!focusC && <FGroup label="Disponibilidade" single opts={[['1', tt("Só o que cabe na legião")]]} value={filters.equippable ? ['1'] : []} set={(v) => patch({ equippable: !!v.length })} />}
+                <FGroup label={tt("Tipo de carta")} opts={[['ataque', tt("Ataque")], ['acao', tt("Ação")], ['area', tt("Ataque em área")], ['penetra', tt("Atravessa Armadura")], ['artefato', tt("Artefato")], ['unica', tt("Única")]]} value={filters.only} set={(v) => patch({ only: v })} />
+                {!focusC && <FGroup label={tt("Disponibilidade")} single opts={[['1', tt("Só o que cabe na legião")]]} value={filters.equippable ? ['1'] : []} set={(v) => patch({ equippable: !!v.length })} />}
               </>
             )}
-            <FGroup label="Elemento" single opts={ENUM_ELEMENTS.map((e) => [e, e] as [string, string])} value={filters.element ? [filters.element] : []} set={(v) => patch({ element: v[0] ?? '' })} icons />
+            <FGroup label={tt("Elemento")} single opts={ENUM_ELEMENTS.map((e) => [e, e] as [string, string])} value={filters.element ? [filters.element] : []} set={(v) => patch({ element: v[0] ?? '' })} icons />
             <FGroup label={tt("Custo até")} single opts={[['5', '5'], ['10', '10'], ['20', '20'], ['30', '30'], ['40', '40'], ['60', '60']]} value={filters.maxCost ? [filters.maxCost] : []} set={(v) => patch({ maxCost: v[0] ?? '' })} />
             <div className="fpanel-row">
               <label className="field">
@@ -231,11 +232,11 @@ const focusC = filters.forKey != null ? legion.creatures.find((c) => c.key === f
                 </select>
               </label>
               <label className="field">
-                <span>Ordem</span>
+                <span>{tt("Ordem")}</span>
                 <select value={tab === 'creatures' ? settings.creatureSort : settings.upgradeSort} onChange={(e) => setSettings(tab === 'creatures' ? { creatureSort: e.target.value as SortKey } : { upgradeSort: e.target.value as SortKey })}>
                   <option value="uid">{tt("Lançamento")}</option>
                   <option value="name">{tt("Alfabética")}</option>
-                  <option value="cost">Custo</option>
+                  <option value="cost">{tt("Custo")}</option>
                 </select>
               </label>
             </div>
@@ -300,7 +301,7 @@ const CreatureRow = function CreatureRow({ d, active, onPreview }: { d: Creature
         <span className="row-name">{d.name}{d.unique && <span className="unique-mark" title={tt("Única")}> ◆</span>}</span>
         <span className="row-sub">{t.classtype(d.classtype)}  {tt("· nível")} {d.level}</span>
         {dup && <span className="row-why">{tt("Já está na legião: carta única.")}</span>}
-        {!dup && over > 0 && <span className="row-warn">Passa {over}  {tt("pts do limite.")}</span>}
+        {!dup && over > 0 && <span className="row-warn">{tt("Passa")} {over}  {tt("pts do limite.")}</span>}
       </button>
       <span className="row-cost num">{d.cost}</span>
       <button className="btn btn-add" onClick={add} disabled={dup} aria-label={tt("Adicionar {0} à legião", d.name)} title={dup ? tt("Carta única já na legião") : tt("Adicionar à legião")}>+</button>
@@ -336,7 +337,7 @@ const UpgradeRow = function UpgradeRow({ d, active, onPreview, focusKey }: { d: 
         {why && <span className="row-why">{fc ? tt("Não cabe em {0}: ", fc.name) : tt("Não cabe na legião: ")}{why}</span>}
       </button>
       <span className="row-cost num">{fc && fcOk ? new Upgrade(d).costForCreature(fc, legion) : d.cost}</span>
-      {fc ? (fcOk && <button className="btn btn-equip" onClick={() => mutate((l) => l.equip(fc, d), tt("{0} equipado em {1}.", d.name, fc.name))}>Equipar</button>) : targets.length > 0 && (
+      {fc ? (fcOk && <button className="btn btn-equip" onClick={() => mutate((l) => l.equip(fc, d), tt("{0} equipado em {1}.", d.name, fc.name))}>{tt("Equipar")}</button>) : targets.length > 0 && (
         <span className="row-targets">
           {targets.slice(0, 6).map(({ c, i }) => (
             <button
@@ -378,11 +379,11 @@ export function QueryHelp({ tab, onPick }: { tab: Tab; onPick(q: string): void }
     <div className="qf-help">
       <p>{tt("Escreva palavras soltas para buscar no nome e no texto, ou combine filtros separados por espaço. Um")} <b>-</b>  {tt("na frente exclui.")}</p>
       <dl className="qf-syntax">
-        <div><dt>{tt("Números")}</dt><dd>{tt("custo, nivel, ataque, agilidade, vida, armadura, alcance, slots, marcadores com &gt; &lt; &gt;= &lt;= =")}</dd></div>
-        <div><dt>Campos</dt><dd>{tt("alinhamento: base: slot: acao: tipo: elemento: colecao: onda: area: arco: nome: texto:")}</dd></div>
-        <div><dt>Palavras</dt><dd>{tt("voa, terrestre, unica, tropa, artefato, ataque, acao, penetra, variavel")}</dd></div>
+        <div><dt>{tt("Números")}</dt><dd>{tt("custo, nivel, ataque, agilidade, vida, armadura, alcance, slots, marcadores com > < >= <= =")}</dd></div>
+        <div><dt>{tt("Campos")}</dt><dd>{tt("alinhamento: base: slot: acao: tipo: elemento: colecao: onda: area: arco: nome: texto:")}</dd></div>
+        <div><dt>{tt("Palavras")}</dt><dd>{tt("voa, terrestre, unica, tropa, artefato, ataque, acao, penetra, variavel")}</dd></div>
       </dl>
-      <p className="qf-ex-title">Exemplos</p>
+      <p className="qf-ex-title">{tt("Exemplos")}</p>
       <ul className="qf-examples">
         {QUERY_EXAMPLES[tab].map(([q, label]) => (
           <li key={q}>

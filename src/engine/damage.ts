@@ -55,13 +55,13 @@ export function applyCrit(u: Unit, h: DeckHolder, rng: Rng, out: DrawLog[] = [])
     }
     case 'disarmed': {
       const s = (u.specials ?? []).find((x) => !x.spent && x.slot === 'Equipment');
-      if (s) { s.spent = true; note = `Descartou ${s.name}.`; } else note = tt("Descarte 1 Artefato ou melhoria de Equipamento, se houver.");
+      if (s) { s.spent = true; note = tt("Descartou {0}.", s.name); } else note = tt("Descarte 1 Artefato ou melhoria de Equipamento, se houver.");
       flipDown(u, key); break;
     }
     case 'fatigued':
       u.tokens.exhausted = true; flipDown(u, key); note = tt("Recebeu 1 ficha de Exaustão."); break;
     default:
-      if (card.tokens) note = `${card.tokens} ampulheta(s). Enquanto durar: ${card.effect}`;
+      if (card.tokens) note = tt("{0} ampulheta(s). Enquanto durar: {1}", card.tokens, card.effect);
   }
   out.push({ unitId: u.id, unit: u.name, card: id, note });
   return out;
@@ -97,12 +97,12 @@ export function adjustManeuvers(u: Unit, list: Maneuver[]): Maneuver[] {
 export function restrictions(u: Unit): string[] {
   const r: string[] = [];
   if (hasCard(u, 'staggered')) r.push(tt("não escolhe manobra acima de 1"));
-  if (hasCard(u, 'crippled')) r.push('curvas contam como vermelhas');
+  if (hasCard(u, 'crippled')) r.push(tt("curvas contam como vermelhas"));
   if (hasCard(u, 'dazed')) r.push(tt("sem ações"));
   else if (hasCard(u, 'subdued')) r.push(tt("sem ações da barra"));
   if (hasCard(u, 'confused')) r.push(tt("sem ações de magia"));
   if (hasCard(u, 'stunned')) r.push(tt("não ataca"));
-  if (hasCard(u, 'debilitated')) r.push('arma −1');
+  if (hasCard(u, 'debilitated')) r.push(tt("arma −1"));
   if (hasCard(u, 'hamstrung')) r.push(tt("Agilidade −1"));
   if (hasCard(u, 'panicked')) r.push(tt("−1 dado de ataque e de defesa"));
   if (hasCard(u, 'deep-wound')) r.push(tt("rola 1 dado no início do combate"));

@@ -23,11 +23,11 @@ function normWave(w: string | null | undefined): string {
 function groupOf(wave: string): Group {
   if (wave === 'Starter') return { id: 'starter', title: tt("Caixa básica"), note: 'Starter Set, 2014', order: 0 };
   const n = Number(wave.replace(/\D/g, ''));
-  if (wave.startsWith('Wave')) return { id: `w${n}`, title: `Onda ${n}`, note: tt("Expansões vendidas no varejo"), order: n };
+  if (wave.startsWith('Wave')) return { id: `w${n}`, title: tt("Onda {0}", n), note: tt("Expansões vendidas no varejo"), order: n };
   if (wave.startsWith('Booster')) return { id: 'booster', title: tt("Booster de personagens"), note: tt("Heróis humanoides com cartas avulsas"), order: 50 };
-  if (wave === 'Premium') return { id: 'premium', title: 'Miniaturas premium', note: tt("Peças grandes vendidas à parte"), order: 60 };
+  if (wave === 'Premium') return { id: 'premium', title: tt("Miniaturas premium"), note: tt("Peças grandes vendidas à parte"), order: 60 };
   if (wave === 'Grand Prize') return { id: 'grand', title: tt("Prêmio do Organized Play"), note: tt("Prêmio principal de torneio"), order: 99 };
-  return { id: 'op', title: 'Organized Play (torneios)', note: tt("Kits mensais de loja, com prêmio de participação"), order: 90 };
+  return { id: 'op', title: tt("Organized Play (torneios)"), note: tt("Kits mensais de loja, com prêmio de participação"), order: 90 };
 }
 
 interface Box {
@@ -143,7 +143,7 @@ export function CollectionsPage() {
           </div>
           <button className="btn btn-ghost btn-sm" onClick={() => setOpen(Object.fromEntries(boxes.map((b) => [boxKey(b), true])))}>{tt("Abrir todas")}</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setOpen({})}>{tt("Fechar todas")}</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => window.print()}>Imprimir checklist</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => window.print()}>{tt("Imprimir checklist")}</button>
         </div>
 
         <div className="col-layout">
@@ -162,7 +162,7 @@ export function CollectionsPage() {
 
         {groups.map(({ group, boxes: list }) => (
           <section key={group.id} id={`g-${group.id}`} className="col-group">
-            <h2>{group.title} <small>{group.note} · {list.length} produto(s)</small></h2>
+            <h2>{group.title} <small>{group.note} · {list.length}  {tt("produto(s)")}</small></h2>
             <div className="col-boxes">
               {list.map((b) => {
                 const k = boxKey(b);
@@ -180,7 +180,7 @@ export function CollectionsPage() {
                       <div>
                         <h3>{SET_PT[b.set] ?? b.set}</h3>
                         <p className="muted">
-                          {b.wave.replace('Wave', 'Onda').replace('Starter', 'Caixa básica')} · {b.creatures.length}  {tt("carta(s) de criatura ·")} {b.upgrades.length}  {tt("melhoria(s)")}
+                          {b.wave === 'Starter' ? tt('Caixa básica') : tt('Onda {0}', b.wave.replace('Wave ', ''))} · {b.creatures.length}  {tt("carta(s) de criatura ·")} {b.upgrades.length}  {tt("melhoria(s)")}
                         </p>
                         {b.creatures.length > 0 && <p className="col-minis">Miniaturas: {[...new Set((minis.length ? minis : b.creatures).map((c) => c.name.replace(/\s+\d+$/, '')))].join(', ')}</p>}
                       </div>
@@ -196,7 +196,7 @@ export function CollectionsPage() {
                         <div className="col-row-tools no-print">
                           <label className="check"><input type="checkbox" checked={owned} onChange={(e) => setSettings({ sets: { ...settings.sets, [baseSet]: e.target.checked } })} /> <span>{tt("Tenho esta coleção")}</span></label>
                           <button className="text-btn" onClick={() => setSorted((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, true])) }))}>{tt("Marcar todas como separadas")}</button>
-                          <button className="text-btn" onClick={() => setSorted((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, false])) }))}>Desmarcar</button>
+                          <button className="text-btn" onClick={() => setSorted((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, false])) }))}>{tt("Desmarcar")}</button>
                         </div>
                         {b.creatures.length > 0 && (
                           <>
@@ -208,7 +208,7 @@ export function CollectionsPage() {
                                   <GameIcon type={c.alignment} color size={20} />
                                   <Link to={`/card/creature/${c.uid}`} className="col-name">{c.name}</Link>
                                   <span className="col-type">{c.classtype}{c.unique ? tt(" · única") : ''}</span>
-                                  <span className="col-meta num">Nv {c.level} · {c.cost}  {tt("pts · base")} {c.base === 'Large' ? 'grande' : c.base === 'Huge' ? 'enorme' : 'pequena'}</span>
+                                  <span className="col-meta num">{tt("Nv")} {c.level} · {c.cost}  {tt("pts · base")} {c.base === 'Large' ? 'grande' : c.base === 'Huge' ? 'enorme' : 'pequena'}</span>
                                 </li>
                               ))}
                             </ul>
@@ -223,7 +223,7 @@ export function CollectionsPage() {
                                   <input type="checkbox" checked={!!sorted[`u${u.uid}`]} onChange={() => toggle(`u${u.uid}`)} aria-label={`${u.name} separada`} />
                                   <GameIcon type={u.upgrade} size={20} title={SLOT_LABEL[u.upgrade]} />
                                   <Link to={`/card/upgrade/${u.uid}`} className="col-name">{u.name}</Link>
-                                  <span className="col-type">{SLOT_LABEL[u.upgrade] ?? u.upgrade}{u.unique ? tt(" · única") : ''}{u.artifact ? ' · artefato' : ''}</span>
+                                  <span className="col-type">{SLOT_LABEL[u.upgrade] ?? u.upgrade}{u.unique ? tt(" · única") : ''}{u.artifact ? tt(" · artefato") : ''}</span>
                                   <span className="col-meta num">{u.cost} pts</span>
                                 </li>
                               ))}

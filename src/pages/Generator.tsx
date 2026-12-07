@@ -15,34 +15,34 @@ import { siteUrl, tt } from '../i18n/t';
 
 const POINTS = [60, 90, 120, 150, 180, 200, 240, 300];
 const STYLES: [Style, string, string][] = [
-  ['elite', 'Poucos e fortes', tt("2 ou 3 criaturas grandes, bem equipadas")],
-  ['equilibrada', 'Equilibrada', tt("3 a 6 criaturas, pontos divididos")],
+  ['elite', tt("Poucos e fortes"), tt("2 ou 3 criaturas grandes, bem equipadas")],
+  ['equilibrada', tt("Equilibrada"), tt("3 a 6 criaturas, pontos divididos")],
   ['enxame', tt("Muitas criaturas"), tt("tropas e criaturas baratas em número")],
 ];
 const PLAYS: [Play, string, string][] = [
   ['agressivo', tt("Ataque direto"), tt("criaturas com muitos dados de ataque")],
-  ['defensivo', 'Resistir', tt("agilidade, armadura e vida altas")],
+  ['defensivo', tt("Resistir"), tt("agilidade, armadura e vida altas")],
   ['distancia', tt("À distância"), tt("ataques de longe, sem encostar")],
   ['sopros', tt("Sopros em área"), tt("dragões com sopros que pegam vários alvos")],
-  ['magia', 'Magia', tt("slots de feitiços arcanos e divinos")],
+  ['magia', tt("Magia"), tt("slots de feitiços arcanos e divinos")],
 ];
-const FOCUS: [Focus, string][] = [['dragao', tt("Dragões")], ['tropa', 'Tropas'], ['heroi', tt("Heróis e montarias")], ['monstro', 'Monstros']];
+const FOCUS: [Focus, string][] = [['dragao', tt("Dragões")], ['tropa', tt("Tropas")], ['heroi', tt("Heróis e montarias")], ['monstro', tt("Monstros")]];
 const SYN: [Synergy, string, string][] = [
   ['livre', tt("Sem regra"), tt("qualquer combinação")],
-  ['elemento', 'Mesmo elemento', tt("criaturas do elemento da primeira escolhida")],
-  ['alinhamento', 'Mesmo alinhamento', tt("todas Boas, Más ou Neutras")],
+  ['elemento', tt("Mesmo elemento"), tt("criaturas do elemento da primeira escolhida")],
+  ['alinhamento', tt("Mesmo alinhamento"), tt("todas Boas, Más ou Neutras")],
 ];
 const CTX: [Context, string, string][] = [
-  ['aberto', 'Campo aberto', 'batalha direta'],
-  ['objetivos', 'Objetivos', tt("segurar pontos no solo, muitas ativações")],
+  ['aberto', tt("Campo aberto"), tt("batalha direta")],
+  ['objetivos', tt("Objetivos"), tt("segurar pontos no solo, muitas ativações")],
   ['obstaculos', tt("Muitos obstáculos"), tt("voadoras passam por cima")],
 ];
 const STORY_EX = [tt("O Culto do Dragão prepara a volta de Tiamat"), tt("Anões e dragões metálicos defendem a montanha"), tt("Mortos-vivos e sombras no pântano"), tt("Elfos da floresta e um dragão verde")];
 const ALIGNS: [AlignmentPick, string][] = [
-  ['qualquer', 'Qualquer'],
-  ['Good', 'Bom'],
-  ['Evil', 'Mau'],
-  ['Neutral', 'Neutro'],
+  ['qualquer', tt("Qualquer")],
+  ['Good', tt("Bom")],
+  ['Evil', tt("Mau")],
+  ['Neutral', tt("Neutro")],
 ];
 
 export function Generator() {
@@ -123,7 +123,7 @@ export function Generator() {
       await navigator.clipboard.writeText(url);
       notify('ok', tt("Link da legião copiado."));
     } catch {
-      window.prompt('Copie o link:', url);
+      window.prompt(tt("Copie o link:"), url);
     }
   };
 
@@ -163,7 +163,7 @@ export function Generator() {
           </fieldset>
 
           <fieldset className="gen-field gen-style">
-            <legend>Estilo</legend>
+            <legend>{tt("Estilo")}</legend>
             <div className="style-cards">
               {STYLES.map(([v, l, d]) => (
                 <label key={v} className={style === v ? 'style-card is-on' : 'style-card'}>
@@ -196,7 +196,7 @@ export function Generator() {
           </fieldset>
 
           <fieldset className="gen-field">
-            <legend>Sinergia</legend>
+            <legend>{tt("Sinergia")}</legend>
             <div className="seg seg-wrap">
               {SYN.map(([v, l, d]) => <button type="button" key={v} title={d} className={synergy === v ? 'is-on' : ''} aria-pressed={synergy === v} onClick={() => setSynergy(v)}>{l}</button>)}
             </div>
@@ -217,11 +217,11 @@ export function Generator() {
             <div className="gen-story-ex">
               {STORY_EX.map((x) => <button type="button" key={x} onClick={() => setStory(x)}>{x}</button>)}
             </div>
-            {story.trim() && <p className="gen-hint">Termos reconhecidos: {storyTerms(story).slice(0, 10).join(', ') || tt("nenhum ainda; tente citar cores de dragão, raças, elementos ou nomes de cartas")}.</p>}
+            {story.trim() && <p className="gen-hint">{tt("Termos reconhecidos:")} {storyTerms(story).slice(0, 10).join(', ') || tt("nenhum ainda; tente citar cores de dragão, raças, elementos ou nomes de cartas")}.</p>}
           </fieldset>
 
           <fieldset className="gen-field">
-            <legend>Alinhamento</legend>
+            <legend>{tt("Alinhamento")}</legend>
             <div className="seg">
               {ALIGNS.map(([v, l]) => (
                 <button type="button" key={v} className={alignment === v ? 'is-on' : ''} aria-pressed={alignment === v} onClick={() => setAlignment(v)}>
@@ -232,9 +232,9 @@ export function Generator() {
           </fieldset>
 
           <fieldset className="gen-field">
-            <legend>Elemento</legend>
+            <legend>{tt("Elemento")}</legend>
             <select value={element} onChange={(e) => setElement(e.target.value)}>
-              <option value="">Qualquer</option>
+              <option value="">{tt("Qualquer")}</option>
               {ENUM_ELEMENTS.map((e) => <option key={e} value={e}>{e}</option>)}
             </select>
           </fieldset>
@@ -246,8 +246,8 @@ export function Generator() {
           </div>
 
           <div className="gen-go">
-            <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? tt("Montando legiões…") : results ? 'Gerar outras' : tt("Gerar legiões")}</button>
-            {results && <span className="gen-seed">Semente {seed}</span>}
+            <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? tt("Montando legiões…") : results ? tt("Gerar outras") : tt("Gerar legiões")}</button>
+            {results && <span className="gen-seed">{tt("Semente")} {seed}</span>}
           </div>
         </form>
 
@@ -273,10 +273,10 @@ export function Generator() {
           {results && !busy && results.map((g, i) => (
             <article key={i} className="gen-card">
               <header className="gen-card-head">
-                <span className="seal"><span className="seal-label">Total</span><span className="seal-value">{g.total}</span></span>
+                <span className="seal"><span className="seal-label">{tt("Total")}</span><span className="seal-value">{g.total}</span></span>
                 <div>
                   <h2>{tt("Opção")} {i + 1}</h2>
-                  <p>{g.legion.creatures.length}  {tt("criaturas ·")} {g.slotsFilled} de {g.slotsTotal} slots</p>
+                  <p>{g.legion.creatures.length}  {tt("criaturas ·")} {g.slotsFilled}  {tt("de")} {g.slotsTotal} slots</p>
                 </div>
               </header>
               <ol className="gen-list">
@@ -326,7 +326,7 @@ export function Generator() {
               <footer className="gen-card-foot">
                 <button className="btn btn-primary" onClick={() => open(g, i)}>{tt("Abrir no construtor")}</button>
                 <button className="btn btn-secondary" onClick={() => copy(g)}>{tt("Copiar link")}</button>
-                <button className="btn btn-secondary" onClick={() => { setPrintIdx(i); setDialog(true); }}>Imprimir</button>
+                <button className="btn btn-secondary" onClick={() => { setPrintIdx(i); setDialog(true); }}>{tt("Imprimir")}</button>
                 <button className="btn btn-secondary" onClick={() => navigate(`/jogar?legiao=${encodeLegion(g.legion)}&nome=${encodeURIComponent(tt("Legião gerada {0} pts (opção {1})", limit, i + 1))}`)}>{tt("Jogar contra a IA")}</button>
               </footer>
             </article>

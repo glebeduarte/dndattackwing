@@ -48,29 +48,29 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
   const pct = (left(u) / u.health) * 100;
   return (
     <button type="button" className={`ai-chip side-${u.side}${u.alive ? '' : ' is-dead'}${active ? ' is-viewed' : ''}`} onClick={onClick}>
-      <div className="ai-chip-top"><strong>{u.name}</strong><span className="num muted">Nv {u.level}</span></div>
+      <div className="ai-chip-top"><strong>{u.name}</strong><span className="num muted">{tt("Nv")} {u.level}</span></div>
       <div className="ai-bar"><span style={{ width: `${pct}%` }} /></div>
       <div className="ai-chip-meta">
-        <span className="num">{left(u)}/{u.health} vida</span>
+        <span className="num">{left(u)}/{u.health} {tt('vida')}</span>
         {u.flyer && <span>{u.air ? tt("no ar") : tt("no solo")}</span>}
         {u.tokens.dodge && <img src="/icons/dodge.png" alt={tt("Esquiva")} title={tt("Esquiva")} width={16} height={16} />}
-        {u.tokens.target && <img src="/icons/target.png" alt="Alvo" title="Alvo" width={16} height={16} />}
+        {u.tokens.target && <img src="/icons/target.png" alt={tt("Alvo")} title={tt("Alvo")} width={16} height={16} />}
         {u.tokens.concentrate && <img src="/icons/concentrate.png" alt={tt("Concentração")} title={tt("Concentração")} width={16} height={16} />}
-        {u.tokens.exhausted && <span className="ai-tag">exausta</span>}
+        {u.tokens.exhausted && <span className="ai-tag">{tt("exausta")}</span>}
         {u.noActionRound && u.alive && <span className="ai-tag">{tt("sem ação")}</span>}
-        {!!u.carry?.length && <span className="ai-tag">carrega {u.carry.length}  {tt("ficha(s)")}</span>}
-        {u.sc?.chisel && <span className="ai-tag">Chisel</span>}
+        {!!u.carry?.length && <span className="ai-tag">{tt("carrega")} {u.carry.length}  {tt("ficha(s)")}</span>}
+        {u.sc?.chisel && <span className="ai-tag">{tt("Chisel")}</span>}
         {u.sc?.roof && <span className="ai-tag">{tt("no telhado")}</span>}
         {u.sc?.troop && <span className="ai-tag">{tt("tropa da mensagem")}</span>}
         {u.obj && u.fv !== undefined && <span className="ai-tag">VF {u.fv}</span>}
         {u.escaped && <span className="ai-tag">{tt("saiu da área")}</span>}
-        {!u.alive && !u.escaped && <span className="ai-tag">{u.obj ? tt("destruída") : 'derrotada'}</span>}
+        {!u.alive && !u.escaped && <span className="ai-tag">{u.obj ? tt("destruída") : tt('derrotada')}</span>}
       </div>
       {u.alive && !!u.cards?.length && (
         <ul className="ai-cards">{u.cards.map((c) => <li key={c.key}>{damageById(c.id).pt}{c.tokens ? ` ${'⧗'.repeat(c.tokens)}` : ''}</li>)}</ul>
       )}
       {u.alive && !!u.specials?.length && (
-        <ul className="ai-specials">{u.specials.map((s) => <li key={s.uid} className={s.spent ? 'is-spent' : s.ready > 0 ? 'is-wait' : ''}>{s.name}{s.spent ? ' · usada' : s.ready > 0 ? tt(" · {0} rodada(s)", s.ready) : ''}</li>)}</ul>
+        <ul className="ai-specials">{u.specials.map((s) => <li key={s.uid} className={s.spent ? 'is-spent' : s.ready > 0 ? 'is-wait' : ''}>{s.name}{s.spent ? tt(" · usada") : s.ready > 0 ? tt(" · {0} rodada(s)", s.ready) : ''}</li>)}</ul>
       )}
     </button>
   );
@@ -88,7 +88,7 @@ function UnitAbilities({ u }: { u: Unit }) {
       {text && <div className="ai-abil-item"><p className="ai-abil-name">{tt("Habilidade de")} {u.name}</p><CardText text={text} iconSize={14} /></div>}
       {ups.map((x) => {
         const sp = u.specials?.find((s) => s.uid === x!.uid);
-        const state = sp ? (sp.spent ? 'usada' : sp.ready > 0 ? tt("pronta em {0} rodada(s)", sp.ready) : 'pronta') : 'passiva';
+        const state = sp ? (sp.spent ? tt('usada') : sp.ready > 0 ? tt("pronta em {0} rodada(s)", sp.ready) : tt('pronta')) : tt('passiva');
         return (
           <div key={x!.uid} className={`ai-abil-item${sp?.spent ? ' is-spent' : ''}`}>
             <p className="ai-abil-name">{x!.name} <span className={`ai-abil-state${sp && !sp.spent && sp.ready <= 0 ? ' is-ready' : ''}`}>{state}</span></p>
@@ -103,8 +103,8 @@ function UnitAbilities({ u }: { u: Unit }) {
 
 /* ---------- preparação ---------- */
 
-const CHAPTER_GROUP = (n: number) => (n < 3 ? tt("Caixa básica") : n >= 8 ? 'Onda 6' : `Onda ${Math.floor(n) - 2}`);
-const GROUPS = [tt("Caixa básica"), 'Onda 1', 'Onda 2', 'Onda 3', 'Onda 4', 'Onda 5', 'Onda 6'];
+const CHAPTER_GROUP = (n: number) => (n < 3 ? tt("Caixa básica") : n >= 8 ? tt("Onda 6") : tt("Onda {0}", Math.floor(n) - 2));
+const GROUPS = [tt("Caixa básica"), tt("Onda 1"), tt("Onda 2"), tt("Onda 3"), tt("Onda 4"), tt("Onda 5"), tt("Onda 6")];
 
 function legionLine(l: ScenarioLegions['me']) {
   return l.creatures.map((c) => `${c.name}${c.equippedUpgrades().length ? ` (${c.equippedUpgrades().map((u) => u.name).join(', ')})` : ''}`).join(' · ');
@@ -225,9 +225,9 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
     onStart(g, costs);
   };
   const sources: [string, string, string][] = [
-    ...(linkLegion ? [['link', incomingName, `${linkLegion.totalCost()} pontos`] as [string, string, string]] : []),
-    ...(legion.creatures.length ? [['atual', tt("Legião aberta no construtor"), `${legion.totalCost()} pontos`] as [string, string, string]] : []),
-    ...saved.map((s) => [s.id, s.name, `${s.cost} pontos`] as [string, string, string]),
+    ...(linkLegion ? [['link', incomingName, tt('{0} pontos', linkLegion.totalCost())] as [string, string, string]] : []),
+    ...(legion.creatures.length ? [['atual', tt("Legião aberta no construtor"), tt('{0} pontos', legion.totalCost())] as [string, string, string]] : []),
+    ...saved.map((s) => [s.id, s.name, tt('{0} pontos', s.cost)] as [string, string, string]),
   ];
   return (
     <>
@@ -239,7 +239,7 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
             <div className="ai-empty-opts">
               <button type="button" className="ai-empty-opt is-main" onClick={quick}><b>{tt("Gerar uma legião para mim")}</b><span>{tt("120 pontos, equilibrada, pronta para jogar agora")}</span></button>
               <Link className="ai-empty-opt" to="/construtor"><b>{tt("Montar no construtor")}</b><span>{tt("Escolha cada criatura e upgrade")}</span></Link>
-              <Link className="ai-empty-opt" to="/gerador"><b>Usar o gerador</b><span>{tt("Responda estilo, foco e história")}</span></Link>
+              <Link className="ai-empty-opt" to="/gerador"><b>{tt("Usar o gerador")}</b><span>{tt("Responda estilo, foco e história")}</span></Link>
             </div>
           </div>
         ) : (
@@ -261,7 +261,7 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
         </div>
         {opp === 'gerar' ? (
           <div className="ai-tiles">
-            {([['elite', 'Elite', tt("poucas criaturas fortes")], ['equilibrada', 'Equilibrada', 'meio-termo'], ['enxame', 'Enxame', tt("muitas criaturas")]] as const).map(([v, l, d]) => (
+            {([['elite', tt("Elite"), tt("poucas criaturas fortes")], ['equilibrada', tt("Equilibrada"), tt('meio-termo')], ['enxame', tt('Enxame'), tt("muitas criaturas")]] as const).map(([v, l, d]) => (
               <Tile key={v} on={style === v} onClick={() => setStyle(v)} sub={d}>{l}</Tile>
             ))}
           </div>
@@ -321,7 +321,7 @@ function Stage({ ev, report, onNext, nextLabel, anim, uidOf }: { ev?: GameEvent 
             </button>
           )}
           <div>
-            <p className="st-kicker">{ev.side === 'ai' ? 'A IA revela o disco' : tt("Você revela o disco")}</p>
+            <p className="st-kicker">{ev.side === 'ai' ? tt("A IA revela o disco") : tt("Você revela o disco")}</p>
             <h2>{ev.name}</h2>
           </div>
         </div>
@@ -335,7 +335,7 @@ function Stage({ ev, report, onNext, nextLabel, anim, uidOf }: { ev?: GameEvent 
         <div className="st-move-row">
           <BigManeuver m={ev.plan} />
           <div>
-            <p className="st-big">{ev.plan ? maneuverLabel(ev.plan) : 'Ficou parada'}</p>
+            <p className="st-big">{ev.plan ? maneuverLabel(ev.plan) : tt("Ficou parada")}</p>
             {ev.plan && <p className="muted">{tt("Manobra")} {COLOR_NAME[ev.plan.color]}{ev.plan.color === 'r' ? tt(": recebe exaustão") : ev.plan.color === 'g' ? tt(": tira a exaustão") : ''}</p>}
             {ev.over ? <p className="st-warn">{tt("Voou por cima de uma criatura no solo e seguiu em linha reta até passar da base.")}</p> : ev.bumped && <p className="st-warn">{tt("Bateu em outra base e parou antes. A ação continua valendo.")}</p>}
             {ev.off && <p className="st-warn">{tt("Saiu da mesa e foi derrotada.")}</p>}
@@ -354,7 +354,7 @@ function Stage({ ev, report, onNext, nextLabel, anim, uidOf }: { ev?: GameEvent 
   if (!body) return null;
   return (
     <div className={`st-veil${report ? ' is-combat' : ''}`} role="dialog" aria-modal="false" aria-live="polite">
-      <div className={`st-card tone-${tone}${report ? ' is-wide is-combat' : ''}`} key={report ? `r${report.attacker}${report.weapon}` : ev?.seq}>
+      <div className={`st-card tone-${tone}${report ? tt(" is-wide is-combat") : ''}`} key={report ? `r${report.attacker}${report.weapon}` : ev?.seq}>
         {body}
         {ready && <div className="st-foot"><button className="btn btn-primary" autoFocus onClick={onNext}>{nextLabel}</button><span className="muted">{tt("ou Enter")}</span></div>}
       </div>
@@ -374,7 +374,7 @@ function Reveal({ g, onDone, onBack }: { g: Game; onDone(): void; onBack(): void
     return (
       <div key={u.id} className="rv-disc" style={{ animationDelay: `${0.5 + i * 0.12}s` }}>
         <div className="rv-face rv-back"><span>?</span></div>
-        <div className="rv-face rv-front"><BigManeuver m={m} /><small>{m ? maneuverLabel(m) : 'parada'}</small></div>
+        <div className="rv-face rv-front"><BigManeuver m={m} /><small>{m ? maneuverLabel(m) : tt('parada')}</small></div>
         <p>{u.name}</p>
       </div>
     );
@@ -424,7 +424,7 @@ function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | u
         </tbody>
       </table>
       {value && <p className="gm-pick">{maneuverLabel(value)} · {COLOR_NAME[value.color]}</p>}
-      {u.tokens.exhausted && <p className="muted">Exausta: manobras vermelhas bloqueadas.</p>}
+      {u.tokens.exhausted && <p className="muted">{tt("Exausta: manobras vermelhas bloqueadas.")}</p>}
       {!!allow && !u.tokens.exhausted && availableManeuvers(u).some((m) => !allow(m)) && <p className="muted">{tt("Regra da aventura: algumas manobras estão bloqueadas nesta posição.")}</p>}
     </div>
   );
@@ -458,7 +458,7 @@ export function GamePage() {
     const flying = !!g?.units.find((u) => u.id === ev.unitId)?.air;
     sfxMove(flying, (dur - 700) / 1000);
     const stop = (e: Event) => e.preventDefault();
-    const keys = (e: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) e.preventDefault(); };
+    const keys = (e: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', tt("Home"), tt("End"), ' '].includes(e.key)) e.preventDefault(); };
     window.addEventListener('wheel', stop, { passive: false });
     window.addEventListener('touchmove', stop, { passive: false });
     window.addEventListener('keydown', keys);
@@ -521,10 +521,10 @@ export function GamePage() {
   const head = (
     <PageHead group="Jogar" title={tt("Jogar contra a IA")} actions={g ? (
       <>
-        <button className="btn btn-ghost" aria-pressed={settings.sound !== false} onClick={() => setSettings({ sound: settings.sound === false })} title={tt("Liga ou desliga os efeitos sonoros")}>{settings.sound === false ? 'Som: desligado' : 'Som: ligado'}</button>
+        <button className="btn btn-ghost" aria-pressed={settings.sound !== false} onClick={() => setSettings({ sound: settings.sound === false })} title={tt("Liga ou desliga os efeitos sonoros")}>{settings.sound === false ? tt("Som: desligado") : tt("Som: ligado")}</button>
         <button className="btn btn-ghost" aria-pressed={settings.diceAnim !== false} onClick={() => setSettings({ diceAnim: settings.diceAnim === false })} title={tt("Liga ou desliga a animação dos dados")}>{settings.diceAnim === false ? tt("Dados: sem animação") : tt("Dados: animados")}</button>
-        <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>Desfazer</button>
-        <button className="btn btn-ghost" onClick={() => { if (confirm('Encerrar esta partida?')) { setG(null); setHistory([]); } }}>Nova partida</button>
+        <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>{tt("Desfazer")}</button>
+        <button className="btn btn-ghost" onClick={() => { if (confirm(tt("Encerrar esta partida?"))) { setG(null); setHistory([]); } }}>{tt("Nova partida")}</button>
       </>
     ) : undefined}>
       
@@ -541,7 +541,7 @@ export function GamePage() {
   const selU = g.units.find((u) => u.id === sel);
   const awaiting = g.units.find((u) => u.id === g.awaitingAction);
   const ghosts = g.phase === 'planejar' ? Object.entries(g.myPlans).filter(([, m]) => m).map(([id, m]) => ({ id, m: m! })) : [];
-  const phases: [Game['phase'], string][] = [['posicionar', 'Posicionar'], ['planejar', 'Planejamento'], ['ativar', tt("Ativação")], ['combate', 'Combate']];
+  const phases: [Game['phase'], string][] = [['posicionar', tt("Posicionar")], ['planejar', tt("Planejamento")], ['ativar', tt("Ativação")], ['combate', tt("Combate")]];
 
   let panel: ReactNode = null;
   if (g.phase === 'posicionar') {
@@ -550,7 +550,7 @@ export function GamePage() {
         <p className="ai-kicker">{tt("Antes da primeira rodada")}</p>
         <h2>{tt("Posicione as suas criaturas")}</h2>
         <p>{tt("Arraste as suas bases dentro da sua área (a faixa verde, no sul da mesa) e gire pelo círculo branco à frente delas. A IA já está posicionada ao norte.")}</p>
-        <p className="muted">Iniciativa: {g.initiative === 'me' ? 'sua' : tt("da IA")}.</p>
+        <p className="muted">{tt('Iniciativa:')} {g.initiative === 'me' ? tt('sua') : tt("da IA")}.</p>
         <div className="ai-actions"><button className="btn btn-primary" onClick={() => update((x) => startPlanning(x))}>{tt("Começar a rodada 1")}</button></div>
       </section>
     );
@@ -566,14 +566,14 @@ export function GamePage() {
     };
     panel = (
       <section className="ai-card ai-ask">
-        <p className="ai-kicker">{tt("Rodada")} {g.round} · Planejamento</p>
-        <div className="pl-steps" aria-label="Discos">
+        <p className="ai-kicker">{tt("Rodada")} {g.round}  {tt("· Planejamento")}</p>
+        <div className="pl-steps" aria-label={tt("Discos")}>
           {live.map((u, i) => (
             <button key={u.id} type="button" className={`pl-step${pick?.id === u.id ? ' is-on' : ''}${g.myPlans[u.id] ? ' is-done' : ''}`} onClick={() => setSel(u.id)} title={u.name}>
               <span className="num">{i + 1}</span>
             </button>
           ))}
-          <span className="pl-count">{done} de {live.length} discos</span>
+          <span className="pl-count">{tt('{0} de {1} discos', done, live.length)}</span>
         </div>
         <div className="ai-sealed">
           {theirs.filter((u) => u.alive && !u.fixed).map((u) => <div key={u.id} className="ai-disc" title={tt("Disco da IA, fechado")}><span>?</span><small>{u.name}</small></div>)}
@@ -581,8 +581,8 @@ export function GamePage() {
         {!live.length && <p className="muted">{tt("Nenhuma criatura sua planeja nesta rodada (regra da aventura). Revele os discos para seguir.")}</p>}
         {pick && (
           <div className="pl-now">
-            <p className="st-kicker">Disco {idx + 1} de {live.length}</p>
-            <h2>{pick.name} <span className="muted">· {pick.flyer && pick.air ? 'voo' : 'solo'}</span></h2>
+            <p className="st-kicker">{tt("Disco")} {idx + 1}  {tt("de")} {live.length}</p>
+            <h2>{pick.name} <span className="muted">· {pick.flyer && pick.air ? tt('voo') : tt('solo')}</span></h2>
             {restrictions(pick).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(pick).join(' · ')}.</p>}
             {pick.flyer && (
               <div className="pl-alt">
@@ -596,7 +596,7 @@ export function GamePage() {
         )}
         <div className="ai-actions">
           <button className="btn btn-primary btn-lg" disabled={!allPlanned(g)} onClick={() => setReveal(true)}>
-            {allPlanned(g) ? tt("Revelar os discos") : `Faltam ${live.length - done} disco(s)`}
+            {allPlanned(g) ? tt("Revelar os discos") : tt("Faltam {0} disco(s)", live.length - done)}
           </button>
         </div>
         {reveal && <Reveal g={g} onBack={() => setReveal(false)} onDone={() => { setReveal(false); update((x) => { x.phase = 'ativar'; x.step = 0; x.feed = []; x.awaitingAction = null; x.eventSeq = (x.eventSeq ?? 0) + 1; x.event = { kind: 'phase', seq: x.eventSeq, title: tt("Rodada {0} · Ativação", x.round), sub: tt("Do nível mais baixo para o mais alto, cada criatura se move e faz uma ação.") }; }); }} />}
@@ -616,7 +616,7 @@ export function GamePage() {
             <div className="act-confirm">
               <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>
               <p>{pend.desc}</p>
-              <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => act(pend.a)}>Confirmar</button></div>
+              <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => act(pend.a)}>{tt("Confirmar")}</button></div>
             </div>
           ) :
           <div className="ai-tiles ai-tiles-sm">
@@ -634,7 +634,7 @@ export function GamePage() {
     const opts = cur.side === 'me' && !g.report ? attackOptions(g, cur) : [];
     panel = (
       <section className="ai-card ai-ask">
-        <p className="ai-kicker">Combate · {g.step + 1} de {order.length}  {tt("· nível")} {cur.level}</p>
+        <p className="ai-kicker">{tt("Combate ·")} {g.step + 1}  {tt("de")} {order.length}  {tt("· nível")} {cur.level}</p>
         {g.step === 0 && !g.report && <Feed lines={g.feed} />}
         {g.report ? <p className="muted">{tt("Resultado no centro da tela.")}</p> : opts.length ? (
           <>
@@ -649,7 +649,7 @@ export function GamePage() {
             </div>
             <div className="ai-actions"><button className="btn btn-ghost" onClick={() => update((x) => { x.report = { attacker: cur.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: tt("Você decidiu não atacar.") }; })}>{tt("Não atacar")}</button></div>
           </>
-        ) : <p className="muted">Resolvendo…</p>}
+        ) : <p className="muted">{tt("Resolvendo…")}</p>}
       </section>
     );
   } else if (g.phase === 'acabou') {
@@ -659,8 +659,8 @@ export function GamePage() {
     const out = res?.outcome ? adv?.outcomes.find((o) => o.id === res.outcome) : undefined;
     panel = (
       <section className="ai-card ai-ask">
-        <p className="ai-kicker">Fim {g.sc ? tt("da aventura") : tt("da partida")} · {g.round}  {tt("rodada(s)")}</p>
-        {res && <p className={`adv-verdict is-${res.win}`}>{res.win === 'me' ? tt("Você venceu") : res.win === 'ai' ? 'A IA venceu' : 'Empate'}</p>}
+        <p className="ai-kicker">{tt("Fim")} {g.sc ? tt("da aventura") : tt("da partida")} · {g.round}  {tt("rodada(s)")}</p>
+        {res && <p className={`adv-verdict is-${res.win}`}>{res.win === 'me' ? tt("Você venceu") : res.win === 'ai' ? tt("A IA venceu") : tt("Empate")}</p>}
         <h2>{winner(g)}</h2>
         {out && (
           <div className="adv-outcome-card">
@@ -670,9 +670,9 @@ export function GamePage() {
             <ul className="adv-rewards">{out.rewards.map((r) => <li key={r}>{r}</li>)}</ul>
           </div>
         )}
-        <p>{tt("Pontos destruídos: você")} <strong>{pts.byMe}</strong>, a IA <strong>{pts.byAi}</strong>.</p>
+        <p>{tt("Pontos destruídos: você")} <strong>{pts.byMe}</strong>{tt(", a IA")} <strong>{pts.byAi}</strong>.</p>
         <div className="ai-actions">
-          <button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>Nova partida</button>
+          <button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>{tt("Nova partida")}</button>
           {adv && <Link className="btn btn-ghost" to={`/aventuras/${adv.slug}`}>{tt("Ler a aventura")}</Link>}
         </div>
       </section>
@@ -685,11 +685,11 @@ export function GamePage() {
         {head}
         <ol className="ai-phases">
           {phases.map(([p, l], i) => <li key={p} className={g.phase === p ? 'is-on' : ''}><span className="num">{i + 1}</span>{l}</li>)}
-          <li className="gm-round">{tt("Rodada")} {g.round} · iniciativa {g.initiative === 'me' ? 'sua' : tt("da IA")}</li>
+          <li className="gm-round">{tt("Rodada")} {g.round}  {tt("· iniciativa")} {g.initiative === 'me' ? tt('sua') : tt("da IA")}</li>
         </ol>
         <div className="gm-layout">
           <div className={`gm-board${moving ? ' is-moving' : ''}`} ref={boardRef}>
-            {moving && <div className={`gm-moving side-${moving.side}`}><span>{moving.side === 'me' ? tt("Você move") : 'A IA move'}</span><strong>{moving.name}</strong></div>}
+            {moving && <div className={`gm-moving side-${moving.side}`}><span>{moving.side === 'me' ? tt("Você move") : tt("A IA move")}</span><strong>{moving.name}</strong></div>}
             <TableBoard
               units={g.units}
               poses={g.poses}
@@ -725,7 +725,7 @@ export function GamePage() {
             anim={settings.diceAnim !== false}
             uidOf={(id) => g.units.find((u) => u.id === id)?.uid}
             onNext={g.report ? nextAttack : dismiss}
-            nextLabel={g.report ? (g.phase === 'acabou' ? tt("Ver o resultado") : g.extraTurn ? 'Continuar o combate' : g.step + 1 < order.length ? tt("Próximo ataque") : tt("Encerrar a rodada")) : g.event?.kind === 'move' && g.awaitingAction ? tt("Escolher a ação") : 'Continuar'}
+            nextLabel={g.report ? (g.phase === 'acabou' ? tt("Ver o resultado") : g.extraTurn ? tt("Continuar o combate") : g.step + 1 < order.length ? tt("Próximo ataque") : tt("Encerrar a rodada")) : g.event?.kind === 'move' && g.awaitingAction ? tt("Escolher a ação") : tt("Continuar")}
           />
         )}
         <details className="ai-log"><summary>{tt("Histórico da partida")}</summary><ol>{g.log.map((l, i) => <li key={i}>{l}</li>)}</ol></details>
@@ -754,7 +754,7 @@ function ScenarioCard({ g }: { g: Game }) {
   if (sc.count.pts !== undefined) counters.push(tt("Fichas do Mal: {0} de 5{1}", sc.count.pts, sc.flags.breach ? tt(" · há brecha") : ''));
   if (sc.count.geysers !== undefined) counters.push(tt("Gêiseres na mesa: {0} (a ajuda chega com 1)", sc.count.geysers));
   if (sc.count.clues !== undefined) counters.push(tt("Pistas levadas para fora: {0} de 2", sc.count.clues));
-  if (sc.slug === 'atras-das-linhas-inimigas') counters.push(sc.flags.revealed ? 'A tropa foi vista pelo Inimigo.' : tt("A tropa ainda está escondida."));
+  if (sc.slug === 'atras-das-linhas-inimigas') counters.push(sc.flags.revealed ? tt("A tropa foi vista pelo Inimigo.") : tt("A tropa ainda está escondida."));
   if (sc.slug === 'baronato-inferior') counters.push(sc.flags.passed ? tt("Maximilian já usou a passagem pela parede.") : tt("Maximilian ainda pode atravessar uma parede."));
   const w = g.units.find((u) => u.obj === 'wagon');
   if (w) counters.push(tt("Carroça: {0} de 6{1}", left(w), left(w) <= 3 ? tt(" · imóvel") : ''));
@@ -762,14 +762,14 @@ function ScenarioCard({ g }: { g: Game }) {
     <section className="ai-card gm-adv">
       <p className="ai-kicker">{tt("Aventura")} {adv.number}</p>
       <h3>{adv.title}</h3>
-      <p className="muted">{tt("Você:")} <strong>{sc.names.me}</strong> · IA: <strong>{sc.names.ai}</strong></p>
+      <p className="muted">{tt("Você:")} <strong>{sc.names.me}</strong>  {tt("· IA:")} <strong>{sc.names.ai}</strong></p>
       {counters.length > 0 && <ul className="gm-adv-count">{counters.map((c) => <li key={c}>{c}</li>)}</ul>}
       <details open>
-        <summary>Objetivos</summary>
+        <summary>{tt("Objetivos")}</summary>
         {adv.objectives.map((o) => <div key={o.side} className="gm-adv-obj"><strong>{o.side}</strong><ul>{o.text.map((t) => <li key={t}>{t}</li>)}</ul></div>)}
       </details>
       <details>
-        <summary>Regras especiais</summary>
+        <summary>{tt("Regras especiais")}</summary>
         <dl className="gm-adv-rules">{adv.specialRules.map((r) => <div key={r.title}><dt>{r.title}</dt><dd>{r.text}</dd></div>)}</dl>
       </details>
       <details>

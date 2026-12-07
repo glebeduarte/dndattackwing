@@ -242,8 +242,8 @@ export function CardReaderPage() {
                     <CropView crop={crop} />
                   )}
                   <div className="rd-tools">
-                    <button className="btn btn-secondary btn-sm" onClick={() => setAdjust((a) => !a)}>{adjust ? tt("Ver recorte") : 'Ajustar cantos'}</button>
-                    <button className="btn btn-secondary btn-sm" onClick={() => setQuad(rot180(quad))}>Girar 180°</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => setAdjust((a) => !a)}>{adjust ? tt("Ver recorte") : tt("Ajustar cantos")}</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => setQuad(rot180(quad))}>{tt("Girar 180°")}</button>
                     <button className="btn btn-text btn-sm" onClick={() => identify(source, quad)} disabled={reading}>{tt("Ler o nome de novo")}</button>
                     <button className="btn btn-text btn-sm" onClick={() => { reset(); setCamOn(true); }}>{tt("Outra foto")}</button>
                   </div>
@@ -289,7 +289,7 @@ export function CardReaderPage() {
                   <span>{pick.kind === 'creature' ? tt("Criatura") : tt("Melhoria")} · {pick.sub}</span>
                   {saved.has(imageKey(pick.kind, pick.uid)) && <span className="rd-has">{tt("Já tem foto; salvar de novo substitui.")}</span>}
                 </div>
-                <button className="btn btn-secondary btn-sm" onClick={() => { lockedPick.current = false; setPick(null); }}>Trocar</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => { lockedPick.current = false; setPick(null); }}>{tt("Trocar")}</button>
               </div>
             ) : (
               <input className="rd-search" type="search" placeholder={tt("Nome da carta, ex.: Balagos, Fire Breath")} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -306,7 +306,7 @@ export function CardReaderPage() {
           <section className="rd-step" aria-labelledby="rd-3">
             <h2 id="rd-3"><span>3</span>  {tt("Salvar")}</h2>
             <button className="btn btn-primary btn-lg" disabled={!pick || !source || saving} onClick={save}>
-              {saving ? 'Salvando…' : pick ? tt("Salvar foto de {0}", pick.name) : tt("Falta a carta ou a foto")}
+              {saving ? tt("Salvando…") : pick ? tt("Salvar foto de {0}", pick.name) : tt("Falta a carta ou a foto")}
             </button>
             {pick && <PickedPreview pick={pick} />}
           </section>
@@ -459,9 +459,9 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
             det.quad.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
             g.closePath();
             g.stroke();
-            setStatus(steady >= 2 ? 'Segure firme…' : tt("Carta encontrada. Segure parado."));
+            setStatus(steady >= 2 ? tt("Segure firme…") : tt("Carta encontrada. Segure parado."));
             if (steady >= 5) {
-              setStatus('Capturando');
+              setStatus(tt("Capturando"));
               grab();
               return;
             }
@@ -497,7 +497,7 @@ function Camera({ onCapture, onClose }: { onCapture: (c: HTMLCanvasElement) => v
         <span className="rd-cam-status">{status}</span>
       </div>
       <div className="rd-tools">
-        <button className="btn btn-primary btn-sm" onClick={grab}>Capturar agora</button>
+        <button className="btn btn-primary btn-sm" onClick={grab}>{tt("Capturar agora")}</button>
         <button className="btn btn-text btn-sm" onClick={onClose}>{tt("Fechar a câmera")}</button>
       </div>
     </>
@@ -510,7 +510,7 @@ function PickedPreview({ pick }: { pick: Pick }) {
   return (
     <figure className="rd-current">
       <img src={url} alt={tt("Foto atual de {0}", pick.name)} />
-      <figcaption>Foto salva agora</figcaption>
+      <figcaption>{tt("Foto salva agora")}</figcaption>
     </figure>
   );
 }
@@ -524,7 +524,7 @@ function Thumb({ k }: { k: string }) {
     <li>
       <Link to={`/card/${kind}/${uid}`}>{url ? <img src={url} alt={name ?? k} loading="lazy" /> : <span className="rd-thumb-empty" />}</Link>
       <span className="rd-thumb-name">{name ?? k}</span>
-      <button className="text-btn" onClick={() => window.confirm(tt("Apagar a foto de {0}?", name)) && deleteImage(k)}>Apagar</button>
+      <button className="text-btn" onClick={() => window.confirm(tt("Apagar a foto de {0}?", name)) && deleteImage(k)}>{tt("Apagar")}</button>
     </li>
   );
 }
@@ -550,12 +550,12 @@ function Gallery() {
         <div>
           <h2 id="rd-gal">{tt("Cartas lidas")}</h2>
           <p>
-            {keys.length} de {catalog.creatures.length + catalog.upgrades.length}  {tt("cartas com foto:")} {creatures}  {tt("criaturas e")} {keys.length - creatures}  {tt("melhorias. As fotos ficam só neste navegador.")}
+            {keys.length}  {tt("de")} {catalog.creatures.length + catalog.upgrades.length}  {tt("cartas com foto:")} {creatures}  {tt("criaturas e")} {keys.length - creatures}  {tt("melhorias. As fotos ficam só neste navegador.")}
           </p>
         </div>
         <div className="rd-gal-actions">
           <button className="btn btn-secondary" onClick={doExport} disabled={!keys.length}>{tt("Exportar pacote")}</button>
-          <button className="btn btn-secondary" onClick={() => importRef.current?.click()}>Importar pacote</button>
+          <button className="btn btn-secondary" onClick={() => importRef.current?.click()}>{tt("Importar pacote")}</button>
           <input
             ref={importRef}
             type="file"

@@ -81,7 +81,7 @@ export function newGame(me: Legion, ai: Legion, rng: Rng = Math.random): Game {
   const initiative = a < b ? 'me' : b < a ? 'ai' : rng() < 0.5 ? 'me' : 'ai';
   return {
     round: 1, phase: 'posicionar', step: 0, units, poses: deploy(units), initiative, myPlans: {},
-    log: [tt("Partida iniciada. Iniciativa: {0} ({1} contra {2} pontos).", initiative === 'me' ? 'sua' : tt("da IA"), a, b)], feed: [],
+    log: [tt("Partida iniciada. Iniciativa: {0} ({1} contra {2} pontos).", initiative === 'me' ? tt('sua') : tt("da IA"), a, b)], feed: [],
   };
 }
 
@@ -155,7 +155,7 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
   if (plan && from && ((u.uid === 2701 && plan.speed >= 1) || (u.uid === 5001 && plan.speed < 0))) {
     const up = { ...plan, speed: plan.speed + (plan.speed < 0 ? -1 : 1) };
     const test = moveOnTable(u, up, g.poses, g.units, hooksFor(g)?.solids?.(g, u));
-    if (!offBoard(test.pose, sizeOf(u))) { plan = up; line += tt("{0} somou +1 à velocidade; ", u.uid === 2701 ? 'Drizzt' : 'Chuth'); }
+    if (!offBoard(test.pose, sizeOf(u))) { plan = up; line += tt("{0} somou +1 à velocidade; ", u.uid === 2701 ? tt("Drizzt") : tt("Chuth")); }
   }
   let path: Pt[] = [], bumped = false, over = false;
   if (plan && from) {
@@ -164,24 +164,24 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
     path = r.path;
     bumped = r.bumped; over = r.over;
     g.poses[u.id] = r.pose;
-    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? 'verde' : plan.color === 'r' ? 'vermelha' : 'branca'})${r.over ? tt(", voou por cima de uma criatura no solo") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
+    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? tt('verde') : plan.color === 'r' ? tt('vermelha') : tt('branca')})${r.over ? tt(", voou por cima de uma criatura no solo") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
     if (offBoard(r.pose, sizeOf(u))) {
       const how = h?.offBoard?.(g, u, r.pose) ?? 'defeat';
-      if (how === 'defeat') { u.alive = false; line += ', saiu da mesa e foi derrotada'; }
-      else if (how === 'escape') { u.alive = false; u.escaped = true; line += ', saiu da área cumprindo o objetivo'; }
+      if (how === 'defeat') { u.alive = false; line += tt(', saiu da mesa e foi derrotada'); }
+      else if (how === 'escape') { u.alive = false; u.escaped = true; line += tt(', saiu da área cumprindo o objetivo'); }
       else if (how === 'bounce') {
         g.poses[u.id] = bounceBack(r.pose, sizeOf(u)); u.noActionRound = true; u.defMinus = 2;
-        line += ', bateu na parede e voltou para dentro: sem ação e 2 dados de defesa a menos nesta rodada';
+        line += tt(', bateu na parede e voltou para dentro: sem ação e 2 dados de defesa a menos nesta rodada');
       } else if (how === 'recoil') {
         g.poses[u.id] = bounceBack(r.pose, sizeOf(u));
-        if (u.air && u.flyer) { u.air = false; line += ', bateu na parede da caverna, voltou para dentro e pousou'; } else line += ', bateu na parede da caverna e voltou para dentro';
-      } else line += ', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão';
+        if (u.air && u.flyer) { u.air = false; line += tt(', bateu na parede da caverna, voltou para dentro e pousou'); } else line += tt(', bateu na parede da caverna e voltou para dentro');
+      } else line += tt(', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão');
     }
     if (u.alive && h?.afterMove) for (const n of h.afterMove(g, u, path, rng)) line += `; ${n}`;
     if (u.alive && u.uid === 2101) line += vakkaHelp(g, u);
-  } else line += 'ficou parada';
+  } else line += tt('ficou parada');
   return { line, plan, from, path, to: g.poses[u.id], bumped, over, off: !u.alive };
 }
 
@@ -323,7 +323,7 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
     const effectOnly = !dice && !s.fixed;
     const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); });
     const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: false };
-    const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : `${dice} dados`}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
+    const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
     const inReach = inReachAll.filter((e) => foes.includes(e));
     if (s.area) {
       const levels: (boolean | 'both')[] = [true, false];
@@ -437,7 +437,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
       notes.push(tt("Filactéria Congelada: {0} não caiu e voltou com 2 de Vida.", t.name)); g.log.push(tt("{0} usou a Filactéria Congelada.", t.name));
     }
     if (wasUp && left(t) <= 0 && t.alive) {
-      if (att.uid === 2901 && !t.sc?.floor) { t.alive = false; att.dmg += 1; notes.push(tt("Maurghoros tirou {0} da mesa na hora e recebeu 1 carta de dano virada para baixo.", t.name)); g.log.push(`${t.name} foi derrotada.`); }
+      if (att.uid === 2901 && !t.sc?.floor) { t.alive = false; att.dmg += 1; notes.push(tt("Maurghoros tirou {0} da mesa na hora e recebeu 1 carta de dano virada para baixo.", t.name)); g.log.push(tt("{0} foi derrotada.", t.name)); }
       if (att.uid === 3701 && att.dmg > 0) { att.dmg -= 1; notes.push(tt("Ulharos tirou 1 carta de dano virada para baixo de si.")); }
     }
     if (h?.afterHit) notes.push(...h.afterHit(g, att, t, res.normal, res.crit, o));
@@ -476,7 +476,7 @@ export function endRound(g: Game, rng: Rng = Math.random) {
   if (g.phase === 'acabou') return;
   g.extraTurn = null;
   for (const u of g.units) {
-    if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(`${u.name} foi derrotada.`); }
+    if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(tt("{0} foi derrotada.", u.name)); }
   }
   for (const u of g.units) {
     const keep = u.uid === 1501 && u.alive ? (['dodge', 'target', 'concentrate'] as const).find((k) => u.tokens[k]) : undefined;
@@ -509,7 +509,7 @@ export function winner(g: Game) {
   if (g.sc?.result) return g.sc.result.text;
   const me = alive(g, 'me').length, ai = alive(g, 'ai').length;
   if (me && !ai) return tt("Você venceu.");
-  if (ai && !me) return 'A IA venceu.';
+  if (ai && !me) return tt("A IA venceu.");
   return tt("Empate: as duas legiões caíram.");
 }
 

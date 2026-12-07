@@ -11,14 +11,14 @@ interface Hit { kind: 'creature' | 'upgrade'; uid: number; name: string; sub: st
 
 const INDEX: (Hit & { key: string })[] = [
   ...catalog.creatures.map((c) => ({ kind: 'creature' as const, uid: c.uid, name: c.name, sub: tt("Criatura · {0} · nível {1}", c.classtype, c.level), cost: c.cost, key: norm(`${c.name} ${c.classtype} ${c.uniquename ?? ''}`) })),
-  ...catalog.upgrades.map((u) => ({ kind: 'upgrade' as const, uid: u.uid, name: u.name, sub: `Upgrade · ${u.classtype}`, cost: u.cost, key: norm(`${u.name} ${u.classtype}`) })),
+  ...catalog.upgrades.map((u) => ({ kind: 'upgrade' as const, uid: u.uid, name: u.name, sub: tt("Upgrade · {0}", u.classtype), cost: u.cost, key: norm(`${u.name} ${u.classtype}`) })),
 ];
 
 export function useSearchHotkey(open: () => void) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      const typing = t.closest('input, textarea, select, [contenteditable="true"]');
+      const typing = t.closest(tt("input, textarea, select, [contenteditable=\"true\"]"));
       if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); open(); }
       else if (e.key === '/' && !typing) { e.preventDefault(); open(); }
     };
@@ -65,7 +65,7 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
             if (e.key === 'Enter' && hits[sel]) open(hits[sel]);
           }}
         />
-        <kbd>Esc</kbd>
+        <kbd>{tt("Esc")}</kbd>
       </div>
       {q.trim() && (
         <ul className="search-list" role="listbox">
@@ -80,7 +80,7 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
           )) : <li className="search-none">{tt("Nenhuma carta com esse nome.")}</li>}
         </ul>
       )}
-      {!q.trim() && <p className="search-hint">{tt("Digite o nome de uma criatura ou upgrade.")} <kbd>↑</kbd> <kbd>↓</kbd> escolhem, <kbd>Enter</kbd>  {tt("abre a carta e")} <b>+</b>  {tt("coloca a criatura na legião.")}</p>}
+      {!q.trim() && <p className="search-hint">{tt("Digite o nome de uma criatura ou upgrade.")} <kbd>↑</kbd> <kbd>↓</kbd>  {tt("escolhem,")} <kbd>{tt("Enter")}</kbd>  {tt("abre a carta e")} <b>+</b>  {tt("coloca a criatura na legião.")}</p>}
     </dialog>
   );
 }

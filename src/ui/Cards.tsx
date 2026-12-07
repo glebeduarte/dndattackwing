@@ -14,8 +14,8 @@ import { tt } from '../i18n/t';
 
 function CostSeal({ value, unique }: { value: number | string; unique?: boolean }) {
   return (
-    <span className={`seal${unique ? ' is-unique' : ''}`} title={unique ? tt("Custo, carta única") : 'Custo'}>
-      <span className="seal-label">Custo</span>
+    <span className={`seal${unique ? ' is-unique' : ''}`} title={unique ? tt("Custo, carta única") : tt("Custo")}>
+      <span className="seal-label">{tt("Custo")}</span>
       <span className="seal-value">{value}</span>
     </span>
   );
@@ -24,7 +24,7 @@ function CostSeal({ value, unique }: { value: number | string; unique?: boolean 
 function LevelBadge({ value, plus }: { value: number; plus?: boolean }) {
   return (
     <span className="lvl" title={tt("Nível")}>
-      <span className="lvl-label">Nv</span>
+      <span className="lvl-label">{tt("Nv")}</span>
       <span className="lvl-value">{value}{plus ? '+' : ''}</span>
     </span>
   );
@@ -141,7 +141,7 @@ export function CreatureCard({ data, full = false }: { data: CreatureData; full?
                 <div className="gc-attack" key={i} title={tt("{0}: arco {1}, alcance {2}", a.description, ARC_LABEL[a.arc] ?? a.arc, a.range)}>
                   <span className="gc-shield">{a.range}</span>
                   <span className="gc-atk-name">{a.description}</span>
-                  <span className="gc-atk-type">{a.type === 'Melee' ? 'Corpo a corpo' : tt("Distância")}{a.arc === 'Rear' ? tt(" · trás") : ''}</span>
+                  <span className="gc-atk-type">{a.type === 'Melee' ? tt("Corpo a corpo") : tt("Distância")}{a.arc === 'Rear' ? tt(" · trás") : ''}</span>
                 </div>
               ))}
             </div>
@@ -154,7 +154,7 @@ export function CreatureCard({ data, full = false }: { data: CreatureData; full?
       </CardFace>
 
       <div className="dials">
-        <ManeuverDial grid={data.movement?.flight} label="Voo" />
+        <ManeuverDial grid={data.movement?.flight} label={tt("Voo")} />
         <ManeuverDial grid={data.movement?.ground} label={tt("Solo")} />
       </div>
       {!full && <Link className="text-link" to={`/card/creature/${data.uid}`}>{tt("Abrir página da carta")}</Link>}
@@ -202,9 +202,9 @@ export function UpgradeCard({ data, full = false }: { data: UpgradeData; full?: 
         </div>
         <p className="gc-foot">
           {SLOT_LABEL[data.upgrade] ?? data.upgrade}
-          {data.artifact ? ` · artefato${data.artifactSet ? ` ${data.artifactSet}` : ''}` : ''}
+          {data.artifact ? tt(" · artefato{0}", data.artifactSet ? ` ${data.artifactSet}` : '') : ''}
           {flags.length ? ` · ${flags.join(', ')}` : ''}
-          {data.dts ? ` · ${data.dts} marcadores` : ''} · {data.set}
+          {data.dts ? tt(" · {0} marcadores", data.dts) : ''} · {data.set}
         </p>
       </article>
       </CardFace>
@@ -233,7 +233,8 @@ function LegionFit({ data }: { data: UpgradeData }) {
                 <>
                   <span className="num fit-cost">{probe.costForCreature(c, legion)} pts</span>
                   <button className="btn btn-ghost btn-sm" onClick={() => mutate((l) => l.equip(c, data), tt("{0} equipado em {1}.", data.name, c.name))}>
-                    Equipar
+                    
+                    {tt("Equipar")}
                   </button>
                 </>
               ) : (

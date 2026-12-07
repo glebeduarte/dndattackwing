@@ -40,7 +40,7 @@ function AdventureMap({ map, sides }: { map: MapSpec; sides: Adventure['sides'] 
           </g>
         ))}
         {map.terrain?.map((t, i) => t.kind === 'portal' ? (
-          <g key={`t${i}`}><circle cx={t.x + t.w / 2} cy={t.y + t.h / 2} r={t.w / 2} fill="url(#portal)" stroke="#5a0f0f" strokeWidth="0.6" /><text x={t.x + t.w / 2} y={t.y + t.h / 2 + 1} textAnchor="middle" fontSize="2.6" fontWeight="700" fill="#fff">Tiamat</text></g>
+          <g key={`t${i}`}><circle cx={t.x + t.w / 2} cy={t.y + t.h / 2} r={t.w / 2} fill="url(#portal)" stroke="#5a0f0f" strokeWidth="0.6" /><text x={t.x + t.w / 2} y={t.y + t.h / 2 + 1} textAnchor="middle" fontSize="2.6" fontWeight="700" fill="#fff">{tt("Tiamat")}</text></g>
         ) : t.kind === 'mask' ? (
           <g key={`t${i}`}>
             <path d={`M${t.x} ${t.y - 2.6} l2.25 1.3 v2.6 l-2.25 1.3 l-2.25 -1.3 v-2.6 Z`} fill={({ N: '#1d1815', A: '#2f5fb0', V: '#c0282d', B: '#e8e8ea', Ve: '#3f8a4a' } as Record<string, string>)[t.label] ?? '#888'} stroke="#000" strokeWidth="0.4" />
@@ -87,11 +87,11 @@ function AdventureMap({ map, sides }: { map: MapSpec; sides: Adventure['sides'] 
             <>
               {map.tokens.length > 0 && <li><span className="sw" style={{ background: '#b9a57b' }} />  {tt("Altares rúnicos (1 a 3)")}</li>}
               {map.terrain.some((t) => t.kind === 'portal') && <li><span className="sw sw-dot" style={{ background: '#c0282d' }} />  {tt("Portal de Avernus (Tiamat começa aqui)")}</li>}
-              {map.terrain.some((t) => t.kind === 'mask') && <li><span className="sw" style={{ background: 'linear-gradient(90deg,#1d1815 20%,#2f5fb0 20% 40%,#3f8a4a 40% 60%,#c0282d 60% 80%,#e8e8ea 80%)' }} />  {tt("Máscaras Dracônicas (negra, azul, verde, vermelha e branca)")}</li>}
-              {map.terrain.some((t) => t.kind === 'river') && <li><span className="sw" style={{ background: '#3a7cb0' }} /> Rio</li>}
-              {map.terrain.some((t) => t.kind === 'road') && <li><span className="sw" style={{ background: '#d9c9a8' }} /> Estrada</li>}
+              {map.terrain.some((t) => t.kind === 'mask') && <li><span className="sw" style={{ background: tt("linear-gradient(90deg,#1d1815 20%,#2f5fb0 20% 40%,#3f8a4a 40% 60%,#c0282d 60% 80%,#e8e8ea 80%)") }} />  {tt("Máscaras Dracônicas (negra, azul, verde, vermelha e branca)")}</li>}
+              {map.terrain.some((t) => t.kind === 'river') && <li><span className="sw" style={{ background: '#3a7cb0' }} />  {tt("Rio")}</li>}
+              {map.terrain.some((t) => t.kind === 'road') && <li><span className="sw" style={{ background: '#d9c9a8' }} />  {tt("Estrada")}</li>}
               {map.terrain.some((t) => t.kind === 'wagon') && <li><span className="sw" style={{ background: '#7a5532' }} />  {tt("Carroças do tesouro (1 a 3)")}</li>}
-              {map.terrain.some((t) => t.kind === 'grove') && <li><span className="sw sw-dot" style={{ background: '#3f7a44' }} /> Bosques</li>}
+              {map.terrain.some((t) => t.kind === 'grove') && <li><span className="sw sw-dot" style={{ background: '#3f7a44' }} />  {tt("Bosques")}</li>}
               {map.terrain.some((t) => t.kind === 'ruin') && <li><span className="sw" style={{ background: '#8a8178' }} />  {tt("Ruína da estalagem")}</li>}
               {map.terrain.some((t) => t.kind === 'lava') && <li><span className="sw" style={{ background: '#e2461d' }} />  {tt("Rio de lava")}</li>}
               {map.terrain.some((t) => t.kind === 'bridge') && <li><span className="sw" style={{ background: '#2b2622' }} /> {map.terrain.find((t) => t.kind === 'bridge')!.label === tt('Ponte de Boareskyr') ? tt("Ponte de Boareskyr") : tt("Pontes de obsidiana")}</li>}
@@ -114,7 +114,7 @@ function AdventureMap({ map, sides }: { map: MapSpec; sides: Adventure['sides'] 
 export function AdventuresPage() {
   const [open, setOpen] = useState<Adventure | null>(null);
   useEffect(() => {
-    document.title = 'Aventuras · Attack Wing';
+    document.title = tt("Aventuras · Attack Wing");
   }, []);
   return (
     <Shell>
@@ -160,7 +160,7 @@ export function AdventurePage() {
   const [printing, setPrinting] = useState<{ legion: Legion; name: string; subtitle: string } | null>(null);
 
   useEffect(() => {
-    document.title = a ? `${a.title} · Aventuras · Attack Wing` : tt("Aventura não encontrada · Attack Wing");
+    document.title = a ? tt("{0} · Aventuras · Attack Wing", a.title) : tt("Aventura não encontrada · Attack Wing");
     window.scrollTo(0, 0);
   }, [a]);
 
@@ -198,8 +198,8 @@ export function AdventurePage() {
         <header className={`adv-hero adv-hero-sm${!a.hero && coverFor(a.chapter) ? ' has-cover' : ''}`}>
           <img src={a.hero ?? coverFor(a.chapter) ?? '/home/keyart.webp'} alt="" aria-hidden style={a.heroPosition ? { objectPosition: a.heroPosition } : undefined} />
           <div className="adv-hero-copy">
-            <nav className="adv-crumbs" aria-label="Trilha">
-              <Link to="/aventuras">Aventuras</Link> / {camp ? tt("{0}, capítulo {1}", camp.title, a.chapter) : tt("Aventura do portal")}
+            <nav className="adv-crumbs" aria-label={tt("Trilha")}>
+              <Link to="/aventuras">{tt("Aventuras")}</Link> / {camp ? tt("{0}, capítulo {1}", camp.title, a.chapter) : tt("Aventura do portal")}
             </nav>
             <h1>{a.title}</h1>
             <p className="adv-orig-light">{a.original} · {a.source}</p>
@@ -221,7 +221,7 @@ export function AdventurePage() {
             </section>
 
             <section className="adv-block">
-              <h2>Regras especiais</h2>
+              <h2>{tt("Regras especiais")}</h2>
               <p className="muted">{tt("Valem acima de qualquer outra regra ou habilidade.")}</p>
               <dl className="adv-special">
                 {a.specialRules.map((r) => (
@@ -234,7 +234,7 @@ export function AdventurePage() {
             </section>
 
             <section className="adv-block">
-              <h2>Objetivos</h2>
+              <h2>{tt("Objetivos")}</h2>
               <div className="adv-objectives">
                 {a.objectives.map((o) => {
                   const side = a.sides.find((s) => s.name === o.side);
@@ -271,9 +271,9 @@ export function AdventurePage() {
             <section className="adv-facts">
               <h2>{tt("Em resumo")}</h2>
               <dl>
-                <div><dt>Jogadores</dt><dd>{a.players}</dd></div>
+                <div><dt>{tt("Jogadores")}</dt><dd>{a.players}</dd></div>
                 <div><dt>{tt("Área")}</dt><dd>{a.playArea}</dd></div>
-                <div><dt>Componentes</dt><dd>{a.components.join('; ')}{a.tokenSheet && <> <a className="text-link" href={a.tokenSheet} download>{tt("Baixar a folha de terrenos (PDF)")}</a></>}</dd></div>
+                <div><dt>{tt("Componentes")}</dt><dd>{a.components.join('; ')}{a.tokenSheet && <> <a className="text-link" href={a.tokenSheet} download>{tt("Baixar a folha de terrenos (PDF)")}</a></>}</dd></div>
               </dl>
             </section>
             {PLAYABLE_ADVENTURES.includes(a.slug) && (
@@ -311,7 +311,8 @@ export function AdventurePage() {
                         setTimeout(() => window.print(), 80);
                       }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6Z" /></svg>
-                        Imprimir a lista
+                        
+                        {tt("Imprimir a lista")}
                       </button>
                     </div>
                   )}

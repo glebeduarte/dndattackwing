@@ -63,7 +63,7 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
                 ref.current?.close();
                 void printWhenReady();
               }}
-            >Imprimir</button>
+            >{tt("Imprimir")}</button>
           </footer>
         </div>
       ) : (
@@ -97,13 +97,13 @@ export function PrintDialog({ onClose, legion: lg, name: nm, subtitle }: { onClo
         </div>
         <p className="muted">{tt("Os dados do jogador saem no topo da folha.")}</p>
         <div className="settings-grid">
-          <label className="field"><span>Jogador</span><input value={p.name} onChange={set('name')} autoComplete="name" /></label>
+          <label className="field"><span>{tt("Jogador")}</span><input value={p.name} onChange={set('name')} autoComplete="name" /></label>
           <label className="field"><span>E-mail</span><input type="email" value={p.email} onChange={set('email')} autoComplete="email" /></label>
-          <label className="field"><span>Data</span><input type="date" value={p.date} onChange={set('date')} /></label>
-          <label className="field"><span>Evento</span><input value={p.event} onChange={set('event')} /></label>
+          <label className="field"><span>{tt("Data")}</span><input type="date" value={p.date} onChange={set('date')} /></label>
+          <label className="field"><span>{tt("Evento")}</span><input value={p.event} onChange={set('event')} /></label>
         </div>
         <footer className="dialog-foot">
-          <button type="button" className="btn btn-secondary" onClick={() => ref.current?.close()}>Cancelar</button>
+          <button type="button" className="btn btn-secondary" onClick={() => ref.current?.close()}>{tt("Cancelar")}</button>
           <button className="btn btn-primary">{tt("Ver prévia")}</button>
         </footer>
       </form>
@@ -141,10 +141,10 @@ function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string
         <h1>{name}</h1>
         <p>{subtitle ?? tt("D&D Attack Wing · folha de legião")}</p>
         <dl>
-          <div><dt>Jogador</dt><dd>{p.name || ' '}</dd></div>
+          <div><dt>{tt("Jogador")}</dt><dd>{p.name || ' '}</dd></div>
           <div><dt>E-mail</dt><dd>{p.email || ' '}</dd></div>
-          <div><dt>Data</dt><dd>{p.date || ' '}</dd></div>
-          <div><dt>Evento</dt><dd>{p.event || ' '}</dd></div>
+          <div><dt>{tt("Data")}</dt><dd>{p.date || ' '}</dd></div>
+          <div><dt>{tt("Evento")}</dt><dd>{p.event || ' '}</dd></div>
         </dl>
       </header>
       {p.mode === 'cartas' ? (
@@ -152,7 +152,7 @@ function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string
       ) : (
       <table>
         <thead>
-          <tr><th>#</th><th>{tt("Carta")}</th><th>Slot</th><th className="num">{tt("Base")}</th><th className="num">Custo</th></tr>
+          <tr><th>#</th><th>{tt("Carta")}</th><th>{tt("Slot")}</th><th className="num">{tt("Base")}</th><th className="num">{tt("Custo")}</th></tr>
         </thead>
         <tbody>
           {legion.creatures.map((c, i) => (
@@ -163,7 +163,7 @@ function SheetBody({ legion, name, subtitle, p }: { legion: Legion; name: string
           {arts.length > 0 && (
             <tr><td /><td colSpan={3}>Artefatos: {arts.map((a) => a.name).join(', ')}</td><td /></tr>
           )}
-          <tr><td /><td colSpan={3}><strong>{tt("Total da legião")}</strong> · {legion.totalCards()} cartas</td><td className="num"><strong>{legion.totalCost()}</strong></td></tr>
+          <tr><td /><td colSpan={3}><strong>{tt("Total da legião")}</strong> · {legion.totalCards()}  {tt("cartas")}</td><td className="num"><strong>{legion.totalCost()}</strong></td></tr>
         </tfoot>
       </table>
       )}
@@ -268,7 +268,7 @@ function PrintCreatureFull({ c, n, legion }: { c: Creature; n: number; legion: L
           <p className="ps-line ps-attacks">
             <b>Ataques:</b>{' '}
             {d.primary_attacks.map((a, k) => (
-              <span key={k}>{k > 0 ? '; ' : ''}{a.description}, {a.type === 'Melee' ? 'corpo a corpo' : tt("à distância")}, arco {ARC_LABEL[a.arc] ?? a.arc}{tt(", alcance")} {a.range}</span>
+              <span key={k}>{k > 0 ? '; ' : ''}{a.description}, {a.type === 'Melee' ? tt("corpo a corpo") : tt("à distância")}{tt(", arco")} {ARC_LABEL[a.arc] ?? a.arc}{tt(", alcance")} {a.range}</span>
             ))}
           </p>
           <p className="ps-line ps-icons">
@@ -280,7 +280,7 @@ function PrintCreatureFull({ c, n, legion }: { c: Creature; n: number; legion: L
           {d.special && <div className="ps-text"><CardText text={tr.creatureText(c.uid, d.special)} iconSize={13} /></div>}
         </div>
         <div className="ps-dials">
-          <ManeuverDial grid={c.movement?.flight} label="Voo" />
+          <ManeuverDial grid={c.movement?.flight} label={tt("Voo")} />
           <ManeuverDial grid={c.movement?.ground} label={tt("Solo")} />
         </div>
       </div>

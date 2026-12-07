@@ -101,7 +101,7 @@ export function ManeuverDial({ grid, label }: { grid: MoveGrid | undefined; labe
     <figure className="dial" aria-label={tt("Cartão de manobras: {0}", label)}>
       <figcaption>
         {label}
-        {grid.reds !== undefined && <span className="dial-meta">{grid.reds} vermelhas</span>}
+        {grid.reds !== undefined && <span className="dial-meta">{grid.reds}  {tt("vermelhas")}</span>}
       </figcaption>
       <table>
         <tbody>
@@ -130,7 +130,7 @@ export function ManeuverDial({ grid, label }: { grid: MoveGrid | undefined; labe
 
 export function CostBadge({ value, unique, title }: { value: number | string; unique?: boolean; title?: string }) {
   return (
-    <span className={`cost-badge${unique ? ' is-unique' : ''}`} title={title ?? (unique ? tt("Custo (carta única)") : 'Custo')}>
+    <span className={`cost-badge${unique ? ' is-unique' : ''}`} title={title ?? (unique ? tt("Custo (carta única)") : tt("Custo"))}>
       <span className="num">{value}</span>
     </span>
   );
@@ -141,14 +141,14 @@ export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone
 }
 
 export const SLOT_LABEL: Record<string, string> = {
-  Arcane: 'Arcano',
-  Divine: 'Divino',
+  Arcane: tt("Arcano"),
+  Divine: tt("Divino"),
   Dragon: tt("Dragão"),
-  Equipment: 'Equipamento',
-  Heroic: 'Heroico',
-  Monster: 'Monstro',
+  Equipment: tt("Equipamento"),
+  Heroic: tt("Heroico"),
+  Monster: tt("Monstro"),
   Universal: 'Universal',
 };
-export const ALIGN_LABEL: Record<string, string> = { Good: 'Bom', Evil: 'Mau', Neutral: 'Neutro' };
+export const ALIGN_LABEL: Record<string, string> = { Good: tt("Bom"), Evil: tt("Mau"), Neutral: tt("Neutro") };
 export const BASE_LABEL: Record<string, string> = { Small: tt("Pequena"), Large: tt("Grande"), Huge: tt("Enorme") };
 export const ARC_LABEL: Record<string, string> = { Forward: 'frontal', Rear: 'traseiro' };

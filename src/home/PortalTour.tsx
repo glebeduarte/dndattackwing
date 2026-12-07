@@ -13,12 +13,12 @@ interface Step { to: string; kicker: string; title: string; text: string; cta: s
 
 const STEPS: Step[] = [
   {
-    to: '/construtor', kicker: 'Construtor', title: tt("Monte a legião carta por carta"),
+    to: '/construtor', kicker: tt("Construtor"), title: tt("Monte a legião carta por carta"),
     text: tt("Os passos guiam a escolha de criaturas e upgrades. Os filtros funcionam por chips, cada carta que não cabe diz o motivo, e o analisador mede pontos, sinergia, resistência e poder de fogo antes de você ir para a mesa."),
     cta: tt("Abrir o construtor"), scene: <SceneBuilder />,
   },
   {
-    to: '/gerador', kicker: 'Gerador', title: tt("Diga como quer jogar e receba uma lista"),
+    to: '/gerador', kicker: tt("Gerador"), title: tt("Diga como quer jogar e receba uma lista"),
     text: tt("Responda estilo de jogo, foco, sinergia, cenário e a história da legião. O gerador monta uma lista válida dentro do limite de pontos e explica cada escolha."),
     cta: tt("Gerar uma legião"), scene: <SceneGenerator />,
   },
@@ -28,7 +28,7 @@ const STEPS: Step[] = [
     cta: tt("Começar uma partida"), scene: <SceneTable />,
   },
   {
-    to: '/aventuras', kicker: 'Aventuras', title: tt("Campanhas em português e cenários novos"),
+    to: '/aventuras', kicker: tt("Aventuras"), title: tt("Campanhas em português e cenários novos"),
     text: tt("Os capítulos das campanhas do livro, aventuras criadas para o portal, legiões sugeridas para cada lado e terrenos em PDF para imprimir e levar para a mesa."),
     cta: tt("Ver as aventuras"), scene: <SceneAdventures />,
   },
@@ -45,7 +45,7 @@ const STEPS: Step[] = [
   {
     to: '/leitor', kicker: tt("Leitor de cartas"), title: tt("Fotografe uma carta e leia em português"),
     text: tt("A câmera identifica a criatura ou o upgrade no catálogo e mostra o texto traduzido, com os números da carta."),
-    cta: 'Usar o leitor', scene: <SceneReader />,
+    cta: tt("Usar o leitor"), scene: <SceneReader />,
   },
   {
     to: '/legioes', kicker: tt("Legiões salvas"), title: tt("Suas listas guardadas e prontas para o torneio"),
@@ -74,7 +74,7 @@ export function PortalTour() {
   return (
     <section id="portal" className="tour" aria-labelledby="portal-title">
       <header className="tour-head h-reveal">
-        <p className="tour-kicker">O portal</p>
+        <p className="tour-kicker">{tt("O portal")}</p>
         <h2 id="portal-title">{tt("Tudo o que acontece em volta da mesa")}</h2>
         <p>{tt("Oito ferramentas gratuitas, sem cadastro. As legiões e as partidas ficam salvas no seu aparelho.")}</p>
       </header>
@@ -115,7 +115,7 @@ function SceneBuilder() {
       <img className="sc-card c2" src="/home/frightful-presence.webp" alt="" loading="lazy" />
       <img className="sc-card c3" src="/home/witch-bolt.webp" alt="" loading="lazy" />
       <div className="sc-points"><span>{tt("Pontos")}</span><b>118 / 120</b><i /></div>
-      <div className="sc-chip a">{tt("Dragão")}</div><div className="sc-chip b">Mau</div><div className="sc-chip c">{tt("Nível 6+")}</div>
+      <div className="sc-chip a">{tt("Dragão")}</div><div className="sc-chip b">{tt("Mau")}</div><div className="sc-chip c">{tt("Nível 6+")}</div>
     </div>
   );
 }
@@ -123,15 +123,15 @@ function SceneBuilder() {
 function SceneGenerator() {
   return (
     <div className="sc sc-gen">
-      <div className="sc-q"><span>Estilo</span><b>Agressivo</b></div>
-      <div className="sc-q"><span>Foco</span><b>Sopros</b></div>
+      <div className="sc-q"><span>{tt("Estilo")}</span><b>{tt("Agressivo")}</b></div>
+      <div className="sc-q"><span>{tt("Foco")}</span><b>{tt("Sopros")}</b></div>
       <div className="sc-q"><span>{tt("História")}</span><b>{tt("Culto do Dragão")}</b></div>
       <div className="sc-arrow" />
       <ul className="sc-list">
-        <li><b>Vuthala</b><span>28</span></li>
-        <li><b>Frightful Presence</b><span>4</span></li>
-        <li><b>Shadow Dragon</b><span>35</span></li>
-        <li><b>Total</b><span>120</span></li>
+        <li><b>{tt("Vuthala")}</b><span>28</span></li>
+        <li><b>{tt("Frightful Presence")}</b><span>4</span></li>
+        <li><b>{tt("Shadow Dragon")}</b><span>35</span></li>
+        <li><b>{tt("Total")}</b><span>120</span></li>
       </ul>
     </div>
   );
@@ -142,7 +142,7 @@ function SceneTable() {
     <div className="sc sc-table">
       <div className="sc-grid" />
       <div className="sc-base you"><i /><span>{tt("Você")}</span></div>
-      <div className="sc-base ai"><i /><span>IA</span></div>
+      <div className="sc-base ai"><i /><span>{tt("IA")}</span></div>
       <div className="sc-arc" />
       <div className="sc-path" />
     </div>
@@ -183,7 +183,7 @@ function SceneReader() {
   return (
     <div className="sc sc-reader">
       <div className="sc-phone"><img src="/home/vakka.webp" alt="" loading="lazy" /><i className="sc-scan" /></div>
-      <div className="sc-read"><b>Vakka</b><span>{tt("Dragão de prata ancião · 57 pts")}</span><span>{tt("Depois que Vakka se move, você pode escolher 1 criatura aliada…")}</span></div>
+      <div className="sc-read"><b>{tt("Vakka")}</b><span>{tt("Dragão de prata ancião · 57 pts")}</span><span>{tt("Depois que Vakka se move, você pode escolher 1 criatura aliada…")}</span></div>
     </div>
   );
 }
@@ -193,9 +193,9 @@ function SceneSaved() {
     <div className="sc sc-saved">
       <div className="sc-sheet">
         <b>{tt("Culto do Dragão")}</b>
-        <span>Vuthala · Frightful Presence</span>
-        <span>Shadow Dragon</span>
-        <span>Total 120</span>
+        <span>{tt("Vuthala · Frightful Presence")}</span>
+        <span>{tt("Shadow Dragon")}</span>
+        <span>{tt("Total 120")}</span>
       </div>
       <div className="sc-file">legiao.txt</div>
       <div className="sc-link">dndattackwing.vercel.app/link/…</div>

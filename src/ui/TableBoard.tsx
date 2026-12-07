@@ -28,7 +28,7 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
         <g transform={`rotate(${-p.a})`} style={{ pointerEvents: 'none' }}>
           <clipPath id={clip}><circle r={r} /></clipPath>
           <circle r={r + 1.5} fill="#fbf8f3" />
-          <image href={img} x={-r} y={-r} width={2 * r} height={2 * r} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" />
+          <image href={img} x={-r} y={-r} width={2 * r} height={2 * r} clipPath={tt("url(#{0})", clip)} preserveAspectRatio={tt("xMidYMid slice")} />
           <circle r={r} fill="none" stroke={c} strokeWidth={1.6} />
         </g>
       )}
@@ -326,13 +326,13 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => rotate(45)}>45° ↻</button>
             </div>
             <div className="tb-row">
-              <button type="button" className={`btn btn-sm ${measure === su.id ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMeasure(measure === su.id ? null : su.id)}>{measure === su.id ? tt("Toque no alvo…") : 'Medir a partir dela'}</button>
+              <button type="button" className={`btn btn-sm ${measure === su.id ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMeasure(measure === su.id ? null : su.id)}>{measure === su.id ? tt("Toque no alvo…") : tt("Medir a partir dela")}</button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowRings((v) => !v)}>{showRings ? tt("Esconder régua") : tt("Mostrar régua")}</button>
-              {su.flyer && onAltitude && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAltitude(su.id, !su.air)}>{su.air ? 'Pousar' : 'Decolar'}</button>}
+              {su.flyer && onAltitude && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAltitude(su.id, !su.air)}>{su.air ? tt("Pousar") : tt("Decolar")}</button>}
             </div>
             {maneuvers.length > 0 && (
               <>
-                <h4>Manobras ({su.flyer && su.air ? 'voo' : 'solo'})</h4>
+                <h4>{tt("Manobras (")}{su.flyer && su.air ? tt('voo') : tt('solo')})</h4>
                 <table className="tb-dial">
                   <tbody>
                     {speeds.map((sp2) => (
@@ -357,8 +357,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
                 {preview && (
                   <div className="tb-row">
                     <span className="tb-prev">{maneuverLabel(preview)}</span>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={execute}>Executar</button>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPreview(null)}>Cancelar</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={execute}>{tt("Executar")}</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPreview(null)}>{tt("Cancelar")}</button>
                   </div>
                 )}
               </>

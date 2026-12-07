@@ -5,7 +5,7 @@
 // Um "-" na frente nega o termo. Aspas juntam palavras: "red dragon".
 
 import type { CreatureData, UpgradeData } from '../engine/types';
-import { tt } from '../i18n/t';
+import { isEn, tt } from '../i18n/t';
 
 type Card = CreatureData | UpgradeData;
 const isCreature = (d: Card): d is CreatureData => Array.isArray((d as CreatureData).upgrades);
@@ -69,7 +69,7 @@ const TEXT: Record<string, (d: Card, v: string) => boolean> = {
 };
 const TEXT_ALIASES: Record<string, string> = {
   align: 'alinhamento', al: 'alinhamento', alignment: 'alinhamento', acoes: 'acao', action: 'acao',
-  classe: 'tipo', type: 'tipo', id: 'tipo', element: 'elemento', el: 'elemento', set: 'colecao', wave: 'onda', name: 'nome', text: 'texto',
+  classe: 'tipo', type: 'tipo', id: 'tipo', element: 'elemento', el: 'elemento', set: 'colecao', wave: 'onda', name: 'nome', text: 'texto', arc: 'arco',
 };
 
 /* Palavras-chave sem valor. */
@@ -84,7 +84,7 @@ const FLAGS: Record<string, (d: Card) => boolean> = {
   tropa: (d) => isCreature(d) && d.identifiers.some((i) => /troop|band|warband|squadron/i.test(i) || /troop/i.test(d.classtype)),
   variavel: (d) => d.cost === '*',
 };
-const FLAG_ALIASES: Record<string, string> = { unico: 'unica', unique: 'unica', flyer: 'voa', voador: 'voa', chao: 'terrestre', solo: 'terrestre', artifact: 'artefato', troop: 'tropa' };
+const FLAG_ALIASES: Record<string, string> = { unico: 'unica', unique: 'unica', flyer: 'voa', voador: 'voa', chao: 'terrestre', solo: 'terrestre', artifact: 'artefato', troop: 'tropa', ground: 'terrestre', attack: 'ataque', action: 'acao', pierces: 'penetra', variable: 'variavel' };
 
 export interface Term {
   raw: string;
@@ -144,7 +144,26 @@ export function matches(d: Card, terms: Term[]) {
   return terms.every((t) => (t.neg ? !t.test(d) : t.test(d)));
 }
 
-export const QUERY_EXAMPLES: { creatures: [string, string][]; upgrades: [string, string][] } = {
+const QUERY_EXAMPLES_EN: { creatures: [string, string][]; upgrades: [string, string][] } = {
+  creatures: [
+    ['level>=8 flyer', 'flyers of level 8 or higher'],
+    ['cost<=20 alignment:good', 'cheap and Good-aligned'],
+    ['type:dragon -unique', 'generic dragons'],
+    ['slot:arcane action:dodge', 'with an Arcane slot and Evade'],
+    ['attack>=5 armor>=2', 'strong in attack and armor'],
+    ['troop', 'troops'],
+  ],
+  upgrades: [
+    ['slot:dragon attack', 'dragon attacks'],
+    ['element:fire', 'of the Fire element'],
+    ['cost<=3 -unique', 'cheap and not unique'],
+    ['level<=3 slot:arcane', 'low-level spells'],
+    ['artifact', 'artifacts'],
+    ['range>=3 pierces', 'long range that pierces armor'],
+  ],
+};
+
+export const QUERY_EXAMPLES: { creatures: [string, string][]; upgrades: [string, string][] } = isEn ? QUERY_EXAMPLES_EN : {
   creatures: [
     ['nivel>=8 voa', tt("voadores de nível 8 ou mais")],
     ['custo<=20 alinhamento:bom', tt("baratas e de alinhamento Bom")],

@@ -23,7 +23,7 @@ export function AdvFeature({ onOpen }: { onOpen(a: Adventure): void }) {
     <header className="mv-feat">
       {feats.map((f, j) => <img key={f.slug} src={f.hero} alt="" aria-hidden className={j === i ? 'is-on' : ''} style={f.heroPosition ? { objectPosition: f.heroPosition } : undefined} />)}
       <div className="mv-feat-copy">
-        <p className="mv-k">{a.campaign ? tt("Capítulo de campanha") : tt("Aventura do portal")} · {pts(a)} pontos</p>
+        <p className="mv-k">{a.campaign ? tt("Capítulo de campanha") : tt("Aventura do portal")} · {pts(a)}  {tt("pontos")}</p>
         <h1>{a.title}</h1>
         <p className="mv-t">{a.theme ?? a.synopsis[0]}</p>
         <button className="btn btn-primary" onClick={() => onOpen(a)}>{tt("Ver a aventura")}</button>
@@ -85,7 +85,7 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
           </div>
           {stages.map((s, i) => (
             <div key={s.id} className="mv-stage">
-              <h3>{s.title} <span>{s.wave} · {s.list.length}  {tt("capítulo(s)")}</span></h3>
+              <h3>{s.title} <span>{tt(s.wave)} · {s.list.length}  {tt("capítulo(s)")}</span></h3>
               <p>{s.summary}</p>
               <div className={`mv-wall${i === 0 && s.list.length >= 4 ? ' is-first' : ''}`}>
                 {s.list.map((a) => <Poster key={a.slug} a={a} code={String(a.chapter)} onOpen={onOpen} />)}
@@ -98,7 +98,7 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
         <section className="mv-camp" aria-labelledby="c-portal">
           <div className="mv-camp-head">
             <div><h2 id="c-portal">{tt("Aventuras do portal")}</h2><p>{tt("Cenários criados aqui, com mapa, terrenos para imprimir e legião sugerida para cada lado. Jogam sozinhos ou entre os capítulos de uma campanha.")}</p></div>
-            <span className="mv-prog">{portal.length} aventuras</span>
+            <span className="mv-prog">{portal.length}  {tt("aventuras")}</span>
           </div>
           <div className="mv-stage"><div className={`mv-wall${portal.length >= 4 ? ' is-first' : ''}`}>{portal.map((a) => <Poster key={a.slug} a={a} onOpen={onOpen} />)}</div></div>
         </section>
@@ -137,12 +137,12 @@ export function AdvDrawer({ a, onClose, onOpen }: { a: Adventure | null; onClose
               <p className="mv-do">{a.original}</p>
               <p>{a.synopsis[0]}</p>
               <div className="mv-sides">
-                {a.sides.map((s) => <div key={s.id} style={{ borderColor: s.color }}><b>{s.name}</b><span>{s.points} pontos</span></div>)}
+                {a.sides.map((s) => <div key={s.id} style={{ borderColor: s.color }}><b>{s.name}</b><span>{s.points}  {tt("pontos")}</span></div>)}
               </div>
               <div className="mv-tags">
-                <span>{a.players} jogadores</span>
-                <span>{a.specialRules.length} regras especiais</span>
-                {a.outcomes.length > 0 && <span>{a.outcomes.length} finais</span>}
+                <span>{a.players}  {tt("jogadores")}</span>
+                <span>{a.specialRules.length}  {tt("regras especiais")}</span>
+                {a.outcomes.length > 0 && <span>{a.outcomes.length}  {tt("finais")}</span>}
                 {a.tokenSheet && <span>{tt("Terrenos para imprimir")}</span>}
                 {a.sides.some((s) => s.suggested) && <span>{tt("Legião sugerida")}</span>}
               </div>

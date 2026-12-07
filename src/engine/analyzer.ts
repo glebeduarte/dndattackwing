@@ -54,7 +54,7 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
   const use = target ? total / target : 1;
   const left = target ? target - total : 0;
   let sPts = use > 1 ? 20 : left <= 3 ? 100 : left <= 6 ? 85 : left <= 12 ? 65 : 40;
-  metrics.push({ id: 'pts', label: tt("Uso dos pontos"), score: sPts, text: use > 1 ? tt("Passa {0} pts do limite de {1}: a legião não é válida.", -left, target) : target ? tt("Usa {0} de {1} pts{2}.", total, target, left ? `; sobram ${left}` : '') : tt("{0} pts sem limite definido.", total) });
+  metrics.push({ id: 'pts', label: tt("Uso dos pontos"), score: sPts, text: use > 1 ? tt("Passa {0} pts do limite de {1}: a legião não é válida.", -left, target) : target ? tt("Usa {0} de {1} pts{2}.", total, target, left ? tt("; sobram {0}", left) : '') : tt("{0} pts sem limite definido.", total) });
   if (use > 1) risks.push(tt("A legião passa {0} pontos do limite. Tire uma melhoria ou troque uma criatura.", -left));
   else if (left > 6) tips.push(tt("Sobram {0} pontos: dá para encaixar uma melhoria ou trocar por uma criatura melhor. Deixar 1 a 3 pontos livres ajuda a ganhar a iniciativa.", left));
   else if (left >= 1 && left <= 3) strengths.push(tt("Sobram {0} pontos, o que costuma garantir a iniciativa contra legiões que gastam tudo.", left));
@@ -96,7 +96,7 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
   if (sameLevelPairs) synNotes.push(tt("{0} criaturas dividem o mesmo nível; a iniciativa decide quem age antes nelas.", sameLevelPairs + 1));
   const insight = buildInsight(l);
   const synScore = clamp(syn * 0.4 + insight.synergyScore * 0.6);
-  metrics.push({ id: 'syn', label: 'Sinergia', score: synScore, text: insight.combos.length ? tt("{0} combinação(ões) entre cartas{1}.", insight.combos.length, insight.conflicts.length ? tt(" e {0} ponto(s) de atrito", insight.conflicts.length) : '') : synNotes[0] ?? tt("Pouca combinação entre cartas; cada criatura joga sozinha.") });
+  metrics.push({ id: 'syn', label: tt("Sinergia"), score: synScore, text: insight.combos.length ? tt("{0} combinação(ões) entre cartas{1}.", insight.combos.length, insight.conflicts.length ? tt(" e {0} ponto(s) de atrito", insight.conflicts.length) : '') : synNotes[0] ?? tt("Pouca combinação entre cartas; cada criatura joga sozinha.") });
   metrics.push({ id: 'eff', label: tt("Efetividade por ponto"), score: insight.efficiencyScore, text: tt("Atributos que cada criatura entrega pelo custo, comparados com a média do catálogo.") });
   strengths.push(...synNotes.slice(0, 3));
 
@@ -106,7 +106,7 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
   if (flyers === 0) risks.push(tt("Nenhuma criatura voa: obstáculos e terreno vão limitar muito o movimento."));
 
   // Arquétipo
-  let archetype = 'Equilibrada';
+  let archetype = tt("Equilibrada");
   if (n <= 2 && dragons.length) archetype = 'Elite de dragões';
   else if (troops.length >= Math.ceil(n / 2)) archetype = 'Muralha de tropas';
   else if (n >= 5) archetype = 'Enxame';
@@ -133,7 +133,7 @@ export function analyzeLegion(l: Legion, target: number | null): Analysis | null
 
   const weights: Record<string, number> = { pts: 1, slots: 0.7, act: 0.8, fire: 1.2, tough: 1.1, syn: 1.2, mob: 0.8, eff: 1 };
   const score = clamp(metrics.reduce((t, m) => t + m.score * weights[m.id], 0) / Object.values(weights).reduce((a, b) => a + b, 0));
-  const verdict = use > 1 ? tt("Inválida: passa do limite de pontos") : score >= 80 ? 'Muito forte' : score >= 68 ? 'Boa' : score >= 55 ? tt("Jogável, com pontos fracos") : tt("Precisa de ajustes");
+  const verdict = use > 1 ? tt("Inválida: passa do limite de pontos") : score >= 80 ? tt("Muito forte") : score >= 68 ? tt("Boa") : score >= 55 ? tt("Jogável, com pontos fracos") : tt("Precisa de ajustes");
 
   return { score, verdict, archetype: tt(archetype), metrics, strengths: [...new Set(strengths)].slice(0, 5), risks: [...new Set(risks)].slice(0, 5), strategy, tips: [...new Set(tips)].slice(0, 4), insight };
 }

@@ -5,11 +5,11 @@ import type { Alignment, CreatureData, Rule, UpgradeData } from './types';
 import { tt } from '../i18n/t';
 
 export const ENUM_ALIGNMENTS = ['Good', 'Evil', 'Neutral'] as const;
-export const ENUM_ELEMENTS = ['Acid', 'Cold', 'Disease', 'Fire', 'Lightning', 'Negative', 'Poison', 'Positive', 'Thunder'] as const;
+export const ENUM_ELEMENTS = ['Acid', 'Cold', tt("Disease"), 'Fire', tt("Lightning"), 'Negative', tt("Poison"), 'Positive', tt("Thunder")] as const;
 export const ENUM_ACTIONS = ['Charge', 'Concentrate', 'Dodge', 'Feint', 'Target'] as const;
 export const ENUM_UPGRADES = ['Arcane', 'Divine', 'Dragon', 'Equipment', 'Heroic', 'Monster', 'Universal'] as const;
 export const PRINT_SLOT_ABBR: Record<string, string> = {
-  Dragon: 'Dr', Monster: 'M', Heroic: 'H', Equipment: 'E', Arcane: 'A', Divine: 'Di', Universal: '*',
+  Dragon: tt("Dr"), Monster: 'M', Heroic: 'H', Equipment: 'E', Arcane: 'A', Divine: tt("Di"), Universal: '*',
 };
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -32,7 +32,7 @@ export const UPGRADE_FILTERS: Record<string, UpgradeFilter> = {
   upgrade_attribute: (u, p) => !!p && (u as any)[p.attribute] === p.required,
   upgrade_class: (u, p) => !!p && contains(u.classtype, p.required),
   dragon_special_or_combat: (u) =>
-    u.upgrade === 'Dragon' && (contains(u.classtype, 'Special') || contains(u.classtype, 'Combat')),
+    u.upgrade === 'Dragon' && (contains(u.classtype, tt("Special")) || contains(u.classtype, tt("Combat"))),
 };
 
 /* ------------------------------------------------------------------ */
@@ -188,7 +188,7 @@ export const COMMANDS: Record<string, CommandFactory> = {
     test(ctx, undoing) {
       const num = cmd.params.num ?? 1;
       if (undoing && ctx.creature.numberOpenUpgradeSlotsOfType(cmd.params.type, true) < num) {
-        cmd.error = tt("Libere {0} {1} antes de remover este upgrade.", num > 1 ? `${num} slots` : 'o slot', cmd.params.type);
+        cmd.error = tt("Libere {0} {1} antes de remover este upgrade.", num > 1 ? `${num} slots` : tt("o slot"), cmd.params.type);
         return false;
       }
       return true;
@@ -367,7 +367,7 @@ export function makeCommand(name: string, params: any, uid?: number): Command {
   const factory = COMMANDS[name];
   if (!factory) {
     cmd.execute = () => {
-      cmd.error = `Comando ${name} desconhecido.`;
+      cmd.error = tt("Comando {0} desconhecido.", name);
       return false;
     };
     return cmd;
@@ -455,16 +455,16 @@ export class Upgrade {
   }
 
   isArmor() {
-    return contains(this.classtype, 'Armor');
+    return contains(this.classtype, tt("Armor"));
   }
   isWeapon() {
-    return contains(this.classtype, 'Weapon') && !contains(this.classtype, 'Breath Weapon');
+    return contains(this.classtype, tt("Weapon")) && !contains(this.classtype, 'Breath Weapon');
   }
   isTwoHandedWeapon() {
     return contains(this.classtype, 'Two-Handed Weapon');
   }
   isShield() {
-    return contains(this.classtype, 'Shield');
+    return contains(this.classtype, tt("Shield"));
   }
   isArtifactSet(set: string) {
     return !!this.artifactSet && this.artifactSet === set;

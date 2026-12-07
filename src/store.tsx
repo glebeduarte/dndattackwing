@@ -102,7 +102,7 @@ const Ctx = createContext<Store | null>(null);
 
 export function useStore() {
   const s = useContext(Ctx);
-  if (!s) throw new Error('StoreProvider ausente');
+  if (!s) throw new Error(tt("StoreProvider ausente"));
   return s;
 }
 
@@ -178,7 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
     setSavedId(entry.id);
-    notify('ok', `${entry.name} salva neste navegador.`);
+    notify('ok', tt("{0} salva neste navegador.", entry.name));
   }, [name, savedId, notify]);
 
   const deleteSaved = useCallback((id: string) => {

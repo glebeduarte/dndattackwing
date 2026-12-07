@@ -191,8 +191,8 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
                     <span className="slot-cost num">{u.costForCreature(c, legion)}</span>
                     <button
                       className="icon-btn icon-btn-sm"
-                      aria-label={`Remover ${u.name}`}
-                      title={u.isDependedOn() ? tt("Usado por {0}", u.dependedOnBy.map((d) => d.name).join(', ')) : 'Remover upgrade'}
+                      aria-label={tt("Remover {0}", u.name)}
+                      title={u.isDependedOn() ? tt("Usado por {0}", u.dependedOnBy.map((d) => d.name).join(', ')) : tt("Remover upgrade")}
                       onClick={() => mutate(() => c.unequipUpgrade(u, legion), tt("{0} removido de {1}.", u.name, c.name))}
                     >
                       ×
@@ -201,7 +201,7 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
                 ) : (
                   <>
                     <button className="slot-empty" onClick={() => onSlotClick(slot, c)} title={tt("Ver as melhorias de {0} que cabem em {1}", SLOT_LABEL[slot] ?? slot, c.name)}>
-                      <span>{SLOT_LABEL[slot] ?? slot} livre</span>
+                      <span>{SLOT_LABEL[slot] ?? slot}  {tt("livre")}</span>
                       <span className="slot-cta">{tt("Escolher carta →")}</span>
                     </button>
                     <span className="slot-cost num muted">–</span>
@@ -224,15 +224,16 @@ function EvilToken({ c }: { c: Creature }) {
   const { legion, mutate } = useStore();
   if (c.originalAlignment) {
     return (
-      <button className="text-btn" onClick={() => mutate((l) => l.restoreAlignment(c), `${c.name} voltou a ser ${ALIGN_LABEL[c.originalAlignment!]}.`)}>
-        Restaurar alinhamento
+      <button className="text-btn" onClick={() => mutate((l) => l.restoreAlignment(c), tt("{0} voltou a ser {1}.", c.name, ALIGN_LABEL[c.originalAlignment!]))}>
+        
+        {tt("Restaurar alinhamento")}
       </button>
     );
   }
   if ((legion.tokens.Evil ?? 0) > 0 && c.alignment !== 'Evil') {
     return (
       <button className="text-btn" onClick={() => mutate((l) => l.makeEvil(c), tt("{0} agora é Mau.", c.name))}>
-        <GameIcon type="evil" color size={16} /> Usar marcador Evil
+        <GameIcon type="evil" color size={16} />  {tt("Usar marcador Evil")}
       </button>
     );
   }

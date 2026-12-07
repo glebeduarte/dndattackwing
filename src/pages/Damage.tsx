@@ -53,10 +53,10 @@ export function DamagePage() {
 
         <section className="dmg-stage">
           <div className="dmg-controls">
-            <label className="field"><span>{tt("Criatura atingida (opcional)")}</span><input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Ex.: Galadaeros" /></label>
+            <label className="field"><span>{tt("Criatura atingida (opcional)")}</span><input value={who} onChange={(e) => setWho(e.target.value)} placeholder={tt("Ex.: Galadaeros")} /></label>
             <div className="dmg-buttons">
               <button className="btn btn-primary dmg-draw" onClick={draw}>{tt("Comprar carta de dano")}</button>
-              <button className="btn btn-secondary" onClick={reset}>Embaralhar tudo</button>
+              <button className="btn btn-secondary" onClick={reset}>{tt("Embaralhar tudo")}</button>
             </div>
             {!s.deck.length && <p className="muted">{tt("O baralho acabou. A próxima compra embaralha as 33 cartas de novo.")}</p>}
           </div>
@@ -93,13 +93,13 @@ export function DamagePage() {
 
         {s.drawn.length > 0 && (
           <section className="dmg-history">
-            <h2>Compradas ({s.drawn.length})</h2>
+            <h2>{tt("Compradas (")}{s.drawn.length})</h2>
             <p>{s.drawn.map((id, i) => <span key={i} className="dmg-chip">{damageById(id).pt}</span>)}</p>
           </section>
         )}
 
         <section className="dmg-all">
-          <h2>O baralho completo</h2>
+          <h2>{tt("O baralho completo")}</h2>
           <div className="dmg-grid">
             {DAMAGE_CARDS.map((c) => (
               <div key={c.id} className="dmg-cell"><DamageCardView card={c} /><span className="muted">{c.copies}  {tt("cópia(s)")}</span></div>

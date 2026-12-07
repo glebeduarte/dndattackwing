@@ -10,7 +10,7 @@ export function InsightView({ insight, compact = false }: { insight: Insight; co
         <section className="ins-block ins-good"><h3>{tt("Sinergias entre as cartas")}</h3><ul>{combos.map((x) => <li key={x}>{x}</li>)}</ul></section>
       )}
       {conflicts.length > 0 && (
-        <section className="ins-block ins-risk"><h3>Atritos</h3><ul>{conflicts.map((x) => <li key={x}>{x}</li>)}</ul></section>
+        <section className="ins-block ins-risk"><h3>{tt("Atritos")}</h3><ul>{conflicts.map((x) => <li key={x}>{x}</li>)}</ul></section>
       )}
       {opportunities.length > 0 && (
         <section className="ins-block"><h3>{tt("Quando a legião rende mais")}</h3><ul>{opportunities.map((x) => <li key={x}>{x}</li>)}</ul></section>

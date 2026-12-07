@@ -17,26 +17,26 @@ const SECTIONS: [string, string][] = [
   ['carta', tt("A carta de criatura")],
   ['preparacao', tt("Preparação")],
   ['rodada', tt("A rodada")],
-  ['manobras', 'Planejamento e manobras'],
+  ['manobras', tt("Planejamento e manobras")],
   ['ativacao', tt("Ativação")],
   ['acoes', tt("Ações")],
   ['alcance', tt("Alcance e arcos")],
-  ['combate', 'Combate'],
+  ['combate', tt("Combate")],
   ['exemplo', tt("Exemplo de combate")],
   ['area', tt("Ataques em área")],
-  ['dano', 'Dano e derrota'],
+  ['dano', tt("Dano e derrota")],
   ['final', tt("Fase final e vitória")],
   ['melhorias', tt("Melhorias")],
   ['movimento', tt("Situações de movimento")],
-  ['conflitos', 'Iniciativa e disputas'],
+  ['conflitos', tt("Iniciativa e disputas")],
   ['legioes', tt("Construção de legiões")],
-  ['tropas', 'Tropas'],
+  ['tropas', tt("Tropas")],
   ['equipe', tt("Equipes e obstáculos")],
   ['resumo', tt("Resumo para a mesa")],
 ];
 
 function Tip({ kind = 'dica', children }: { kind?: 'dica' | 'erro' | 'pratica'; children: ReactNode }) {
-  const label = kind === 'erro' ? tt("Erro comum") : kind === 'pratica' ? tt("Na prática") : 'Dica';
+  const label = kind === 'erro' ? tt("Erro comum") : kind === 'pratica' ? tt("Na prática") : tt("Dica");
   return (
     <aside className={`rg-tip rg-tip-${kind}`}>
       <strong>{label}</strong>
@@ -107,15 +107,15 @@ export function RulesPage() {
               <div className="rg-anatomy">
                 <div className="rg-anatomy-card"><CreatureCard data={balagos} full /></div>
                 <dl className="rg-legend">
-                  <div><dt>Custo</dt><dd>{tt("Pontos de legião que a criatura custa. Um anel dourado no selo indica carta de nome único.")}</dd></div>
+                  <div><dt>{tt("Custo")}</dt><dd>{tt("Pontos de legião que a criatura custa. Um anel dourado no selo indica carta de nome único.")}</dd></div>
                   <div><dt>{tt("Faixa de melhorias")}</dt><dd>{tt("Os ícones na coluna escura. Cada ícone é um espaço para uma carta de melhoria daquele tipo.")}</dd></div>
                   <div><dt>{tt("Arma primária (vermelho)")}</dt><dd>{tt("Quantos dados de ataque a criatura rola com as suas armas naturais.")}</dd></div>
                   <div><dt>{tt("Agilidade (verde)")}</dt><dd>{tt("Quantos dados de defesa ela rola quando é atacada.")}</dd></div>
                   <div><dt>{tt("Vida (amarelo)")}</dt><dd>{tt("Quantas cartas de dano ela aguenta. Ao atingir esse número, é derrotada na fase final.")}</dd></div>
                   <div><dt>{tt("Armadura (azul)")}</dt><dd>{tt("Quantos acertos normais ela ignora em cada ataque.")}</dd></div>
-                  <div><dt>Alinhamento e energia</dt><dd>{tt("Os medalhões no topo: Bom, Neutro ou Mau, e o tipo de energia, como Fogo ou Raio.")}</dd></div>
+                  <div><dt>{tt("Alinhamento e energia")}</dt><dd>{tt("Os medalhões no topo: Bom, Neutro ou Mau, e o tipo de energia, como Fogo ou Raio.")}</dd></div>
                   <div><dt>{tt("Nível")}</dt><dd>{tt("Decide a ordem de movimento e de ataque.")}</dd></div>
-                  <div><dt>Habilidade especial</dt><dd>{tt("O texto no pergaminho. Vale sempre, salvo quando diz o contrário.")}</dd></div>
+                  <div><dt>{tt("Habilidade especial")}</dt><dd>{tt("O texto no pergaminho. Vale sempre, salvo quando diz o contrário.")}</dd></div>
                   <div><dt>{tt("Ações")}</dt><dd>{tt("Os ícones no pé da carta: as ações que a criatura pode escolher depois de se mover.")}</dd></div>
                   <div><dt>{tt("Armas primárias")}</dt><dd>{tt("Os escudos à direita: alcance máximo, nome e se o ataque sai do arco frontal ou traseiro.")}</dd></div>
                 </dl>
@@ -133,7 +133,7 @@ export function RulesPage() {
                 <li><strong>{tt("Posicionem as forças.")}</strong>  {tt("Uma criatura por vez, do menor nível para o maior. Quem tem iniciativa posiciona por último dentro do empate.")}</li>
                 <li><strong>{tt("Separem cartas e fichas.")}</strong>  {tt("Cartas viradas para cima ao lado da mesa, visíveis a todos. Fichas de efeito em cima das melhorias correspondentes, com o lado verde para cima.")}</li>
                 <li><strong>{tt("Armadura.")}</strong>  {tt("Coloquem sobre cada carta de criatura fichas de armadura iguais ao valor de Armadura, com o lado inteiro para cima.")}</li>
-                <li><strong>O resto.</strong>  {tt("Embaralhem o baralho de dano e deixem dados, gabaritos e fichas ao alcance de todos.")}</li>
+                <li><strong>{tt("O resto.")}</strong>  {tt("Embaralhem o baralho de dano e deixem dados, gabaritos e fichas ao alcance de todos.")}</li>
               </ol>
               <div className="rg-two">
                 <SetupDiagram players={2} />
@@ -148,7 +148,7 @@ export function RulesPage() {
               <Tip kind="erro">{tt("A criatura derrotada no combate só sai da mesa na fase final. Ela ainda ataca na mesma rodada, se a vez dela não tiver passado.")}</Tip>
             </Section>
 
-            <Section id="manobras" title="Planejamento e manobras">
+            <Section id="manobras" title={tt("Planejamento e manobras")}>
               <p>{tt("No planejamento, cada jogador gira o disco de manobras de cada criatura até a janela mostrar a manobra escolhida e coloca o disco virado para baixo ao lado dela. Ninguém pode medir nada nem testar gabaritos: a escolha é no olho. Você pode olhar os seus discos fechados quando quiser, mas nunca os do oponente.")}</p>
               <p>{tt("Cada manobra tem três partes: a direção (a seta), a velocidade (o número, de 0 a 6) e a dificuldade (a cor da seta).")}</p>
               <ManeuverTypes />
@@ -160,18 +160,18 @@ export function RulesPage() {
             <Section id="ativacao" title={tt("Ativação")}>
               <p>{tt("As criaturas se ativam uma por vez, do menor nível para o maior. Cada uma faz, na ordem:")}</p>
               <ol className="rg-steps">
-                <li><strong>Revela o disco.</strong></li>
-                <li><strong>Encaixa o gabarito</strong>  {tt("da manobra entre as guias da frente da base.")}</li>
+                <li><strong>{tt("Revela o disco.")}</strong></li>
+                <li><strong>{tt("Encaixa o gabarito")}</strong>  {tt("da manobra entre as guias da frente da base.")}</li>
                 <li><strong>{tt("Executa a manobra.")}</strong>  {tt("Segurando o gabarito, levante a base pelos lados e encaixe as guias de trás na outra ponta. As fichas da criatura vão junto.")}</li>
                 <li><strong>{tt("Confere a exaustão.")}</strong>  {tt("Manobra vermelha dá uma ficha de exaustão; verde tira uma.")}</li>
-                <li><strong>Devolve o gabarito</strong>  {tt("e deixa o disco aberto ao lado da carta.")}</li>
+                <li><strong>{tt("Devolve o gabarito")}</strong>  {tt("e deixa o disco aberto ao lado da carta.")}</li>
                 <li><strong>{tt("Muda de altitude,")}</strong>  {tt("se quiser e puder.")}</li>
                 <li><strong>{tt("Faz uma ação,")}</strong>  {tt("se não estiver exausta.")}</li>
               </ol>
               <h3>{tt("Volta, recuo e pivô")}</h3>
               <p>{tt("A volta usa o gabarito de reta e, no fim, a criatura gira 180°. O recuo também usa o gabarito de reta, encaixado atrás da base: a criatura anda para trás. No pivô, a criatura não sai do lugar; ela pode girar 90° para um lado ou 180°, anunciando antes de girar. Depois do pivô ela recebe uma ficha de Pivô: não faz ações na rodada, e todo inimigo que a atacar rola 1 dado de ataque a mais.")}</p>
               <p>{tt("Num empate de nível entre jogadores, a criatura sem iniciativa se ativa primeiro. Com várias criaturas de mesmo nível, o dono escolhe a ordem.")}</p>
-              <h3>Altitude</h3>
+              <h3>{tt("Altitude")}</h3>
               <p>{tt("Depois de mover, uma criatura no ar pode pousar (ficha de Solo) ou mergulhar em rasante (ficha de Rasante). Quem está no chão e sabe voar pode levantar voo, tirando a ficha de Solo. É uma mudança por rodada, e as fichas de altitude ficam até a próxima mudança.")}</p>
               <AltitudeTable />
               <Tip kind="pratica">{tt("O rasante é a forma de um dragão morder um gigante no chão. O preço é ficar exposto: na mesma rodada, até as tropas no chão podem atacá-lo corpo a corpo.")}</Tip>
@@ -183,11 +183,11 @@ export function RulesPage() {
               <p>{tt("Depois de se mover, a criatura ativa pode fazer uma ação dentre os ícones da sua carta. Cartas de melhoria e de dano podem oferecer outras ações, marcadas com \"Ação:\". Uma mesma ação não se repete na rodada, nem como ação gratuita.")}</p>
               <dl className="rg-actions">
                 <div><dt><img src="/icons/dodge.png" alt="" width={28} height={28} />  {tt("Esquiva")}</dt><dd>{tt("Pegue uma ficha de Esquiva. No combate, ao defender, gaste-a para somar um resultado de esquiva aos seus dados.")}</dd></div>
-                <div><dt><img src="/icons/target.png" alt="" width={28} height={28} /> Adquirir alvo</dt><dd>{tt("Aponte um inimigo e meça: se ele estiver a Alcance 1 a 4, em qualquer direção, você ganha uma ficha de Alvo. Se não estiver, a ação é perdida. Ao atacar, gaste a ficha para rolar de novo quantos dados quiser, uma vez. A ficha vale contra qualquer inimigo, não só o que você mediu. Alguns ataques, como Magic Missile, exigem gastá-la.")}</dd></div>
+                <div><dt><img src="/icons/target.png" alt="" width={28} height={28} />  {tt("Adquirir alvo")}</dt><dd>{tt("Aponte um inimigo e meça: se ele estiver a Alcance 1 a 4, em qualquer direção, você ganha uma ficha de Alvo. Se não estiver, a ação é perdida. Ao atacar, gaste a ficha para rolar de novo quantos dados quiser, uma vez. A ficha vale contra qualquer inimigo, não só o que você mediu. Alguns ataques, como Magic Missile, exigem gastá-la.")}</dd></div>
                 <div><dt><img src="/icons/concentrate.png" alt="" width={28} height={28} />  {tt("Concentração")}</dt><dd>{tt("Pegue uma ficha de Concentração. Gaste-a ao atacar para transformar os olhos em acertos, ou ao defender para transformar os olhos em esquivas.")}</dd></div>
-                <div><dt><img src="/icons/charge.png" alt="" width={28} height={28} /> Investida</dt><dd>{tt("Pegue uma ficha de Investida. No combate, antes de declarar o alvo, gaste-a para avançar com o gabarito de reta 1. Nessa rodada a criatura só ataca corpo a corpo, e rola 1 dado a mais contra quem estiver no arco frontal. A investida pode terminar sobre outra base.")}</dd></div>
-                <div><dt><img src="/icons/feint.png" alt="" width={28} height={28} /> Finta</dt><dd>{tt("Encoste o gabarito de reta 1 num lado da base e mude a criatura para a outra ponta, virada para a mesma direção. Depois, receba uma ficha de exaustão. Se não couber sem sobrepor outra base ou obstáculo, a finta falha, e a exaustão vem mesmo assim.")}</dd></div>
-                <div><dt>Passar</dt><dd>{tt("Não fazer nada também é uma escolha.")}</dd></div>
+                <div><dt><img src="/icons/charge.png" alt="" width={28} height={28} />  {tt("Investida")}</dt><dd>{tt("Pegue uma ficha de Investida. No combate, antes de declarar o alvo, gaste-a para avançar com o gabarito de reta 1. Nessa rodada a criatura só ataca corpo a corpo, e rola 1 dado a mais contra quem estiver no arco frontal. A investida pode terminar sobre outra base.")}</dd></div>
+                <div><dt><img src="/icons/feint.png" alt="" width={28} height={28} />  {tt("Finta")}</dt><dd>{tt("Encoste o gabarito de reta 1 num lado da base e mude a criatura para a outra ponta, virada para a mesma direção. Depois, receba uma ficha de exaustão. Se não couber sem sobrepor outra base ou obstáculo, a finta falha, e a exaustão vem mesmo assim.")}</dd></div>
+                <div><dt>{tt("Passar")}</dt><dd>{tt("Não fazer nada também é uma escolha.")}</dd></div>
               </dl>
               <Tip kind="erro">{tt("Não se mede antes de se comprometer. Na ação de alvo, você aponta o inimigo e só então mede. Vale apontar o mais distante, mesmo sabendo que pode falhar, para descobrir a distância real.")}</Tip>
               <p>{tt("Fichas de Esquiva, Alvo, Concentração e Investida não usadas saem na fase final.")}</p>
@@ -196,16 +196,16 @@ export function RulesPage() {
             <Section id="alcance" title={tt("Alcance e arcos")}>
               <p>{tt("A régua tem quatro trechos: Alcance 1 (toque), 2 (perto), 3 (médio) e 4 (longe). Para medir, encoste a ponta do Alcance 1 na base de quem age e aponte para a parte mais próxima da base do alvo. Durante a partida não se mede por antecipação: primeiro se declara o alvo, depois se mede.")}</p>
               <RangeRuler />
-              <div className="rg-two"><ArcDiagram /><div className="rg-fig rg-fig-text"><h3>Como ler o diagrama</h3><p>{tt("A criatura vermelha no centro está virada para cima. A cunha desenhada na própria base mostra a abertura do arco frontal: tudo o que estiver entre as duas linhas, por mais longe que esteja, está no arco. O alcance é outra conta, feita com a régua.")}</p><p>{tt("A criatura cinza, ao lado, está perto, mas fora dos dois arcos. Para atacá-la, a vermelha precisa manobrar até deixá-la na frente.")}</p></div></div>
+              <div className="rg-two"><ArcDiagram /><div className="rg-fig rg-fig-text"><h3>{tt("Como ler o diagrama")}</h3><p>{tt("A criatura vermelha no centro está virada para cima. A cunha desenhada na própria base mostra a abertura do arco frontal: tudo o que estiver entre as duas linhas, por mais longe que esteja, está no arco. O alcance é outra conta, feita com a régua.")}</p><p>{tt("A criatura cinza, ao lado, está perto, mas fora dos dois arcos. Para atacá-la, a vermelha precisa manobrar até deixá-la na frente.")}</p></div></div>
               <p>{tt("Para atacar, o alvo precisa estar dentro do arco da arma e dentro do alcance dela. Se a régua não chega, ou se o alvo está fora do arco, o ataque é perdido e não dá para trocar de alvo.")}</p>
               <Tip>{tt("Contra um alvo a Alcance 4, o defensor rola 1 dado de defesa a mais. Vale para armas primárias e para ataques de melhoria.")}</Tip>
             </Section>
 
-            <Section id="combate" title="Combate">
+            <Section id="combate" title={tt("Combate")}>
               <p>{tt("Cada criatura pode fazer um ataque por rodada, do maior nível para o menor, com uma arma primária ou com um ataque de melhoria. O ataque segue nove passos:")}</p>
               <ol className="rg-steps rg-combat">
-                <li><strong>Investida (opcional).</strong>  {tt("Se tiver a ficha, avance com a reta 1.")}</li>
-                <li><strong>Declarar o alvo e a arma.</strong>  {tt("Depois meça arco e alcance.")}</li>
+                <li><strong>{tt("Investida (opcional).")}</strong>  {tt("Se tiver a ficha, avance com a reta 1.")}</li>
+                <li><strong>{tt("Declarar o alvo e a arma.")}</strong>  {tt("Depois meça arco e alcance.")}</li>
                 <li><strong>{tt("Rolar o ataque.")}</strong>  {tt("Dados iguais à arma primária, ou o que a melhoria disser. Some 1 se o alvo tiver ficha de Pivô e 1 contra o arco frontal depois de uma investida.")}</li>
                 <li><strong>{tt("Modificar o ataque.")}</strong>  {tt("Gaste Alvo para rolar de novo; habilidades que mexem nos dados entram aqui. Se os dois lados têm algo, o defensor resolve antes.")}</li>
                 <li><strong>{tt("Rolar a defesa.")}</strong>  {tt("Dados iguais à Agilidade, mais 1 a Alcance 4.")}</li>
@@ -237,7 +237,7 @@ export function RulesPage() {
                   <DiceRow kind="atk" faces={['hit', 'hit', 'hit', 'crit']} note={tt("dois acertos e um crítico novos")} />
                 </li>
                 <li>
-                  <p><strong>Balagos defende</strong>  {tt("com Agilidade 1 e gasta a ficha de Esquiva para somar mais uma:")}</p>
+                  <p><strong>{tt("Balagos defende")}</strong>  {tt("com Agilidade 1 e gasta a ficha de Esquiva para somar mais uma:")}</p>
                   <DiceRow kind="def" faces={['dodge', 'dodge']} note={tt("uma rolada, uma da ficha")} />
                 </li>
                 <li>
@@ -246,7 +246,7 @@ export function RulesPage() {
                 </li>
                 <li><p><strong>{tt("Armadura.")}</strong>  {tt("Balagos tem Armadura 2 e ignora o acerto que sobrou. O crítico passa.")}</p></li>
                 <li><p><strong>Dano.</strong>  {tt("Balagos recebe uma carta de dano virada para cima e aplica o texto dela. Com Vida 6, ainda aguenta 5.")}</p></li>
-                <li><p><strong>Balagos responde.</strong>  {tt("Tem arma 5 e a habilidade de rolar 1 dado a mais contra quem tem menos cartas de dano do que ele. Eshaedra tem 0, então ele rola 6 dados.")}</p></li>
+                <li><p><strong>{tt("Balagos responde.")}</strong>  {tt("Tem arma 5 e a habilidade de rolar 1 dado a mais contra quem tem menos cartas de dano do que ele. Eshaedra tem 0, então ele rola 6 dados.")}</p></li>
               </ol>
             </Section>
 
@@ -265,7 +265,7 @@ export function RulesPage() {
               <Tip kind="erro">{tt("Ataque em área não é o mesmo que atacar várias vezes. Um efeito que permite dois ataques na rodada não transforma nenhum deles em ataque em área.")}</Tip>
             </Section>
 
-            <Section id="dano" title="Dano e derrota">
+            <Section id="dano" title={tt("Dano e derrota")}>
               <p>{tt("Cada acerto que chega vira uma carta de dano virada para baixo, e seu texto é ignorado. Cada crítico vira uma carta virada para cima, com um efeito que precisa ser aplicado; marque a criatura com uma ficha de acerto crítico. O dano normal é aplicado antes do crítico.")}</p>
               <p>{tt("Muitas cartas de dano trazem uma ação para tentar virá-las para baixo, no lugar da ação normal. Quando o baralho acaba, o descarte é embaralhado.")}</p>
               <p>{tt("Na fase final, toda criatura com cartas de dano iguais ou acima da sua Vida é derrotada. Ela sai da mesa, as suas cartas de dano vão para o descarte e as fichas voltam para a reserva. Os efeitos contínuos das suas melhorias continuam até acabarem.")}</p>
@@ -288,7 +288,7 @@ export function RulesPage() {
               <p>{tt("Muitas melhorias mandam colocar fichas de duração sobre a carta ao serem usadas. Enquanto houver fichas, a melhoria não pode ser usada de novo. Sai uma por fase final. Um sopro que põe 3 fichas só volta depois de três rodadas. A ficha de duração permanente não sai na fase final.")}</p>
               <h3>{tt("Efeitos contínuos")}</h3>
               <p>{tt("A ficha de efeito tem o mesmo nome da melhoria. Quando o efeito começa, ela sai da carta e vai para o lado de quem recebe o efeito, acompanhando a criatura. Se a melhoria não diz quem recebe, é o próprio dono. Quando sai a última ficha de duração, o efeito acaba e a ficha volta para a carta. Fichas verdes são efeitos bons; vermelhas, ruins.")}</p>
-              <h3>Desativar e descartar</h3>
+              <h3>{tt("Desativar e descartar")}</h3>
               <p>{tt("Uma melhoria desativada recebe a ficha de melhoria desativada e não pode ser usada até que o dono gaste uma ação para tirar essa ficha. Descartada, ela volta para a caixa até o fim da partida. Nos dois casos, as fichas de duração e os efeitos já em curso continuam.")}</p>
               <h3>{tt("Ataques de melhoria")}</h3>
               <p>{tt("A palavra \"Ataque:\" indica que a melhoria substitui a arma primária naquele ataque, com arco, alcance e dados próprios. Os sopros usam o valor da arma primária para os dados, mas continuam sendo ataques de melhoria. Se a melhoria dá um alcance e não fala em arco, vale qualquer direção.")}</p>
@@ -300,13 +300,13 @@ export function RulesPage() {
               <p>{tt("A criatura cuja base sai, mesmo em parte, da área de jogo durante a manobra fugiu e é derrotada, a menos que a aventura diga outra coisa. Só a base importa; o gabarito ou a miniatura podem sair.")}</p>
               <h3>{tt("Passar por outras criaturas")}</h3>
               <p>{tt("Voadoras passam livremente por cima de tudo, e terrestres passam por voadoras e por terrestres aliadas. Para mover uma criatura através de outra, segure o gabarito acima delas e estime onde ela termina. Para atravessar uma terrestre inimiga, a terrestre faz um teste de invasão: os dois rolam dados de ataque, 1 para base pequena e 2 para grande, e o crítico vale 2. Se quem se move empatar ou superar, passa. Se não, para ao encostar na base inimiga. Não há dano nesse teste.")}</p>
-              <h3>Bases sobrepostas</h3>
+              <h3>{tt("Bases sobrepostas")}</h3>
               <p>{tt("Se a manobra terminaria sobre outra base, recue a criatura pela linha do gabarito até que as bases só se encostem. Não há outra penalidade: ela ainda faz a ação e ataca. Na volta, se houver sobreposição, trate como reta. Uma voadora que termina sobre uma terrestre pode ficar na frente ou passar para o outro lado dela.")}</p>
-              <h3>Miniaturas grandes</h3>
+              <h3>{tt("Miniaturas grandes")}</h3>
               <p>{tt("Asas que passam da base podem esbarrar em outras miniaturas. Ajustem os pinos no começo da partida. Combinando antes, dá para jogar com as miniaturas atrapalhando de verdade, como se fossem bases.")}</p>
             </Section>
 
-            <Section id="conflitos" title="Iniciativa e disputas">
+            <Section id="conflitos" title={tt("Iniciativa e disputas")}>
               <p>{tt("Criaturas de jogadores diferentes com o mesmo nível desempatam pela iniciativa. As criaturas de quem tem a ficha contam como se tivessem um nível a mais: na ativação vão por último, no combate atacam primeiro. Com três ou mais jogadores, sem a ficha no empate, tem prioridade quem está mais perto à esquerda de quem a tem.")}</p>
               <p>{tt("Quando a carta e a regra discordam, vale a carta. Quando uma carta proíbe e outra permite, vale a proibição.")}</p>
               <p>{tt("Se surgir uma dúvida que ninguém consegue resolver, um jogador pega 5 dados de ataque e o outro 5 de defesa. Rolam, e quem tirar mais olhos decide. A decisão vale para o resto da partida.")}</p>
@@ -330,7 +330,7 @@ export function RulesPage() {
               </p>
             </Section>
 
-            <Section id="tropas" title="Tropas">
+            <Section id="tropas" title={tt("Tropas")}>
               <p>{tt("Uma tropa é uma criatura formada por várias figuras, os soldados. O jogador escolhe de 1 a 6 soldados. Com um só, usa a carta como está. Para cada soldado a mais, empilha uma ficha de tropa sobre a carta, em ordem crescente, e paga o custo da ficha do topo, não o da carta.")}</p>
               <ul className="rg-list">
                 <li><strong>{tt("Soldado de linha de frente.")}</strong>  {tt("Sempre há um, marcado pela figura de pintura diferente ou pela ficha própria. É ele que executa a manobra e a ação da tropa inteira.")}</li>
@@ -379,13 +379,13 @@ export function RulesPage() {
                   <p>{tt("+1 defesa a Alcance 4. +1 ataque contra quem tem Pivô. +1 ataque no arco frontal depois da investida. +1 defesa por criatura terrestre no caminho (só entre terrestres) e por obstáculo.")}</p>
                 </div>
                 <div>
-                  <h3>Lembretes</h3>
+                  <h3>{tt("Lembretes")}</h3>
                   <p>{tt("Declare antes de medir. Exausto não faz ação nem vermelha. Derrota só na fase final. Carta vale mais que regra.")}</p>
                 </div>
               </div>
               <p className="rg-source">
                 
-                {tt("Guia escrito para este portal a partir do livro de regras de D&D Attack Wing. Em caso de dúvida, vale o")} <a href={MANUAL} target="_blank" rel="noopener">livro original</a>. D&D Attack Wing é da WizKids e da Wizards of the Coast.
+                {tt("Guia escrito para este portal a partir do livro de regras de D&D Attack Wing. Em caso de dúvida, vale o")} <a href={MANUAL} target="_blank" rel="noopener">{tt("livro original")}</a>{tt('. D&D Attack Wing é da WizKids e da Wizards of the Coast.')}
               </p>
             </Section>
           </article>

@@ -41,7 +41,7 @@ export function CostLine() {
 
       <dl className="cl-side">
         <div><dt>{tt("Cartas")}</dt><dd className="num">{legion.totalCards()}</dd></div>
-        <div><dt>Artefatos</dt><dd className="num">{artifacts}{legion.extraArtifacts > 0 ? `/${1 + legion.extraArtifacts}` : ''}</dd></div>
+        <div><dt>{tt("Artefatos")}</dt><dd className="num">{artifacts}{legion.extraArtifacts > 0 ? `/${1 + legion.extraArtifacts}` : ''}</dd></div>
         {evil !== 0 && <div><dt>Evil</dt><dd className="num">{evil}</dd></div>}
       </dl>
 
@@ -49,7 +49,7 @@ export function CostLine() {
         <span className="sr-only">{tt("Limite de pontos")}</span>
         <select value={target ?? ''} onChange={(e) => setSettings({ target: e.target.value === '' ? null : Number(e.target.value) })}>
           <option value="">{tt("Sem limite")}</option>
-          {TARGETS.map((t) => <option key={t} value={t}>Limite {t}</option>)}
+          {TARGETS.map((t) => <option key={t} value={t}>{tt("Limite")} {t}</option>)}
         </select>
       </label>
     </section>

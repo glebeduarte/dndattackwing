@@ -99,13 +99,13 @@ export function Builder() {
     >
       <div className="builder" data-pane={pane}>
         <PageHead group="Montar" title={<span className="legion-title"><input aria-label={tt("Nome da legião")} value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} /></span>} actions={<>
-            <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>Imprimir</button>
-            <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>Analisar</button>
+            <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>{tt("Imprimir")}</button>
+            <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>{tt("Analisar")}</button>
             <button className="btn btn-primary" onClick={() => (legion.creatures.length ? navigate(`/jogar?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || tt("Legião do construtor"))}`) : notify('info', tt("Monte a legião antes de jogar.")))}>{tt("Jogar contra a IA")}</button>
             <details className="file-menu">
               <summary className="btn btn-secondary" aria-label={tt("Mais ações")}>{tt("Mais")}</summary>
               <div className="file-menu-pop">
-                <button className="menu-item only-narrow" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>Imprimir</button>
+                <button className="menu-item only-narrow" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>{tt("Imprimir")}</button>
                 <button className="menu-item" onClick={copyLink}>{tt("Copiar link")}</button>
                 <button className="menu-item" title={tt("Abrir uma legião de um arquivo .txt")} onClick={async () => {
                   const t = await pickFile(); if (t == null) return;
@@ -171,7 +171,7 @@ function Steps({ onGo }: { onGo(t: Tab): void }) {
   const steps = [
     { done: n > 0, title: tt("Escolha as criaturas"), text: n ? tt("{0} na legião", n) : tt("Toque em + numa criatura do catálogo"), go: () => onGo('creatures') },
     { done: n > 0 && empty === 0, title: tt("Preencha os slots"), text: !n ? tt("Cada criatura traz seus slots") : empty ? tt("{0} de {1} slots livres: toque em um na legião", empty, slots) : tt("Todos os slots ocupados"), go: () => onGo('upgrades') },
-    { done: n > 0 && !over && !!savedId, title: 'Confira e salve', text: over ? tt("{0} pts acima do limite de {1}", total - target!, target) : target != null ? tt("{0} de {1} pts{2}", total, target, savedId ? ' · salva' : '') : `${total} pts`, warn: over },
+    { done: n > 0 && !over && !!savedId, title: tt("Confira e salve"), text: over ? tt("{0} pts acima do limite de {1}", total - target!, target) : target != null ? tt("{0} de {1} pts{2}", total, target, savedId ? tt(" · salva") : '') : `${total} pts`, warn: over },
   ];
   const cur = steps.findIndex((s) => !s.done);
   return (

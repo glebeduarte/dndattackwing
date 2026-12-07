@@ -5,7 +5,7 @@ import { tt } from '../i18n/t';
 const SORTS: [SortKey, string][] = [
   ['uid', tt("Ordem de lançamento")],
   ['name', tt("Alfabética")],
-  ['cost', 'Custo'],
+  ['cost', tt("Custo")],
 ];
 
 export function SettingsDialog({ onClose }: { onClose(): void }) {
@@ -27,7 +27,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
           <button className="icon-btn" aria-label={tt("Fechar")} value="close">×</button>
         </header>
 
-        <h3 className="settings-h">Construtor</h3>
+        <h3 className="settings-h">{tt("Construtor")}</h3>
         <div className="settings-grid">
           <label className="field">
             <span>{tt("Limite de pontos da legião")}</span>
@@ -73,7 +73,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
 
         <section className="sets">
           <div className="sets-head">
-            <h3 className="settings-h">{tt("Coleções que você tem")} <span className="num muted">{owned} de {ALL_SETS.length}</span></h3>
+            <h3 className="settings-h">{tt("Coleções que você tem")} <span className="num muted">{owned}  {tt("de")} {ALL_SETS.length}</span></h3>
             <div>
               <button type="button" className="text-btn" onClick={() => setSettings({ sets: Object.fromEntries(ALL_SETS.map((s) => [s, true])) })}>{tt("Marcar todas")}</button>
               <button type="button" className="text-btn" onClick={() => setSettings({ sets: Object.fromEntries(ALL_SETS.map((s) => [s, false])) })}>{tt("Limpar")}</button>
@@ -105,7 +105,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
           </div>
         </section>
         <footer className="dialog-foot">
-          <button className="btn btn-primary" value="close">Pronto</button>
+          <button className="btn btn-primary" value="close">{tt("Pronto")}</button>
         </footer>
       </form>
     </dialog>

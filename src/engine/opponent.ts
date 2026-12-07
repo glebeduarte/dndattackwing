@@ -158,7 +158,7 @@ export function chooseManeuver(u: Unit, s: Situation, rng: Rng): Maneuver | null
   return best;
 }
 
-export const ACTION_NAME: Record<string, string> = { Dodge: tt("Esquiva"), Target: 'Adquirir alvo', Concentrate: tt("Concentração"), Charge: 'Investida', Feint: 'Finta' };
+export const ACTION_NAME: Record<string, string> = { Dodge: tt("Esquiva"), Target: tt("Adquirir alvo"), Concentrate: tt("Concentração"), Charge: tt("Investida"), Feint: tt("Finta") };
 
 /** Ação depois de mover. Com inimigo à frente, prepara o ataque; sem inimigo, se protege. */
 export function chooseAction(u: Unit, enemyAhead: boolean): string | null {
