@@ -100,6 +100,7 @@ export function OpPage() {
               </section>
             ) : (
               <>
+                {a.missing && <p className="muted"><b>{tt("Cenário incompleto:")}</b> {a.missing}</p>}
                 <section className="adv-block"><h2>{tt("A história")}</h2>{a.story?.map((p, k) => <p key={k}>{p}</p>)}</section>
                 <section className="adv-block">
                   <h2>{tt("Preparação")}</h2>
@@ -109,10 +110,10 @@ export function OpPage() {
                   <ol>{a.setup?.map((x, k) => <li key={k}>{x}</li>)}</ol>
                   <p className="muted">{tt("O diagrama de posicionamento está no PDF original. As áreas iniciais seguem a preparação normal de 2 jogadores: norte e sul.")}</p>
                 </section>
-                <section className="adv-block">
+                {a.rules && <section className="adv-block">
                   <h2>{tt("Regras especiais")}</h2>
                   {a.rules?.map((r) => <div key={r.title}><h3>{r.title}</h3>{r.text.map((x, k) => <p key={k}>{x}</p>)}</div>)}
-                </section>
+                </section>}
                 {a.tables?.map((tb) => (
                   <section key={tb.title} className="adv-block">
                     <h2>{tb.title}</h2>
@@ -120,6 +121,7 @@ export function OpPage() {
                     <table className="op-table"><tbody>{tb.rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
                   </section>
                 ))}
+                {a.end && <>
                 <section className="adv-block">
                   <h2>{tt("Fim da aventura")}</h2>
                   <p>{tt("A aventura acaba quando acontece uma destas condições:")}</p>
@@ -132,6 +134,7 @@ export function OpPage() {
                   <p className="muted">{tt("O que sobrou da legião inclui as melhorias guardadas debaixo de criaturas sobreviventes; melhorias com desconto contam pelo valor com desconto. Empate em Pontos de Cenário: cada um rola 5 dados e vence quem tirar mais acertos.")}</p>
                   <List items={a.campaign} />
                 </section>
+                </>}
               </>
             )}
             <section className="adv-block">
