@@ -742,6 +742,7 @@ for (const a of OP_ADVENTURES) {
   a.pdf = `/aventuras/op/pdf/OP${n}.pdf`;
   a.mapImg = `/aventuras/op/op${n}-mapa.webp`;
   if (['OP10', 'OP11', 'OP12'].includes(a.code)) a.cover = '/aventuras/op/furia-dos-demonios.webp';
+  if (['OP7', 'OP8'].includes(a.code)) a.cover = '/aventuras/op/mal-elemental.webp';
 }
 
 export const opBySlug = (s: string) => OP_ADVENTURES.find((a) => a.slug === s);
