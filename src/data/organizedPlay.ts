@@ -371,13 +371,15 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado',
     theme: 'Um orbe preso a um pedestal vai explodir a qualquer momento, e duas legiões o disputam.',
     story: [
-      'Sua legião interceptou o Culto da Chama Eterna quando ele saía da fortaleza para soltar um orbe de devastação sobre Neverwinter. Antes de cair, os cultistas prenderam o orbe a um pedestal no meio do campo.',
-      'Outra legião chega para levar o orbe. Ninguém sabe se ela quer destruí-lo ou usá-lo como arma, e o orbe vai explodir num momento qualquer.',
+      'Graças a boa informação e bom momento, sua legião interceptou e venceu as forças niilistas do Culto da Chama Eterna, quando os cultistas deixavam a proteção da fortaleza para soltar um orbe de devastação sobre Neverwinter.',
+      'Pouco antes da derrota, os cultistas encantaram o orbe e o prenderam a um pedestal no meio do campo de batalha. Enquanto você procura um jeito de desfazer essa magia, chega outra legião querendo o orbe. Não dá para saber se ela acha que vai se livrar dele melhor que você ou se, em segredo, quer usá-lo como arma contra os inimigos.',
+      'O orbe vai liberar sua fúria num momento aleatório, não muito distante. Com os dois lados nervosos por isso, os ânimos se exaltam, ameaças são gritadas e as legiões mandam as tropas se preparar para a batalha. Só um lado vai conseguir levar o objeto, ou talvez nenhum.',
     ],
     components: ['1 ficha de orbe (5 cm de diâmetro)', 'Trilha de dano e marcador acumulado do OP6 (ou qualquer trilha numerada, até desenhada à mão)'],
     legion: [
+      '120 pontos por lado.',
       'Toda tropa é veterana: cada melhoria equipada numa tropa de 2 ou mais soldados custa 1 ponto a menos.',
-      'Proibidos: Parar o Tempo (Time Stop), Comandante Psiônico (Psionic Commander) e as melhorias de participação do OP7.',
+      'Por causa da interferência dos encantamentos do culto, ninguém pode equipar Parar o Tempo (Time Stop) nem Comandante Psiônico (Psionic Commander). Também não podem ser equipadas as melhorias de prêmio de participação do OP7.',
     ],
     setup: [
       'Ponha o orbe no centro exato da mesa, com a ilustração para cima.',
@@ -385,11 +387,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
       'Os jogadores posicionam as criaturas pela preparação normal de 2 jogadores.',
     ],
     rules: [
-      { title: 'Tropas', text: ['Tropas com 2 ou mais soldados rolam +1 dado de defesa. Nenhuma tropa perde mais de 1 soldado num único teste de moral, seja qual for o resultado.'] },
+      { title: 'Tropas', text: ['Tropas com 2 ou mais soldados rolam +1 dado de defesa. Nenhuma tropa perde mais de 1 soldado num único teste de moral, seja qual for o número de resultados rolados nesse teste.'] },
       { title: 'O orbe', text: ['É um obstáculo de solo. O dano normal por atravessá-lo não penetra armadura. Depois que uma criatura passa sobre ele e sofre as penalidades, avance o marcador 1 casa.'] },
-      { title: 'Área instável', text: ['Criatura (ou soldado da ponta) a alcance 1 do orbe rola +1 dado de ataque em cada ataque. Sempre que uma criatura (ou soldado) sofre dano a alcance 1 do orbe, avance o marcador 1 casa.'] },
+      { title: 'Área instável', text: ['Os encantamentos do culto deixam a área em volta do orbe muito instável. Criatura (ou soldado da ponta) a alcance 1 do orbe rola +1 dado de ataque em cada ataque. Sempre que uma criatura (ou soldado) sofre dano a alcance 1 do orbe, avance o marcador 1 casa.'] },
       { title: 'Explosão, no começo de cada Fase Final', text: [
-        '1. Role tantos dados de ataque quanto o número do marcador.',
+        'A trilha de dano e o marcador servem para saber quantos dados de ataque rolar na Fase Final para ver se o orbe explode. No começo de cada Fase Final, siga estes passos em ordem:',
+        '1. Role tantos dados de ataque quanto o número indicado na trilha.',
         '2. Com menos de 3 acertos, o orbe não explode e o marcador avança 1 casa. Com o marcador no 1 ou no 2, ele não pode explodir.',
         '3. Com 3 ou mais acertos, o orbe explode no solo e no ar. Criatura com a base tocando a ficha é vaporizada e sai do jogo. As demais recebem cartas de dano viradas para baixo em número igual a 5 menos o alcance até o orbe; além do alcance 4, nada. Criaturas de fogo recebem 1 carta a menos, mas são vaporizadas se tocarem a ficha. Não há dados de defesa nem armadura. O alcance de uma tropa conta pelo soldado mais perto; o dano nela funciona como ataque de área (perde um soldado por carta que receberia). Depois, tire o orbe do jogo.',
         '4. Siga com o resto da Fase Final.',
