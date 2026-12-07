@@ -108,7 +108,13 @@ export function OpPage() {
                   <p><b>{tt("Componentes especiais:")}</b></p><List items={a.components} />
                   {a.legion && <><p><b>{tt("Restrições da legião:")}</b></p><List items={a.legion} /></>}
                   <ol>{a.setup?.map((x, k) => <li key={k}>{x}</li>)}</ol>
-                  <p className="muted">{tt("O diagrama de posicionamento está no PDF original. As áreas iniciais seguem a preparação normal de 2 jogadores: norte e sul.")}</p>
+                </section>
+                <section className="adv-block">
+                  <h2>{tt("Mapa")}</h2>
+                  <figure className="op-map">
+                    <img src={a.mapImg} alt={tt("Diagrama de preparação de {0}", a.title)} loading="lazy" />
+                    <figcaption className="muted">{tt("Diagrama do PDF original da WizKids. Mesa de 90 x 90 cm, com o norte no topo.")}</figcaption>
+                  </figure>
                 </section>
                 {a.rules && <section className="adv-block">
                   <h2>{tt("Regras especiais")}</h2>
@@ -140,7 +146,7 @@ export function OpPage() {
             <section className="adv-block">
               <h2>{tt("Arquivo original")}</h2>
               {a.pdf ? (
-                <p><a className="btn btn-secondary" href={a.pdf} target="_blank" rel="noopener">{tt("Baixar o PDF original da WizKids")}</a>{a.pdf.startsWith('http://wizkidsgames') && <span className="muted"> {tt("O site antigo da WizKids pode estar fora do ar.")}</span>}</p>
+                <p><a className="btn btn-secondary" href={a.pdf} download={`DDAW-${a.code}-${a.original.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`}>{tt("Baixar o PDF original")}</a>{a.code === 'OP3' && <span className="muted"> {tt("Só a página 1 do cenário.")}</span>}</p>
               ) : <p className="muted">{tt("A WizKids não mantém mais um link público para este PDF.")}{s && <> <a className="text-link" href={s.page} target="_blank" rel="noopener">{tt("Página do evento")}</a>.</>}</p>}
             </section>
             <nav className="adv-block" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>

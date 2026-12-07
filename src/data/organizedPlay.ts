@@ -33,7 +33,9 @@ export interface OpAdventure {
   campaign?: string[];
   tables?: { title: string; note?: string; rows: [string, string][] }[];
   missing?: string;
-  pdf?: string; // endereço do PDF original no site da WizKids // o que se sabe de um cenário que ainda falta
+  pdf?: string; // PDF original, hospedado no portal
+  source?: string; // endereço original no site da WizKids
+  mapImg?: string; // diagrama do PDF, recortado // o que se sabe de um cenário que ainda falta
 }
 
 export const OP_SERIES: OpSeries[] = [
@@ -114,7 +116,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'o-preco-do-conhecimento',
     code: 'OP1',
-    pdf: 'http://wizkidsgames.com/wp-content/uploads/2014/09/Month-1-Adventure.pdf',
+    source: 'http://wizkidsgames.com/wp-content/uploads/2014/09/Month-1-Adventure.pdf',
     title: 'O Preço do Conhecimento',
     original: 'The Price of Knowledge',
     series: 'tirania-dos-dragoes',
@@ -149,7 +151,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'a-bussola-dos-tesouros-perdidos',
     code: 'OP2',
-    pdf: 'http://wizkidsgames.com/wp-content/uploads/2014/09/Month-2-Adventure.pdf',
+    source: 'http://wizkidsgames.com/wp-content/uploads/2014/09/Month-2-Adventure.pdf',
     title: 'A Bússola dos Tesouros Perdidos',
     original: 'The Compass of Lost Treasures',
     series: 'tirania-dos-dragoes',
@@ -194,7 +196,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'envenenando-o-poco',
     code: 'OP3',
-    pdf: 'http://wizkidsgames.com/wp-content/uploads/2014/05/DDAW-Bronze-Dragon-Campaign-Sheet.pdf',
+    source: 'http://wizkidsgames.com/wp-content/uploads/2014/05/DDAW-Bronze-Dragon-Campaign-Sheet.pdf',
     title: 'Envenenando o Poço',
     original: 'Poisoning the Well',
     series: 'tirania-dos-dragoes',
@@ -218,7 +220,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'a-piada-do-urso-coruja',
     code: 'OP4',
-    pdf: 'http://wizkidsgames.com/wp-content/uploads/2014/05/DnDAW_Campaign_Hieracosphinx.pdf',
+    source: 'http://wizkidsgames.com/wp-content/uploads/2014/05/DnDAW_Campaign_Hieracosphinx.pdf',
     title: 'A Piada do Urso-coruja',
     original: 'The Owlbear Joke',
     series: 'tirania-dos-dragoes',
@@ -271,7 +273,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'pelas-almas-de-longsaddle',
     code: 'OP5',
-    pdf: 'http://wizkidsgames.com/wp-content/uploads/2014/05/DnDAW_OP5-Adventure.pdf',
+    source: 'http://wizkidsgames.com/wp-content/uploads/2014/05/DnDAW_OP5-Adventure.pdf',
     title: 'Pelas Almas de Longsaddle',
     original: 'For the Souls of Longsaddle',
     series: 'tirania-dos-dragoes',
@@ -359,7 +361,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'o-orbe-de-devastacao',
     code: 'OP7',
-    pdf: 'https://wizkids.com/dnd-aw-ee-mop/D&DAW%20Dev%20Orb%20Adventure_OP7%20Scenario.pdf',
+    source: 'https://wizkids.com/dnd-aw-ee-mop/D&DAW%20Dev%20Orb%20Adventure_OP7%20Scenario.pdf',
     title: 'O Orbe de Devastação',
     original: 'The Devastation Orb',
     series: 'mal-elemental-op',
@@ -400,7 +402,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'o-altar-do-olho-elemental',
     code: 'OP8',
-    pdf: 'https://wizkids.com/dnd-aw-ee-mop/D&DAW_Adventure_OP%20Scenario8.pdf',
+    source: 'https://wizkids.com/dnd-aw-ee-mop/D&DAW_Adventure_OP%20Scenario8.pdf',
     title: 'O Altar do Olho Elemental Ancião',
     original: 'The Altar of the Elder Elemental Eye',
     series: 'mal-elemental-op',
@@ -463,7 +465,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'a-sela-do-cavaleiro',
     code: 'OP9',
-    pdf: 'https://wizkids.com/rules/dndaw/RoD%20OP9%20Campaign%20Scenario.pdf',
+    source: 'https://wizkids.com/rules/dndaw/RoD%20OP9%20Campaign%20Scenario.pdf',
     title: 'A Sela do Cavaleiro',
     original: 'Saddle of the Cavalier',
     series: 'sela-do-cavaleiro',
@@ -489,7 +491,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'a-furia-de-yeenoghu',
     code: 'OP10',
-    pdf: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/08/DDAWAdventureOP10ScenarioLegionBuild.pdf',
+    source: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/08/DDAWAdventureOP10ScenarioLegionBuild.pdf',
     title: 'A Fúria de Yeenoghu',
     original: 'The Wrath of Yeenoghu',
     series: 'furia-dos-demonios',
@@ -534,7 +536,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'penetras-no-casamento',
     code: 'OP11',
-    pdf: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/10/DDAW-Adventure_OP11-Scenario-Legion-Build.pdf',
+    source: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/10/DDAW-Adventure_OP11-Scenario-Legion-Build.pdf',
     title: 'Penetras no Casamento',
     original: 'Wedding Crashers',
     series: 'furia-dos-demonios',
@@ -578,7 +580,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'as-duas-faces-da-loucura',
     code: 'OP12',
-    pdf: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/10/DDAW-Adventure_OP12-Scenario-Legion-Build.pdf',
+    source: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/10/DDAW-Adventure_OP12-Scenario-Legion-Build.pdf',
     title: 'As Duas Faces da Loucura',
     original: 'The Two Faces of Madness',
     series: 'furia-dos-demonios',
@@ -618,7 +620,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'invasao-a-masmorra',
     code: 'OP13',
-    pdf: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/11/DDAW-Dungeon-Raid-Adventure_OP-Scenario.pdf',
+    source: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2015/11/DDAW-Dungeon-Raid-Adventure_OP-Scenario.pdf',
     title: 'Invasão à Masmorra',
     original: 'Dungeon Raid',
     series: 'masmorra-e-plano-astral',
@@ -673,7 +675,7 @@ export const OP_ADVENTURES: OpAdventure[] = [
   {
     slug: 'jornada-astral',
     code: 'OP14',
-    pdf: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2016/01/DDAW-Astral-Journey-Adventure_OP-Scenario.pdf',
+    source: 'https://wizkids.com/attackwing/wp-content/uploads/sites/4/2016/01/DDAW-Astral-Journey-Adventure_OP-Scenario.pdf',
     title: 'Jornada Astral',
     original: 'Astral Journey',
     series: 'masmorra-e-plano-astral',
@@ -719,5 +721,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
     campaign: ['Vencedor: 2 Pontos de Campanha, mais 1 se pelo menos uma criatura dele tiver 4 moedas. Perdedor: 1 pela participação.'],
   },
 ];
+
+// Todo cenário tem o PDF original e o recorte do diagrama em public/aventuras/op.
+for (const a of OP_ADVENTURES) {
+  const n = a.code.slice(2);
+  a.pdf = `/aventuras/op/pdf/OP${n}.pdf`;
+  a.mapImg = `/aventuras/op/op${n}-mapa.webp`;
+}
 
 export const opBySlug = (s: string) => OP_ADVENTURES.find((a) => a.slug === s);
