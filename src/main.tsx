@@ -21,3 +21,15 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// Menus suspensos feitos com <details> (como o "Mais" do construtor): fecham ao escolher
+// um item, ao clicar fora ou com Esc.
+document.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  document.querySelectorAll<HTMLDetailsElement>('details.file-menu[open]').forEach((d) => {
+    if (!d.contains(t) || (t.closest('.file-menu-pop') && t.closest('button, a'))) d.open = false;
+  });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.querySelectorAll<HTMLDetailsElement>('details.file-menu[open]').forEach((d) => { d.open = false; });
+});
