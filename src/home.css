@@ -667,3 +667,6 @@
 .am-die img{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.am *{animation:none!important}.am-fight{opacity:1}.am-pop{transform:translate(-50%,-50%) scale(1);opacity:1}}
 @media (max-width:700px){.am-fight{right:0;width:86%}}
+.h-nav .h-lang { color: #fff; font-size: 14px; opacity: .85; margin-left: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.h-nav .h-lang:hover { opacity: 1; }
+@media (max-width: 720px) { .h-nav .h-lang { margin-left: 10px; } .h-nav .h-lang { font-size: 0; } .h-nav .h-lang > span { font-size: 10px; } }

@@ -1,9 +1,10 @@
 import { forwardRef, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { tt } from '../i18n/t';
 
 /* Carta com inclinação 3D e brilho holográfico que acompanham o ponteiro.
    Só reage com mouse ou caneta (hover e ponteiro fino) e sem preferência por movimento reduzido.
    No teclado, o foco recebe o mesmo destaque do hover. */
-const FINE = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+const FINE = tt("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
 const MAX = 10; // graus
 
 export const TiltCard = forwardRef<HTMLDivElement, { children: ReactNode; className?: string; style?: CSSProperties; label?: string }>(

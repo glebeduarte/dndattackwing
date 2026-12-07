@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { tt } from '../i18n/t';
 
 /* Dados de ataque em CSS 3D. O resultado segue as chances do dado de 8 faces do jogo
    (3 acertos, 1 crítico, 4 sem efeito); o cubo mostra 6 dessas faces. */
@@ -8,7 +9,7 @@ const FACES: { kind: Result; glyph: string; name: string }[] = [
   { kind: 'crítico', glyph: '✲', name: 'crítico' },
   { kind: 'acerto', glyph: '✦', name: 'acerto' },
   { kind: 'erro', glyph: '◉', name: 'foco' },
-  { kind: 'erro', glyph: '', name: 'em branco' },
+  { kind: 'erro', glyph: '', name: tt("em branco") },
   { kind: 'acerto', glyph: '✦', name: 'acerto' },
 ];
 // Rotação do cubo que deixa cada face de frente.
@@ -69,10 +70,10 @@ export function DiceRoll({ count = 2 }: { count?: number }) {
         ))}
       </div>
       <div className="dice-side">
-        <button type="button" className="h-btn h-btn-light" onClick={roll}>Rolar dados de ataque</button>
+        <button type="button" className="h-btn h-btn-light" onClick={roll}>{tt("Rolar dados de ataque")}</button>
         <p className="dice-result" aria-live="polite">
-          {!rolled ? 'Dois dados de ataque prontos para rolar.' : rolling ? 'Rolando…' : results.join(' e ')}
-          {rolled && !rolling && <span>{hits + crits ? ` · ${hits + crits} dano${hits + crits > 1 ? 's' : ''}${crits ? `, ${crits} crítico` : ''}` : ' · nenhum dano'}</span>}
+          {!rolled ? tt("Dois dados de ataque prontos para rolar.") : rolling ? tt("Rolando…") : results.join(tt(' e '))}
+          {rolled && !rolling && <span>{hits + crits ? tt(" · {0} dano{1}{2}", hits + crits, hits + crits > 1 ? 's' : '', crits ? tt(", {0} crítico", crits) : '') : tt(" · nenhum dano")}</span>}
         </p>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from './ui/router';
 import { StoreProvider } from './store';
+import { routePath as P } from './i18n/t';
 
 const Builder = lazy(() => import('./pages/Builder').then((m) => ({ default: m.Builder })));
 const CardReaderPage = lazy(() => import('./pages/CardReader').then((m) => ({ default: m.CardReaderPage })));
@@ -27,24 +28,24 @@ export default function AppRoutes() {
     <StoreProvider>
         <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
         <Routes>
-          <Route path="/construtor" element={<Builder />} />
-          <Route path="/creatures" element={<Builder />} />
-          <Route path="/upgrades" element={<Builder />} />
-          <Route path="/gerador" element={<Generator />} />
-          <Route path="/leitor" element={<CardReaderPage />} />
-          <Route path="/colecoes" element={<CollectionsPage />} />
-          <Route path="/jogar" element={<ToArena />} />
-          <Route path="/arena" element={<ArenaPage />} />
-          <Route path="/dano" element={<DamagePage />} />
-          <Route path="/regras" element={<RulesPage />} />
-          <Route path="/aventuras" element={<AdventuresPage />} />
-          <Route path="/aventuras/:slug" element={<AdventurePage />} />
-          <Route path="/legioes" element={<SavedPage />} />
-          <Route path="/link/:code" element={<LinkRoute />} />
-          <Route path="/card/creature/:id" element={<CardPage kind="creature" />} />
-          <Route path="/card/upgrade/:id" element={<CardPage kind="upgrade" />} />
-          <Route path="/creature/:id" element={<CardPage kind="creature" />} />
-          <Route path="/upgrade/:id" element={<CardPage kind="upgrade" />} />
+          <Route path={P("/construtor")} element={<Builder />} />
+          <Route path={P("/creatures")} element={<Builder />} />
+          <Route path={P("/upgrades")} element={<Builder />} />
+          <Route path={P("/gerador")} element={<Generator />} />
+          <Route path={P("/leitor")} element={<CardReaderPage />} />
+          <Route path={P("/colecoes")} element={<CollectionsPage />} />
+          <Route path={P("/jogar")} element={<ToArena />} />
+          <Route path={P("/arena")} element={<ArenaPage />} />
+          <Route path={P("/dano")} element={<DamagePage />} />
+          <Route path={P("/regras")} element={<RulesPage />} />
+          <Route path={P("/aventuras")} element={<AdventuresPage />} />
+          <Route path={P("/aventuras/:slug")} element={<AdventurePage />} />
+          <Route path={P("/legioes")} element={<SavedPage />} />
+          <Route path={P("/link/:code")} element={<LinkRoute />} />
+          <Route path={P("/card/creature/:id")} element={<CardPage kind="creature" />} />
+          <Route path={P("/card/upgrade/:id")} element={<CardPage kind="upgrade" />} />
+          <Route path={P("/creature/:id")} element={<CardPage kind="creature" />} />
+          <Route path={P("/upgrade/:id")} element={<CardPage kind="upgrade" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

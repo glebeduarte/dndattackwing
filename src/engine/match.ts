@@ -10,6 +10,7 @@ import {
 } from './opponent';
 import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
+import { tt } from '../i18n/t';
 
 export type Phase = 'posicionar' | 'planejar' | 'ativar' | 'combate' | 'acabou';
 
@@ -58,9 +59,9 @@ export interface Game {
 
 export type Difficulty = 'facil' | 'normal' | 'dificil';
 export const DIFFICULTY: Record<Difficulty, { label: string; sub: string; noise: number; caution: number; randomAttack: number }> = {
-  facil: { label: 'Aprendiz', sub: 'manobras mais soltas, às vezes escolhe mal o alvo', noise: 5, caution: 0.6, randomAttack: 0.5 },
-  normal: { label: 'Veterano', sub: 'o jogo da IA de sempre', noise: 0.6, caution: 1.2, randomAttack: 0 },
-  dificil: { label: 'Lenda', sub: 'manobra com mais cuidado e quase sem acaso', noise: 0.1, caution: 1.7, randomAttack: 0 },
+  facil: { label: tt("Aprendiz"), sub: tt("manobras mais soltas, às vezes escolhe mal o alvo"), noise: 5, caution: 0.6, randomAttack: 0.5 },
+  normal: { label: tt("Veterano"), sub: tt("o jogo da IA de sempre"), noise: 0.6, caution: 1.2, randomAttack: 0 },
+  dificil: { label: tt("Lenda"), sub: tt("manobra com mais cuidado e quase sem acaso"), noise: 0.1, caution: 1.7, randomAttack: 0 },
 };
 export interface GameStats {
   dealt: { me: number; ai: number };
@@ -99,7 +100,7 @@ export function newGame(me: Legion, ai: Legion, rng: Rng = Math.random): Game {
   const initiative = a < b ? 'me' : b < a ? 'ai' : rng() < 0.5 ? 'me' : 'ai';
   return {
     round: 1, phase: 'posicionar', step: 0, units, poses: deploy(units), initiative, myPlans: {},
-    log: [`Partida iniciada. Iniciativa: ${initiative === 'me' ? 'sua' : 'da IA'} (${a} contra ${b} pontos).`], feed: [],
+    log: [tt("Partida iniciada. Iniciativa: {0} ({1} contra {2} pontos).", initiative === 'me' ? tt('sua') : tt("da IA"), a, b)], feed: [],
   };
 }
 
@@ -118,7 +119,7 @@ export function scCheck(g: Game, final = false) {
   const h = hooksFor(g);
   if (!h || !g.sc || g.sc.result) return !!g.sc?.result;
   const r = h.check(g, final);
-  if (r) { g.sc.result = r; g.phase = 'acabou'; g.awaitingAction = null; g.log.push(`Fim da aventura: ${r.text}`); }
+  if (r) { g.sc.result = r; g.phase = 'acabou'; g.awaitingAction = null; g.log.push(tt("Fim da aventura: {0}", r.text)); }
   return !!r;
 }
 
@@ -128,7 +129,7 @@ export function scCheck(g: Game, final = false) {
 export function startPlanning(g: Game, rng: Rng = Math.random) {
   g.phase = 'planejar'; g.step = 0; g.myPlans = {}; g.feed = []; g.report = null;
   for (const u of alive(g, 'ai').filter(isActive)) u.plan = autoPlan(g, u, rng) ?? undefined;
-  announce(g, { kind: 'phase', title: `Rodada ${g.round} · Planejamento`, sub: 'A IA já girou os discos dela, olhando só a mesa. Agora gire os seus, um por um.' });
+  announce(g, { kind: 'phase', title: tt("Rodada {0} · Planejamento", g.round), sub: tt("A IA já girou os discos dela, olhando só a mesa. Agora gire os seus, um por um.") });
 }
 
 /** A manobra que a IA escolheria para esta criatura, com as dicas do cenário. */
@@ -175,7 +176,7 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
   if (plan && from && ((u.uid === 2701 && plan.speed >= 1) || (u.uid === 5001 && plan.speed < 0))) {
     const up = { ...plan, speed: plan.speed + (plan.speed < 0 ? -1 : 1) };
     const test = moveOnTable(u, up, g.poses, g.units, hooksFor(g)?.solids?.(g, u));
-    if (!offBoard(test.pose, sizeOf(u))) { plan = up; line += `${u.uid === 2701 ? 'Drizzt' : 'Chuth'} somou +1 à velocidade; `; }
+    if (!offBoard(test.pose, sizeOf(u))) { plan = up; line += tt("{0} somou +1 à velocidade; ", u.uid === 2701 ? tt("Drizzt") : tt("Chuth")); }
   }
   let path: Pt[] = [], bumped = false, over = false;
   if (plan && from) {
@@ -184,24 +185,24 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
     path = r.path;
     bumped = r.bumped; over = r.over;
     g.poses[u.id] = r.pose;
-    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? 'verde' : plan.color === 'r' ? 'vermelha' : 'branca'})${r.over ? ', voou por cima de uma criatura no solo' : r.bumped ? ', bateu em outra base e parou antes (a ação continua valendo)' : ''}`;
+    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? tt('verde') : plan.color === 'r' ? tt('vermelha') : tt('branca')})${r.over ? tt(", voou por cima de uma criatura no solo") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
     if (offBoard(r.pose, sizeOf(u))) {
       const how = h?.offBoard?.(g, u, r.pose) ?? 'defeat';
-      if (how === 'defeat') { u.alive = false; line += ', saiu da mesa e foi derrotada'; }
-      else if (how === 'escape') { u.alive = false; u.escaped = true; line += ', saiu da área cumprindo o objetivo'; }
+      if (how === 'defeat') { u.alive = false; line += tt(', saiu da mesa e foi derrotada'); }
+      else if (how === 'escape') { u.alive = false; u.escaped = true; line += tt(', saiu da área cumprindo o objetivo'); }
       else if (how === 'bounce') {
         g.poses[u.id] = bounceBack(r.pose, sizeOf(u)); u.noActionRound = true; u.defMinus = 2;
-        line += ', bateu na parede e voltou para dentro: sem ação e 2 dados de defesa a menos nesta rodada';
+        line += tt(', bateu na parede e voltou para dentro: sem ação e 2 dados de defesa a menos nesta rodada');
       } else if (how === 'recoil') {
         g.poses[u.id] = bounceBack(r.pose, sizeOf(u));
-        if (u.air && u.flyer) { u.air = false; line += ', bateu na parede da caverna, voltou para dentro e pousou'; } else line += ', bateu na parede da caverna e voltou para dentro';
-      } else line += ', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão';
+        if (u.air && u.flyer) { u.air = false; line += tt(', bateu na parede da caverna, voltou para dentro e pousou'); } else line += tt(', bateu na parede da caverna e voltou para dentro');
+      } else line += tt(', atravessou a parede e reapareceu do outro lado com uma ficha de Exaustão');
     }
     if (u.alive && h?.afterMove) for (const n of h.afterMove(g, u, path, rng)) line += `; ${n}`;
     if (u.alive && u.uid === 2101) line += vakkaHelp(g, u);
-  } else line += 'ficou parada';
+  } else line += tt('ficou parada');
   return { line, plan, from, path, to: g.poses[u.id], bumped, over, off: !u.alive };
 }
 
@@ -216,7 +217,7 @@ function vakkaHelp(g: Game, u: Unit): string {
     const act = chooseAction(x, ahead);
     if (!act) continue;
     applyAction(x, act);
-    return `; Vakka deu a ${x.name} uma ação grátis: ${ACTION_NAME[act] ?? act}`;
+    return tt("; Vakka deu a {0} uma ação grátis: {1}", x.name, ACTION_NAME[act] ?? act);
   }
   return '';
 }
@@ -224,20 +225,20 @@ function vakkaHelp(g: Game, u: Unit): string {
 function aiAction(g: Game, u: Unit, rng: Rng): string {
   const a = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
-  if (u.noActionRound || isFrozen(g, u)) return 'sem ação nesta rodada (regra da aventura)';
-  if (u.tokens.exhausted) return 'sem ação: está exausta';
+  if (u.noActionRound || isFrozen(g, u)) return tt("sem ação nesta rodada (regra da aventura)");
+  if (u.tokens.exhausted) return tt("sem ação: está exausta");
   const sa = hooksFor(g)?.aiAction?.(g, u);
-  if (sa) return `ação da aventura: ${sa}`;
+  if (sa) return tt("ação da aventura: {0}", sa);
   const hx = healOption(u);
-  if (hx) { const n = Math.min(hx.heal, u.dmg); u.dmg -= n; paySpecial(u, u.specials!.find((q) => q.uid === hx.uid)!); return `ação ${hx.name}, curou ${n}`; }
+  if (hx) { const n = Math.min(hx.heal, u.dmg); u.dmg -= n; paySpecial(u, u.specials!.find((q) => q.uid === hx.uid)!); return tt("ação {0}, curou {1}", hx.name, n); }
   const cra = canAct(u) ? aiCreatureAction(u, ahead) : null;
-  if (cra) return `ação: ${doCreatureAction(u, cra.id)}`;
+  if (cra) return tt("ação: {0}", doCreatureAction(u, cra.id));
   const ca = aiCardAction(u, ahead);
-  if (ca) return `ação da carta: ${doCardAction(u, ca.key, rng)}`;
+  if (ca) return tt("ação da carta: {0}", doCardAction(u, ca.key, rng));
   const act = chooseAction(u, ahead);
   applyAction(u, act);
   lastAiAction = act;
-  return act ? `ação ${ACTION_NAME[act]}` : canAct(u) ? 'sem ação' : 'sem ação: está Atordoada';
+  return act ? tt("ação {0}", ACTION_NAME[act]) : canAct(u) ? tt("sem ação") : tt("sem ação: está Atordoada");
 }
 let lastAiAction: string | null = null;
 
@@ -281,11 +282,11 @@ export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key
 export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random) {
   const u = g.units.find((x) => x.id === g.awaitingAction);
   if (!u) return;
-  let txt = 'sem ação';
-  if (a.kind === 'bar') { applyAction(u, a.action); txt = `ação ${ACTION_NAME[a.action] ?? a.action}`; }
-  if (a.kind === 'card') txt = `ação da carta: ${doCardAction(u, a.key, rng)}`;
-  if (a.kind === 'creature') txt = `ação: ${doCreatureAction(u, a.id)}`;
-  if (a.kind === 'sc') txt = `ação da aventura: ${hooksFor(g)?.doAction?.(g, u, a.id, rng) ?? 'nada aconteceu'}`;
+  let txt = tt("sem ação");
+  if (a.kind === 'bar') { applyAction(u, a.action); txt = tt("ação {0}", ACTION_NAME[a.action] ?? a.action); }
+  if (a.kind === 'card') txt = tt("ação da carta: {0}", doCardAction(u, a.key, rng));
+  if (a.kind === 'creature') txt = tt("ação: {0}", doCreatureAction(u, a.id));
+  if (a.kind === 'sc') txt = tt("ação da aventura: {0}", hooksFor(g)?.doAction?.(g, u, a.id, rng) ?? tt("nada aconteceu"));
   g.feed.push(`${u.name}: ${txt}.`); g.log.push(`${u.name}: ${txt}.`);
   g.awaitingAction = null;
   g.step += 1;
@@ -299,7 +300,7 @@ export function startCombat(g: Game, rng: Rng = Math.random) {
   g.phase = 'combate'; g.step = 0; g.report = null;
   for (const l of hooksFor(g)?.beforeCombat?.(g, rng) ?? []) { g.log.push(l); g.feed.push(l); }
   if (scCheck(g)) return;
-  announce(g, { kind: 'phase', title: `Rodada ${g.round} · Combate`, sub: 'Do nível mais alto para o mais baixo, cada criatura ataca uma vez.' });
+  announce(g, { kind: 'phase', title: tt("Rodada {0} · Combate", g.round), sub: tt("Do nível mais alto para o mais baixo, cada criatura ataca uma vez.") });
   for (const u of g.units) {
     u.usedOnce = false; u.onceCombat = false;
     const n = deepWoundCheck(u, rng);
@@ -332,7 +333,7 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
       if (!r?.range || r.range > a.range || (a.arc !== '360' && r.arc !== (a.arc === 'Rear' ? 'B' : 'F'))) continue;
       if (a.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop) continue;
       out.push({
-        key: `p${i}-${e.id}`, label: a.description, sub: `contra ${e.name} · Alcance ${r.range} · ${effAttack(u)} dados`, dice: effAttack(u), fixed: 0,
+        key: `p${i}-${e.id}`, label: a.description, sub: tt("contra {0} · Alcance {1} · {2} dados", e.name, r.range, effAttack(u)), dice: effAttack(u), fixed: 0,
         penetrates: false, element: null, area: null, effectOnly: false, targets: [e], ranges: { [e.id]: r.range as Dist }, kind: a.type === 'Melee' ? 'Melee' : 'Ranged', primary: true,
       });
     }
@@ -343,7 +344,7 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
     const effectOnly = !dice && !s.fixed;
     const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); });
     const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: false };
-    const sub = (n: string) => `${n} · ${s.fixed ? `${s.fixed} de dano fixo` : effectOnly ? 'efeito da carta' : `${dice} dados`}${s.penetrates ? ' · atravessa Armadura' : ''}`;
+    const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
     const inReach = inReachAll.filter((e) => foes.includes(e));
     if (s.area) {
       const levels: (boolean | 'both')[] = [true, false];
@@ -352,11 +353,11 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
       for (const lvl of levels) {
         const list = inReachAll.filter((e) => lvl === 'both' || e.air === lvl);
         if (!list.length || list.length !== list.filter((e) => foes.includes(e)).length) continue;
-        if (lvl === 'both') { out.push({ ...base, key: `s${s.uid}-ambos`, label: s.name, sub: sub(`${AREA_PT[s.area]} no ar e no solo (Vargachir, recebe Exaustão): ${list.map((e) => e.name).join(', ')}`), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) }); continue; }
-        out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(`${AREA_PT[s.area]} contra ${list.length} criatura(s) ${lvl ? 'no ar' : 'no solo'}: ${list.map((e) => e.name).join(', ')}`), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) });
+        if (lvl === 'both') { out.push({ ...base, key: `s${s.uid}-ambos`, label: s.name, sub: sub(tt("{0} no ar e no solo (Vargachir, recebe Exaustão): {1}", AREA_PT[s.area], list.map((e) => e.name).join(', '))), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) }); continue; }
+        out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(tt("{0} contra {1} criatura(s) {2}: {3}", AREA_PT[s.area], list.length, lvl ? tt("no ar") : tt("no solo"), list.map((e) => e.name).join(', '))), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) });
       }
     } else {
-      for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(`contra ${e.name} · Alcance ${arcs[e.id].range}`), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
+      for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range)), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
     }
   }
   return [...extra, ...out];
@@ -378,7 +379,7 @@ function ctxFor(g: Game, att: Unit, def: Unit, range: Dist, o: AttackOption): At
 export function applyDamage(g: Game, x: Unit, normal: number, crit: number, drawn: DrawLog[], rng: Rng) {
   if (x.noCrit) { normal += crit; crit = 0; }
   x.dmg += normal;
-  for (let i = 0; i < crit; i++) for (const d of applyCrit(x, g, rng)) { drawn.push(d); g.log.push(`${x.name} comprou uma carta de dano. ${d.note}`); }
+  for (let i = 0; i < crit; i++) for (const d of applyCrit(x, g, rng)) { drawn.push(d); g.log.push(tt("{0} comprou uma carta de dano. {1}", x.name, d.note)); }
   // Lorde Maximilian, no Baronato Inferior, não cai abaixo de 1 de Vida
   if (x.sc?.floor && left(x) < 1) {
     let over = 1 - left(x);
@@ -401,8 +402,8 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   o.targets.forEach((t0, i) => {
     const t = g.units.find((x) => x.id === t0.id)!;
     const range = o.ranges[t.id];
-    if (o.effectOnly) { report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: `Aplique em ${t.name} o efeito da carta.` }); return; }
-    if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [`${o.fixed} de dano fixo, sem defesa.`] }); return; }
+    if (o.effectOnly) { report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: tt("Aplique em {0} o efeito da carta.", t.name) }); return; }
+    if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [tt("{0} de dano fixo, sem defesa.", o.fixed)] }); return; }
     const mods: Mods = attackMods(ctxFor(g, att, t, range, o));
     const sm = h?.mods?.(g, att, t, o) ?? {};
     let nDice = Math.max(0, o.dice + mods.atkDice + (sm.atk ?? 0));
@@ -416,7 +417,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (att.uid === 1401 && !att.tokens.exhausted && nDice >= 2 && r.final.filter((f) => f === 'hit' || f === 'crit').length * 3 < nDice) {
       att.tokens.exhausted = true;
       r = aiAttackRoll(nDice, i === 0 ? tokens : {}, rng);
-      r.notes.unshift('Ontharr Frume rolou todo o ataque de novo e recebeu Exaustão.');
+      r.notes.unshift(tt("Ontharr Frume rolou todo o ataque de novo e recebeu Exaustão."));
     }
     if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
     const atk = modifyAttack(r.final, mods, rng);
@@ -425,44 +426,44 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const eyes = md.faces.filter((f) => f === 'eye').length;
     const resist = !!o.element && t.element === o.element;
     const notes = [...r.notes, ...mods.notes, ...(sm.notes ?? [])];
-    if (t.defMinus) notes.push(`${t.name} rola ${t.defMinus} dado(s) de defesa a menos nesta rodada.`);
+    if (t.defMinus) notes.push(tt("{0} rola {1} dado(s) de defesa a menos nesta rodada.", t.name, t.defMinus));
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     let eyesLeft = eyes;
-    if (sm.eyeToDodge && eyes) { const k = Math.min(sm.eyeToDodge, eyes); dodges += k; eyesLeft -= k; notes.push(`${t.name} é Sombra no escuro: ${k} olho(s) viram esquiva.`); }
-    if (resist) notes.push(`${t.name} resiste a ${o.element}: +1 esquiva.`);
+    if (sm.eyeToDodge && eyes) { const k = Math.min(sm.eyeToDodge, eyes); dodges += k; eyesLeft -= k; notes.push(tt("{0} é Sombra no escuro: {1} olho(s) viram esquiva.", t.name, k)); }
+    if (resist) notes.push(tt("{0} resiste a {1}: +1 esquiva.", t.name, o.element));
     const hc = applyCritToHit(atk.filter((f) => f === 'hit').length, atk.filter((f) => f === 'crit').length, mods);
-    if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyesLeft) { dodges += eyesLeft; t.tokens.concentrate = false; notes.push(`${t.name} gastou Concentração: ${eyesLeft} olho(s) viraram esquiva.`); }
-    if (hc.hits + hc.crits > dodges && t.tokens.dodge) { dodges += 1; t.tokens.dodge = false; notes.push(`${t.name} gastou a ficha de Esquiva.`); }
+    if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyesLeft) { dodges += eyesLeft; t.tokens.concentrate = false; notes.push(tt("{0} gastou Concentração: {1} olho(s) viraram esquiva.", t.name, eyesLeft)); }
+    if (hc.hits + hc.crits > dodges && t.tokens.dodge) { dodges += 1; t.tokens.dodge = false; notes.push(tt("{0} gastou a ficha de Esquiva.", t.name)); }
     if (mods.usesOnce) t.usedOnce = true;
     const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : o.penetrates && !mods.noPenetrate ? 0 : effArmor(t);
     const res = resolveDamage(hc.hits, hc.crits, dodges, armor);
-    if (t.fv !== undefined) notes.push(`Valor de Fortificação ${t.fv}: segura até ${t.fv} acerto(s), mesmo de ataques que penetram Armadura.`);
-    if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push('Seta de treino: os críticos viram dano normal, com a carta virada para baixo.'); }
-    if (t.noCrit && res.crit) notes.push(`${t.name} é imune a efeitos críticos: o crítico conta como dano normal.`);
+    if (t.fv !== undefined) notes.push(tt("Valor de Fortificação {0}: segura até {1} acerto(s), mesmo de ataques que penetram Armadura.", t.fv, t.fv));
+    if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push(tt("Seta de treino: os críticos viram dano normal, com a carta virada para baixo.")); }
+    if (t.noCrit && res.crit) notes.push(tt("{0} é imune a efeitos críticos: o crítico conta como dano normal.", t.name));
     const wasUp = left(t) > 0;
     const hpBefore = left(t);
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
-    if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(`${t.name} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.`); }
+    if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(tt("{0} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.", t.name)); }
     // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão
     if (res.normal + res.crit > 0 && t.alive) {
       if (att.uid === 9901 && o.primary && /Bite/i.test(o.label)) {
-        if (t.tokens.exhausted) { applyDamage(g, t, 1, 0, report.drawn, rng); notes.push(`Kaelvyrax: ${t.name} já estava exausta e sofreu 1 de dano a mais.`); }
-        else { t.tokens.exhausted = true; notes.push(`Kaelvyrax: ${t.name} recebeu uma ficha de Exaustão.`); }
+        if (t.tokens.exhausted) { applyDamage(g, t, 1, 0, report.drawn, rng); notes.push(tt("Kaelvyrax: {0} já estava exausta e sofreu 1 de dano a mais.", t.name)); }
+        else { t.tokens.exhausted = true; notes.push(tt("Kaelvyrax: {0} recebeu uma ficha de Exaustão.", t.name)); }
       }
-      if (o.special?.uid === 9903) { t.tokens.exhausted = true; notes.push(`Sopro de Gelo Necrótico: ${t.name} recebeu uma ficha de Exaustão.`); }
+      if (o.special?.uid === 9903) { t.tokens.exhausted = true; notes.push(tt("Sopro de Gelo Necrótico: {0} recebeu uma ficha de Exaustão.", t.name)); }
     }
     // Filactéria Congelada: na primeira vez que seria destruída, volta com 2 de Vida
     if (wasUp && left(t) <= 0 && t.alive && (t.upgradeUids ?? []).includes(9904) && !t.phylactery) {
       t.phylactery = true; t.crit = 0; t.dmg = Math.max(0, t.health - 2); if (t.cards) t.cards = [];
-      notes.push(`Filactéria Congelada: ${t.name} não caiu e voltou com 2 de Vida.`); g.log.push(`${t.name} usou a Filactéria Congelada.`);
+      notes.push(tt("Filactéria Congelada: {0} não caiu e voltou com 2 de Vida.", t.name)); g.log.push(tt("{0} usou a Filactéria Congelada.", t.name));
     }
     if (wasUp && left(t) <= 0 && t.alive) {
-      if (att.uid === 2901 && !t.sc?.floor) { t.alive = false; att.dmg += 1; notes.push(`Maurghoros tirou ${t.name} da mesa na hora e recebeu 1 carta de dano virada para baixo.`); g.log.push(`${t.name} foi derrotada.`); }
-      if (att.uid === 3701 && att.dmg > 0) { att.dmg -= 1; notes.push('Ulharos tirou 1 carta de dano virada para baixo de si.'); }
+      if (att.uid === 2901 && !t.sc?.floor) { t.alive = false; att.dmg += 1; notes.push(tt("Maurghoros tirou {0} da mesa na hora e recebeu 1 carta de dano virada para baixo.", t.name)); g.log.push(tt("{0} foi derrotada.", t.name)); }
+      if (att.uid === 3701 && att.dmg > 0) { att.dmg -= 1; notes.push(tt("Ulharos tirou 1 carta de dano virada para baixo de si.")); }
     }
     if (h?.afterHit) notes.push(...h.afterHit(g, att, t, res.normal, res.crit, o));
     report.hits.push({ target: t.name, first: r.notes.length ? r.first : [], atk, def: md.faces, dodges, normal: res.normal, crit: res.crit, blocked: res.blocked, cancelled: res.cancelled, notes, targetUid: t.uid, targetSide: t.side, hpBefore, hpAfter: left(t), hpMax: t.health, defeated: wasUp && (!t.alive || left(t) <= 0) });
-    g.log.push(`${att.name} usou ${o.label} em ${t.name}: ${res.normal} de dano e ${res.crit} crítico(s).`);
+    g.log.push(tt("{0} usou {1} em {2}: {3} de dano e {4} crítico(s).", att.name, o.label, t.name, res.normal, res.crit));
   });
   if (att.uid === 5301 && o.key.endsWith('-ambos')) att.tokens.exhausted = true;
   if (usedT) att.tokens.target = false;
@@ -504,12 +505,12 @@ export function endRound(g: Game, rng: Rng = Math.random) {
   if (g.phase === 'acabou') return;
   g.extraTurn = null;
   for (const u of g.units) {
-    if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(`${u.name} foi derrotada.`); }
+    if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(tt("{0} foi derrotada.", u.name)); }
   }
   for (const u of g.units) {
     const keep = u.uid === 1501 && u.alive ? (['dodge', 'target', 'concentrate'] as const).find((k) => u.tokens[k]) : undefined;
     u.tokens = { exhausted: u.tokens.exhausted };
-    if (keep) { u.tokens[keep] = true; g.log.push(`Talon Everhale guardou 1 ficha de ação para a próxima rodada.`); }
+    if (keep) { u.tokens[keep] = true; g.log.push(tt("Talon Everhale guardou 1 ficha de ação para a próxima rodada.")); }
     tickSpecials(u);
     u.lastSpeed = 0;
     u.noActionRound = false; u.defMinus = 0; u.feinted = false;
@@ -524,7 +525,7 @@ export function endRound(g: Game, rng: Rng = Math.random) {
     const nobody = !g.units.some((u) => isActive(u));
     if (nobody || g.round >= 30) {
       scCheck(g, true);
-      if (!g.sc?.result && g.sc) { g.sc.result = { win: 'draw', text: nobody ? 'Não sobrou ninguém na mesa. Ninguém cumpriu o objetivo.' : 'Trinta rodadas sem que alguém cumprisse o objetivo. Empate.' }; }
+      if (!g.sc?.result && g.sc) { g.sc.result = { win: 'draw', text: nobody ? tt("Não sobrou ninguém na mesa. Ninguém cumpriu o objetivo.") : tt("Trinta rodadas sem que alguém cumprisse o objetivo. Empate.") }; }
       g.phase = 'acabou';
       return;
     }
@@ -536,9 +537,9 @@ export function endRound(g: Game, rng: Rng = Math.random) {
 export function winner(g: Game) {
   if (g.sc?.result) return g.sc.result.text;
   const me = alive(g, 'me').length, ai = alive(g, 'ai').length;
-  if (me && !ai) return 'Você venceu.';
-  if (ai && !me) return 'A IA venceu.';
-  return 'Empate: as duas legiões caíram.';
+  if (me && !ai) return tt("Você venceu.");
+  if (ai && !me) return tt("A IA venceu.");
+  return tt("Empate: as duas legiões caíram.");
 }
 
 /** Pontos destruídos de cada lado, o critério de desempate dos torneios. */

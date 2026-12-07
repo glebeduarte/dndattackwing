@@ -1,13 +1,14 @@
 /* Miniatura da Arena para a Home: a mesa em tela cheia e o combate por cima. Só ilustração. */
-const art = (uid: number) => ({ backgroundImage: `url(/cards/c-${uid}.webp)` });
+import { tt } from '../i18n/t';
+const art = (uid: number) => ({ backgroundImage: tt("url(/cards/c-{0}.webp)", uid) });
 
 export function ArenaMock() {
   return (
     <div className="am" aria-hidden>
       <div className="am-win">
         <div className="am-bar">
-          <b>ARENA</b><span>Rodada 3</span>
-          <i>Planejamento</i><i>Ativação</i><i className="on">Combate</i>
+          <b>{tt("ARENA")}</b><span>{tt("Rodada 3")}</span>
+          <i>{tt("Planejamento")}</i><i>{tt("Ativação")}</i><i className="on">{tt("Combate")}</i>
         </div>
         <div className="am-main">
           <div className="am-rail me">
@@ -33,10 +34,10 @@ export function ArenaMock() {
         </div>
       </div>
       <div className="am-fight">
-        <p className="am-banner">Vez da IA atacar</p>
+        <p className="am-banner">{tt("Vez da IA atacar")}</p>
         <div className="am-vs">
           <div className="am-art ai" style={art(2902)} />
-          <div className="am-el"><img src="/icons/fire.png" alt="" /><b>Fire Breath</b></div>
+          <div className="am-el"><img src="/icons/fire.png" alt="" /><b>{tt("Fire Breath")}</b></div>
           <div className="am-art me" style={art(2102)}><strong className="am-pop">-3</strong></div>
         </div>
         <div className="am-dice">

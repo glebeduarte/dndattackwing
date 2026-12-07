@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { tt } from '../i18n/t';
 
 type Lenis = { scrollTo: (t: number, o?: { duration?: number }) => void };
 
@@ -35,8 +36,8 @@ export function BackToTop({ threshold = 400 }: { threshold?: number }) {
       type="button"
       className={`to-top${show ? ' is-on' : ''}`}
       onClick={goTop}
-      aria-label="Voltar ao topo"
-      title="Voltar ao topo"
+      aria-label={tt("Voltar ao topo")}
+      title={tt("Voltar ao topo")}
       tabIndex={show ? 0 : -1}
       aria-hidden={!show}
     >

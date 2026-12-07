@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Creature, Upgrade } from '../engine/engine';
 import { catalog, useStore } from '../store';
 import { ALIGN_LABEL, GameIcon, SLOT_LABEL } from './bits';
 import type { Selection } from './Catalog';
+import { tt } from '../i18n/t';
 
 /* Uid do upgrade sendo arrastado no catálogo, para marcar quem pode recebê-lo. */
 function useDragging() {
@@ -34,13 +35,13 @@ export function Roster({ onSlotClick, onPreview, focus }: RosterProps) {
     if (!uid) return;
     e.preventDefault();
     const d = catalog.creatureByUid.get(Number(uid));
-    if (d) mutate((l) => l.addCreature(d), `${d.name} entrou na legião.`);
+    if (d) mutate((l) => l.addCreature(d), tt("{0} entrou na legião.", d.name));
   };
 
   return (
     <section
       className={`roster${over ? ' is-over' : ''}`}
-      aria-label="Criaturas da legião"
+      aria-label={tt("Criaturas da legião")}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('application/x-aw-creature')) {
           e.preventDefault();
@@ -54,8 +55,8 @@ export function Roster({ onSlotClick, onPreview, focus }: RosterProps) {
     >
       {legion.creatures.length === 0 ? (
         <div className="roster-empty">
-          <h2>A legião está vazia</h2>
-          <p>Escolha criaturas no catálogo com o botão + ou arraste uma delas para cá. Depois troque para Upgrades e equipe cada criatura pelos números ao lado de cada carta, ou arrastando a carta até ela.</p>
+          <h2>{tt("A legião está vazia")}</h2>
+          <p>{tt("Escolha criaturas no catálogo com o botão + ou arraste uma delas para cá. Depois troque para Upgrades e equipe cada criatura pelos números ao lado de cada carta, ou arrastando a carta até ela.")}</p>
           <StarterList />
         </div>
       ) : (
@@ -83,7 +84,7 @@ function StarterList() {
     <ul className="starter">
       {starters.map((d) => (
         <li key={d.uid}>
-          <button className="btn btn-secondary" onClick={() => mutate((l) => l.addCreature(d), `${d.name} entrou na legião.`)}>
+          <button className="btn btn-secondary" onClick={() => mutate((l) => l.addCreature(d), tt("{0} entrou na legião.", d.name))}>
             {d.name} <span className="num muted">{d.cost} pts</span>
           </button>
         </li>
@@ -107,7 +108,7 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
     e.preventDefault();
     e.stopPropagation();
     const d = catalog.upgradeByUid.get(Number(uid));
-    if (d) mutate((l) => l.equip(c, d), `${d.name} equipado em ${c.name}.`);
+    if (d) mutate((l) => l.equip(c, d), tt("{0} equipado em {1}.", d.name, c.name));
   };
 
   return (
@@ -130,7 +131,7 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
         <div className="rc-title">
           <h3>
             <button className="link-btn" onClick={() => onPreview({ kind: 'creature', uid: c.uid })}>{c.name}</button>
-            {c.unique && <span className="unique-mark" title="Única"> ◆</span>}
+            {c.unique && <span className="unique-mark" title={tt("Única")}> ◆</span>}
           </h3>
           <p className="rc-class">{c.classtype}</p>
         </div>
@@ -140,9 +141,9 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
         </div>
         <button
           className="icon-btn"
-          aria-label={`Remover ${c.name} da legião`}
-          title="Remover da legião"
-          onClick={() => mutate((l) => l.removeCreature(c), `${c.name} saiu da legião.`)}
+          aria-label={tt("Remover {0} da legião", c.name)}
+          title={tt("Remover da legião")}
+          onClick={() => mutate((l) => l.removeCreature(c), tt("{0} saiu da legião.", c.name))}
         >
           ×
         </button>
@@ -151,7 +152,7 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
       <div className="rc-body">
         <div className="rc-facts">
           <div className="rc-badges">
-            <span className="tag-level">Nível <span className="num">{c.level}</span></span>
+            <span className="tag-level">{tt("Nível")} <span className="num">{c.level}</span></span>
             <span className="tag-icon">
               <GameIcon type={c.alignment} color size={20} title={ALIGN_LABEL[c.alignment]} />
               {ALIGN_LABEL[c.alignment]}
@@ -162,7 +163,7 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
             ))}
           </div>
           <div className="stats stats-sm">
-            {([['pwv', c.attack, 'Arma primária'], ['agility', c.agility, 'Agilidade'], ['health', c.health, 'Vida'], ['armor', armor, 'Armadura']] as const).map(([k, v, l]) => (
+            {([['pwv', c.attack, tt("Arma primária")], ['agility', c.agility, tt("Agilidade")], ['health', c.health, tt("Vida")], ['armor', armor, tt("Armadura")]] as const).map(([k, v, l]) => (
               <span className={`stat stat-${k}`} key={k} title={l}>
                 <GameIcon type={k} color size={20} title={l} />
                 <span className="num">{v}</span>
@@ -170,13 +171,13 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
               </span>
             ))}
           </div>
-          <div className="icon-row" aria-label="Barra de ações">
+          <div className="icon-row" aria-label={tt("Barra de ações")}>
             {c.actions.map((a) => <GameIcon key={a} type={a} size={20} />)}
           </div>
           <EvilToken c={c} />
         </div>
 
-        <ol className="slots" aria-label="Slots de upgrade">
+        <ol className="slots" aria-label={tt("Slots de upgrade")}>
           {c.upgrades.map((slot, i) => {
             const u = c.equipped[i];
             return (
@@ -190,18 +191,18 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
                     <span className="slot-cost num">{u.costForCreature(c, legion)}</span>
                     <button
                       className="icon-btn icon-btn-sm"
-                      aria-label={`Remover ${u.name}`}
-                      title={u.isDependedOn() ? `Usado por ${u.dependedOnBy.map((d) => d.name).join(', ')}` : 'Remover upgrade'}
-                      onClick={() => mutate(() => c.unequipUpgrade(u, legion), `${u.name} removido de ${c.name}.`)}
+                      aria-label={tt("Remover {0}", u.name)}
+                      title={u.isDependedOn() ? tt("Usado por {0}", u.dependedOnBy.map((d) => d.name).join(', ')) : tt("Remover upgrade")}
+                      onClick={() => mutate(() => c.unequipUpgrade(u, legion), tt("{0} removido de {1}.", u.name, c.name))}
                     >
                       ×
                     </button>
                   </>
                 ) : (
                   <>
-                    <button className="slot-empty" onClick={() => onSlotClick(slot, c)} title={`Ver as melhorias de ${SLOT_LABEL[slot] ?? slot} que cabem em ${c.name}`}>
-                      <span>{SLOT_LABEL[slot] ?? slot} livre</span>
-                      <span className="slot-cta">Escolher carta →</span>
+                    <button className="slot-empty" onClick={() => onSlotClick(slot, c)} title={tt("Ver as melhorias de {0} que cabem em {1}", SLOT_LABEL[slot] ?? slot, c.name)}>
+                      <span>{SLOT_LABEL[slot] ?? slot}  {tt("livre")}</span>
+                      <span className="slot-cta">{tt("Escolher carta →")}</span>
                     </button>
                     <span className="slot-cost num muted">–</span>
                     <span className="icon-btn-sm" aria-hidden />
@@ -213,7 +214,7 @@ function RosterCard({ c, n, dragState, onSlotClick, onPreview, focus }: { c: Cre
         </ol>
       </div>
       <footer className="rc-foot">
-        <Link className="text-link" to={`/card/creature/${c.uid}`}>Página da carta</Link>
+        <Link className="text-link" to={`/card/creature/${c.uid}`}>{tt("Página da carta")}</Link>
       </footer>
     </article>
   );
@@ -223,15 +224,16 @@ function EvilToken({ c }: { c: Creature }) {
   const { legion, mutate } = useStore();
   if (c.originalAlignment) {
     return (
-      <button className="text-btn" onClick={() => mutate((l) => l.restoreAlignment(c), `${c.name} voltou a ser ${ALIGN_LABEL[c.originalAlignment!]}.`)}>
-        Restaurar alinhamento
+      <button className="text-btn" onClick={() => mutate((l) => l.restoreAlignment(c), tt("{0} voltou a ser {1}.", c.name, ALIGN_LABEL[c.originalAlignment!]))}>
+        
+        {tt("Restaurar alinhamento")}
       </button>
     );
   }
   if ((legion.tokens.Evil ?? 0) > 0 && c.alignment !== 'Evil') {
     return (
-      <button className="text-btn" onClick={() => mutate((l) => l.makeEvil(c), `${c.name} agora é Mau.`)}>
-        <GameIcon type="evil" color size={16} /> Usar marcador Evil
+      <button className="text-btn" onClick={() => mutate((l) => l.makeEvil(c), tt("{0} agora é Mau.", c.name))}>
+        <GameIcon type="evil" color size={16} />  {tt("Usar marcador Evil")}
       </button>
     );
   }

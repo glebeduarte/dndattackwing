@@ -3,6 +3,7 @@ import creaturesJson from './data/creatures.json';
 import upgradesJson from './data/upgrades.json';
 import { buildCatalog, Creature, encodeLegion, Legion, loadLegionFromCode, type Catalog } from './engine/engine';
 import type { CreatureData, UpgradeData } from './engine/types';
+import { tt } from './i18n/t';
 
 export const catalog: Catalog = buildCatalog(
   creaturesJson as unknown as CreatureData[],
@@ -101,15 +102,15 @@ const Ctx = createContext<Store | null>(null);
 
 export function useStore() {
   const s = useContext(Ctx);
-  if (!s) throw new Error('StoreProvider ausente');
+  if (!s) throw new Error(tt("StoreProvider ausente"));
   return s;
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const initial = useMemo(() => read<{ code: string; name: string; savedId: string | null }>(KEY_CURRENT, { code: '', name: 'Nova legião', savedId: null }), []);
+  const initial = useMemo(() => read<{ code: string; name: string; savedId: string | null }>(KEY_CURRENT, { code: '', name: tt("Nova legião"), savedId: null }), []);
   const legionRef = useRef<Legion>(initial.code ? loadLegionFromCode(initial.code, catalog).legion : new Legion());
   const [version, setVersion] = useState(0);
-  const [name, setNameState] = useState(initial.name || 'Nova legião');
+  const [name, setNameState] = useState(initial.name || tt("Nova legião"));
   const [savedId, setSavedId] = useState<string | null>(initial.savedId ?? null);
   const [saved, setSaved] = useState<SavedLegion[]>(() => read(KEY_SAVED, []));
   const [settings, setSettingsState] = useState<Settings>(() => {
@@ -155,7 +156,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reset = useCallback(() => {
     legionRef.current = new Legion();
-    setNameState('Nova legião');
+    setNameState(tt("Nova legião"));
     setSavedId(null);
     setVersion((v) => v + 1);
   }, []);
@@ -164,7 +165,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const l = legionRef.current;
     const entry: SavedLegion = {
       id: savedId ?? `l${Date.now().toString(36)}`,
-      name: name.trim() || 'Legião sem nome',
+      name: name.trim() || tt("Legião sem nome"),
       code: encodeLegion(l),
       cost: l.totalCost(),
       cards: l.totalCards(),
@@ -177,7 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
     setSavedId(entry.id);
-    notify('ok', `${entry.name} salva neste navegador.`);
+    notify('ok', tt("{0} salva neste navegador.", entry.name));
   }, [name, savedId, notify]);
 
   const deleteSaved = useCallback((id: string) => {
