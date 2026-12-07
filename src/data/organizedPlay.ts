@@ -697,8 +697,8 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '150 por lado',
     theme: 'Seguidores de Tiamat e de Bahamut cruzam o Plano Astral, ponto a ponto, atrás de uma tábua antiga.',
     story: [
-      'Uma divindade escondeu no Plano Astral uma tábua que revela onde estão três tomos poderosos. Tiamat e Bahamut descobriram a tábua e mandaram seguidores atrás dela.',
-      'No Plano Astral é preciso passar por pontos específicos, na ordem certa, e a física funciona de outro jeito.',
+      'Uma tábua antiga, que dizem revelar onde estão três tomos poderosos, foi escondida há muito tempo no Plano Astral por uma divindade poderosa. Tiamat e Bahamut descobriram há pouco a existência dessa tábua e mandaram muitos seguidores ao Plano Astral para achar onde ela está.',
+      'Os lacaios dos dois deuses dragões precisam atravessar com cuidado esse reino vasto e aberto. Para avançar por esse plano difícil, têm de passar por pontos específicos, e na ordem certa, até chegar ao objetivo. Mas precisam tomar cuidado: neste plano as leis da física funcionam de outro jeito que no Plano Material.',
     ],
     components: ['5 fichas de objetivo numeradas de 1 a 5', '30 moedas'],
     legion: [
