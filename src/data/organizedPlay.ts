@@ -237,9 +237,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado, dos quais 30 vêm de um booster de reforço',
     theme: 'Duas legiões empurram carroças de tesouro com uma horda no encalço. Basta ser mais rápido que o rival.',
     story: [
-      'A piada é velha: dois andarilhos fogem de um urso-coruja, e um deles derruba o outro com uma martelada no joelho, porque não precisa correr mais que o monstro, só mais que o companheiro.',
-      'Sua legião e a rival voltam do saque de uma fortaleza inimiga, cada uma empurrando uma carroça blindada cheia de tesouro. As rodas travadas não deixam virar nem dar ré, e uma legião inimiga enorme vem atrás. Ninguém pode se separar nem parar para lutar.',
+      'Uma funileira ambulante e o seu aprendiz, cada um carregando as ferramentas do ofício, se viram perseguidos por um urso-coruja. O aprendiz, vendo que o monstro chegava perto, largou todas as ferramentas, mas a mestra ficou com o martelo. O rapaz disse que devia ter pensado nisso: talvez precisassem virar e lutar, porque não ia dar para correr mais que a criatura.',
+      'Nesse instante ele caiu, atingido por uma martelada no joelho, e enquanto a mestra seguia correndo ouviu-a dizer que não precisava correr mais que o urso-coruja, só mais que ele. Você riu dessa piada velha uma vez, muitos anos atrás, mas agora não está rindo. Agora está vivendo a piada (mais ou menos) e torcendo para que o outro grupo não a conheça.',
+      'Sua força e a rival voltam do saque de uma fortaleza inimiga, cada uma empurrando uma enorme carroça blindada carregada de tesouro, seja para pagar tributo a Tiamat, seja para mantê-lo longe dela. Com eixos rígidos e rodas de catraca, as carroças não viram nem dão ré. Com uma legião inimiga enorme no encalço, não dá para se separar, e lutar de frente não deixa chance nenhuma de sobreviver.',
+      'Mas, no fundo, você não precisa ser mais rápido que o inimigo, precisa?',
     ],
+    legion: ['120 pontos por lado, dos quais 30 vêm de um booster de reforço.'],
     components: ['2 fichas de carroça blindada (10 x 15 cm, com encaixe como uma base de criatura)', '2 fichas de muro (2,5 x 25 cm)', '16 fichas de dano estrutural'],
     setup: [
       'As áreas iniciais medem 30 x 45 cm (12 x 18 polegadas) e ficam lado a lado junto da borda leste: a do norte encostada na borda norte, a do sul na borda sul.',
