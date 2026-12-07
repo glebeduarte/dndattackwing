@@ -293,11 +293,12 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado, dos quais 30 vêm de um booster de reforço',
     theme: 'Tempus encerra o cerco de Longsaddle com um jogo de capturar a bandeira, e quem ganha leva tudo.',
     story: [
-      'O ritual para trazer Tiamat exige um sacrifício de muitas almas de uma vez. O Culto já levou boa parte da população rural da Costa da Espada e tentou tomar Longsaddle, sem saber que o inimigo tinha fortificado a vila como último refúgio.',
-      'A vitória rápida virou um cerco longo, e o povo passa fome. Tempus, que prefere batalhas decisivas a guerras de desgaste, põe os líderes das duas facções frente a frente e exige um jogo de guerra como os dos seus templos, em que o vencedor leva tudo.',
+      'Parte do ritual do Culto do Dragão para soltar Tiamat sobre o mundo exige um grande sacrifício: tantas almas partindo de uma vez vão rasgar o tecido da barreira mística que mantém a deusa dragão do outro lado. Para isso, as forças do culto levaram boa parte da população rural da Costa da Espada e, ainda longe da meta, tentaram conquistar e saquear a vila de Longsaddle, sem saber que o inimigo tinha começado a fortificá-la como último refúgio para a gente do campo.',
+      'O que deveria ser uma vitória rápida virou um cerco longo. Um lado quer capturar os moradores e levá-los vivos para o sacrifício; o outro só quer mantê-los vivos. Enquanto isso, o povo de Longsaddle passa fome com as provisões acabando. Muitos moradores e combatentes rezam por uma solução, e hoje as preces foram atendidas.',
+      'Tempus, deus da batalha, é conhecido por preferir batalhas gloriosas e decisivas a longas guerras de desgaste. Quando os líderes das duas facções de repente se veem em lados opostos de um campo de batalha, entendem o que ele quer: Tempus exige que as duas facções disputem um jogo de guerra parecido com os jogos de treino praticados nos templos dele por toda parte. O deus também ordena que, neste jogo, o vencedor leve tudo.',
     ],
     components: ['2 fichas de mastro (5 x 5 cm)', '2 fichas de estandarte (2,5 cm de diâmetro, uma do norte e uma do sul)'],
-    legion: ['Tempus proíbe equipar Porta Dimensional (Dimension Door), Parar o Tempo (Time Stop) e Teletransporte da Esfinge (Teleportation of the Sphinx).'],
+    legion: ['120 pontos por lado, dos quais 30 vêm de um booster de reforço.', 'Tempus proíbe equipar Porta Dimensional (Dimension Door), Parar o Tempo (Time Stop) e Teletransporte da Esfinge (Teleportation of the Sphinx).'],
     setup: [
       'Centralize cada mastro na área inicial do seu lado, com a borda da frente a 15 cm (alcance 2) da borda inicial.',
       'Ponha cada estandarte sobre o círculo no meio do seu mastro.',
