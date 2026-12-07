@@ -415,11 +415,13 @@ export const OP_ADVENTURES: OpAdventure[] = [
     points: '120 por lado',
     theme: 'Dois profetas defendem o altar, e o próprio altar convence as legiões a lutar entre si.',
     story: [
-      'Sua legião chegou ao centro do complexo de cavernas dos quatro cultos elementais e já derrotou um dos profetas. Diante do altar do Olho Elemental Ancião estão mais dois.',
-      'Outra legião aparece por um túnel parecido, comemorando a queda do quarto profeta. A ideia de unir forças dura pouco: o altar sussurra que aqueles soldados são rivais que vão roubar a glória, e a voz parece fazer sentido.',
+      'Com estratégia brilhante, tática astuta e trabalho em equipe, sua legião chegou ao fundo de um complexo de cavernas bem defendido, maior e mais mortal do que se imaginava. Quatro cultos elementais malignos trabalham juntos para devastar o mundo, e ali fica o centro do seu poder.',
+      'Com poucas perdas, vocês derrotaram um dos quatro profetas que lideram os cultos e chegaram ao que deve ser o eixo central de toda a rede de masmorras. Ali está o altar do Olho Elemental Ancião, gravado com os símbolos dos quatro elementos, e ao lado dele mais dois profetas. Enquanto se preparam para outro confronto, vocês se perguntam onde estaria o último deles, o quarto.',
+      'A resposta vem logo: outra força chega por uma passagem parecida com a sua, comemorando a derrota do quarto profeta. A primeira vontade é unir forças para não enfrentar sozinhos os dois profetas restantes.',
+      'Mas o próprio altar parece falar com você: aqueles soldados são rivais, não aliados, e se você não agir rápido a outra legião pode destruir a sua e roubar toda a glória das suas vitórias. Sem saber por quê, você se sente estranhamente levado a ouvir essa voz. Faz muito sentido.',
     ],
     components: ['1 ficha de altar (7,5 x 10 cm)', '2 fichas de profeta de dupla face (2,5 cm): fogo e água numa, terra e ar na outra', '6 fichas de objetivo numeradas de 1 a 6', 'Trilha de dano e os 3 marcadores do OP6 (ou qualquer trilha numerada)'],
-    legion: ['Proibidos: Parar o Tempo (Time Stop) e armas de cerco (o acesso é por trilhas irregulares no subsolo).'],
+    legion: ['120 pontos por lado.', 'Por causa da interferência arcana do altar, ninguém pode incluir o feitiço arcano Parar o Tempo (Time Stop) na legião.', 'Sem armas de cerco: a aventura acontece no fundo do subsolo, e o acesso é só por trilhas irregulares.'],
     setup: [
       'A trilha de dano fica ao lado da mesa com os 3 marcadores.',
       'Centralize o altar na borda leste da mesa.',
