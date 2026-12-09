@@ -21,7 +21,7 @@ import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../en
 import { creatureActions } from '../engine/abilities';
 import {
   activateNext, activationOrder, aiUsesSaddle, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
+  controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
 import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
@@ -595,7 +595,8 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
       </section>
     );
   } else if (g.phase === 'planejar') {
-    const live = mine.filter((u) => u.alive && !u.fixed && u.frozenRound !== g.round);
+    const live = plannable(g);
+    const ruled = mine.filter((u) => u.alive && controlledByAi(g, u));
     const pick = selU && live.some((u) => u.id === selU.id) ? selU : live.find((u) => g.myPlans[u.id] === undefined) ?? live[0];
     const idx = pick ? live.findIndex((u) => u.id === pick.id) : -1;
     const done = live.filter((u) => g.myPlans[u.id]).length;
@@ -618,10 +619,12 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <div className="ai-sealed">
           {theirs.filter((u) => u.alive && !u.fixed).map((u) => <div key={u.id} className="ai-disc" title={tt("Disco da IA, fechado")}><span>?</span><small>{u.name}</small></div>)}
         </div>
-        {!live.length && <p className="muted">{tt("Nenhuma criatura sua planeja nesta rodada (regra da aventura). Revele os discos para seguir.")}</p>}
+        {!live.length && <p className="muted">{tt("Nenhuma criatura sua planeja nesta rodada (regra da aventura ou efeito de magia). Revele os discos para seguir.")}</p>}
+        {ruled.length > 0 && <p className="ai-restrict">{tt("Sob o controle da IA (Command ou Charm): {0}. A IA já escolheu a manobra.", ruled.map((u) => u.name).join(', '))}</p>}
         {pick && (
           <div className="pl-now">
             <p className="st-kicker">{tt("Disco")} {idx + 1}  {tt("de")} {live.length}</p>
+            {pick.side === 'ai' && <p className="ai-callout">{tt("{0} é da IA, mas está sob o seu Command ou Charm: você escolhe a manobra dela.", pick.name)}</p>}
             <h2>{pick.name} <span className="muted">· {pick.flyer && pick.air ? (swooping(pick) ? tt('disco de voo, em rasante') : tt('disco de voo')) : tt('disco de solo')}</span></h2>
             {restrictions(pick).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(pick).join(' · ')}.</p>}
             {pick.flyer && <p className="muted pl-alt-note">{pick.air ? tt("Está no ar, então usa o disco de voo. Para pousar ou dar rasante, escolha depois de mover, na ativação.") : tt("Está no solo, então usa o disco de solo. Para decolar, escolha depois de mover, na ativação.")}</p>}
@@ -659,7 +662,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <h2>{tt("Ação de")} <span className="ai-name is-me">{awaiting.name}</span></h2>
         {restrictions(awaiting).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(awaiting).join(' · ')}.</p>}
         {altBox}
-        {awaiting.noActionRound ? <p className="ai-callout">{tt("Sem ação nesta rodada (regra da aventura).")}</p> : !canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
+        {awaiting.noActionRound ? <p className="ai-callout">{tt("Sem ação nesta rodada (regra da aventura ou efeito de magia).")}</p> : !canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
           pend ? (
             <div className="act-confirm">
               <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>
@@ -767,6 +770,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
         anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
         arcsFor={cur?.id ?? awaiting?.id ?? null}
+        zones={g.zones}
       />
     </div>
   );
@@ -839,6 +843,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
               highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
               anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
               arcsFor={cur?.id ?? awaiting?.id ?? null}
+        zones={g.zones}
             />
           </div>
           <div className="gm-side">

@@ -148,7 +148,7 @@ export function moveDuration(path: Pt[], to: Pose): number {
   return 900 + Math.min(1300, total * 3);
 }
 
-export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene, arcsFor }: {
+export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene, arcsFor, zones }: {
   units: Unit[];
   poses: Record<string, Pose>;
   setPoses?(next: Record<string, Pose>): void;
@@ -168,6 +168,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   scene?: ScState | null;
   /** Criatura da vez (combate ou ação): mostra os arcos dela mesmo sem estar selecionada. */
   arcsFor?: string | null;
+  /** Fichas de estouro de magias na mesa. */
+  zones?: { id: string; name: string; x: number; y: number; reach: number; left: number }[] | null;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [selInner, setSelInner] = useState<string | null>(null);
@@ -269,6 +271,13 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
             </>
           )}
           {scene && <Scene sc={scene} under={false} />}
+          {(zones ?? []).map((z) => (
+            <g key={z.id} pointerEvents="none">
+              <circle cx={z.x} cy={z.y} r={20.5 + z.reach * RANGE_BAND} fill="#6b4fa0" fillOpacity={0.12} stroke="#6b4fa0" strokeDasharray="7 5" strokeWidth={2} />
+              <circle cx={z.x} cy={z.y} r={20.5} fill="#6b4fa0" fillOpacity={0.45} stroke="#4b3577" />
+              <text x={z.x} y={z.y - 20.5 - z.reach * RANGE_BAND - 6} textAnchor="middle" fontSize={13} fontWeight={700} fill="#4b3577">{z.name} · {z.left}</text>
+            </g>
+          ))}
           {su && sp && <Arcs p={sp} s={sizeOf(su)} rear={su.attacks.some((a) => a.arc === 'Rear')} />}
           {(() => { const au = arcsFor && arcsFor !== su?.id ? units.find((u) => u.id === arcsFor && u.alive) : undefined; const ap = au && view[au.id]; return au && ap ? <Arcs p={ap} s={sizeOf(au)} rear={au.attacks.some((a) => a.arc === 'Rear')} /> : null; })()}
           {su && sp && showRings && <Rings p={sp} s={sizeOf(su)} />}

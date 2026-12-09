@@ -89,7 +89,7 @@ export const canAct = (u: Unit) => !hasCard(u, 'dazed');
 /** Subjugado: nenhuma ação da barra de ações (as ações das cartas continuam valendo). */
 export const canBarAct = (u: Unit) => canAct(u) && !hasCard(u, 'subdued');
 export const canAttack = (u: Unit) => !hasCard(u, 'stunned') && !u.noAttack;
-export const canCastSpell = (u: Unit) => !hasCard(u, 'confused');
+export const canCastSpell = (u: Unit) => !hasCard(u, 'confused') && !u.effects?.some((e) => e.uid === 908);
 
 export function whyNoAttack(u: Unit) {
   if (hasCard(u, 'stunned')) return tt("Paralisado: ela não pode atacar enquanto a carta tiver ampulhetas.");

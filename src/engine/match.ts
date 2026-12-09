@@ -5,11 +5,15 @@ import type { Legion } from './engine';
 import { aiCreatureAction, afterManeuver, applyCritToHit, attackMods, doCreatureAction, modifyAttack, modifyDefense, staticBonus, type AttackCtx, type Mods } from './abilities';
 import { aiCardAction, applyCrit, canAct, canAttack, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, type DrawLog } from './damage';
 import {
-  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, chooseAction, isSpell, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
+  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
 import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
+import {
+  afterSpellHit, commandedBy, directSpell, directTargetOk, isZoneSpell, maxSpeedFor, onDamaged, placeZone, spellCombat, spellEndPhase, spellFrozen,
+  spellNoAction, spellNoAltitude, spellNote, zoneText, type Zone,
+} from './spellEffects';
 import {
   afterAttackFx, aiUpgradeChoice, attackBlock, deathWard, doUpgradeAction, endPhaseEffects, immuneTo, invisible, meleeBonusRange, noTail, onAltitude,
   onMeleeDeclared, reduceDamage,
@@ -55,6 +59,8 @@ export interface Game {
   sc?: ScState | null;
   /** Criatura que ainda ataca de novo neste passo do combate (ataque grátis de armadilha, Haste, Close Quarters). */
   extraTurn?: string | null;
+  /** Fichas de estouro de magias na mesa (Ice Storm, Cloudkill, Entangle, Web...). */
+  zones?: Zone[] | null;
   /** Ataques em sequência da criatura da vez: garras do Close Quarters, 2º ataque do Haste, ataque a mais do Wise Counselor. */
   chain?: { unitId: string; round: number; queue: ChainStep[] } | null;
   /** Dificuldade da IA (padrão: normal). */
@@ -142,7 +148,7 @@ const enemiesOf = (g: Game, u: Unit) => {
 };
 export const isActive = (u: Unit) => u.alive && !u.fixed;
 /** Parada nesta rodada pelo cenário (ataque surpresa). */
-export const isFrozen = (g: Game, u: Unit) => u.frozenRound === g.round;
+export const isFrozen = (g: Game, u: Unit) => u.frozenRound === g.round || spellFrozen(g, u);
 
 /** Confere os objetivos da aventura; quando alguém cumpre o seu, a partida acaba. */
 export function scCheck(g: Game, final = false) {
@@ -158,7 +164,10 @@ export function scCheck(g: Game, final = false) {
 /** A IA gira os discos dela olhando só a mesa. Os discos do jogador ainda não existem nesse momento. */
 export function startPlanning(g: Game, rng: Rng = Math.random) {
   g.phase = 'planejar'; g.step = 0; g.myPlans = {}; g.feed = []; g.report = null;
+  for (const u of g.units) u.maxSpeed = u.alive ? maxSpeedFor(g, u) : undefined;
   for (const u of alive(g, 'ai').filter(isActive)) u.plan = autoPlan(g, u, rng) ?? undefined;
+  // Command e Charm: a IA escolhe a manobra da criatura do jogador que ela controla
+  for (const u of alive(g, 'me').filter(isActive)) if (!isFrozen(g, u) && commandedBy(g, u) === 'ai') g.myPlans[u.id] = commandPlan(g, u);
   announce(g, { kind: 'phase', title: tt("Rodada {0} · Planejamento", g.round), sub: tt("A IA já girou os discos dela, olhando só a mesa. Agora gire os seus, um por um.") });
 }
 
@@ -179,7 +188,29 @@ export const scActions = (g: Game, u: Unit) => (u.noActionRound ? [] : hooksFor(
 /** A manobra é permitida pelo cenário nesta posição? */
 export const scAllows = (g: Game, u: Unit, m: Maneuver) => hooksFor(g)?.allow?.(g, u, m) ?? true;
 
-export const allPlanned = (g: Game) => alive(g, 'me').filter((u) => isActive(u) && !isFrozen(g, u)).every((u) => g.myPlans[u.id] !== undefined);
+export const allPlanned = (g: Game) => plannable(g).every((u) => g.myPlans[u.id] !== undefined);
+
+/** Discos que o jogador gira nesta rodada: as criaturas dele e as da IA que ele controla com Command ou Charm. */
+export const plannable = (g: Game) => [
+  ...alive(g, 'me').filter((u) => isActive(u) && !isFrozen(g, u) && commandedBy(g, u) !== 'ai'),
+  ...alive(g, 'ai').filter((u) => isActive(u) && !isFrozen(g, u) && commandedBy(g, u) === 'me'),
+];
+/** A criatura do jogador está sob Command ou Charm da IA. */
+export const controlledByAi = (g: Game, u: Unit) => u.side === 'me' && commandedBy(g, u) === 'ai';
+
+/** Manobra que quem comanda escolhe: a que deixa menos inimigos dele no arco frontal da criatura comandada. */
+function commandPlan(g: Game, u: Unit): Maneuver | null {
+  const foes = enemiesOf(g, u);
+  let best: { m: Maneuver; score: number } | null = null;
+  for (const m of availableManeuvers(u)) {
+    const r = moveOnTable(u, m, g.poses, g.units, hooksFor(g)?.solids?.(g, u));
+    if (offBoard(r.pose, sizeOf(u))) continue;
+    const arcs = arcsFromTable(u, foes, { ...g.poses, [u.id]: r.pose });
+    const score = Object.values(arcs).filter((a) => a.arc === 'F' && a.range && a.range <= 3).length * 2 + (m.color === 'r' ? 1 : 0) - (m.color === 'r' ? 0 : 0.1);
+    if (!best || score < best.score) best = { m, score };
+  }
+  return best?.m ?? null;
+}
 
 /* ---------- altitude ---------- */
 
@@ -188,7 +219,7 @@ export interface AltOption { id: AltChoice; label: string; sub: string }
 
 /** Mudanças de altitude que a criatura pode fazer depois de mover: uma por rodada, mesmo exausta ou depois de Pivô. */
 export function altitudeOptions(g: Game, u: Unit): AltOption[] {
-  if (!u.alive || !u.flyer || u.obj || u.altRound === g.round || !g.poses[u.id] || isFrozen(g, u)) return [];
+  if (!u.alive || !u.flyer || u.obj || u.altRound === g.round || !g.poses[u.id] || isFrozen(g, u) || spellNoAltitude(g, u)) return [];
   let out: AltOption[];
   if (!u.air) out = [
     { id: 'stay', label: tt("Continuar no solo"), sub: tt("usa o disco de solo na próxima rodada") },
@@ -272,7 +303,7 @@ export function bounceBack(p: Pose, s: number): Pose {
 }
 
 function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over: boolean; off: boolean } {
-  let plan = isFrozen(g, u) ? undefined : u.side === 'ai' ? u.plan : g.myPlans[u.id] ?? undefined;
+  let plan = isFrozen(g, u) ? undefined : u.side === 'ai' ? g.myPlans[u.id] ?? u.plan : g.myPlans[u.id] ?? undefined;
   let line = `${u.name}: `;
   const from = g.poses[u.id];
   // Drizzt soma +1 à velocidade de manobra que não é Pivô; Chuth soma +1 à Ré. Só quando não tira a criatura da mesa.
@@ -334,7 +365,7 @@ function aiAction(g: Game, u: Unit, rng: Rng): string {
 function aiPickAction(g: Game, u: Unit, rng: Rng): string {
   const a = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
-  if (u.noActionRound || isFrozen(g, u)) return tt("sem ação nesta rodada (regra da aventura)");
+  if (u.noActionRound || isFrozen(g, u)) return tt("sem ação nesta rodada");
   if (u.tokens.exhausted) return tt("sem ação: está exausta");
   const sa = hooksFor(g)?.aiAction?.(g, u);
   if (sa) return tt("ação da aventura: {0}", sa);
@@ -372,6 +403,9 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   if (g.step >= order.length) { startCombat(g, rng); return; }
   const u = order[g.step];
   const mv = moveUnit(g, u, rng);
+  // magias que tiram a ação: Shocking Grasp, Suggestion, Charm, Web
+  const noAct = u.alive ? spellNoAction(g, u) : null;
+  if (noAct && !u.noActionRound) { u.noActionRound = true; mv.line += ` (${noAct})`; }
   let action: string | undefined, actionKey: string | undefined;
   if (u.side === 'me' && u.alive && !isFrozen(g, u) && (!u.noActionRound || altitudeOptions(g, u).length > 1) && !scCheck(g)) {
     g.awaitingAction = u.id;
@@ -409,7 +443,7 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
   if (!u) return;
   const altTxt = changeAltitude(g, u, alt);
   let txt = tt("sem ação");
-  if (u.noActionRound) { a = { kind: 'none' }; txt = tt("sem ação nesta rodada (regra da aventura)"); }
+  if (u.noActionRound) { a = { kind: 'none' }; txt = tt("sem ação nesta rodada"); }
   if (a.kind === 'upgrade') txt = tt("ação: {0}", doUpgradeAction(g, u, a.key, rng));
   if (a.kind === 'bar') { applyAction(u, a.action); txt = tt("ação {0}", ACTION_NAME[a.action] ?? a.action); }
   if (a.kind === 'card') txt = tt("ação da carta: {0}", doCardAction(u, a.key, rng));
@@ -532,7 +566,12 @@ function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
       .filter((e) => !immuneTo(u, e, { label: s.name, area: s.area, spell: isSpell(s) }));
     const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: false };
     const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
-    const inReach = inReachAll.filter((e) => foes.includes(e));
+    const inReach = inReachAll.filter((e) => foes.includes(e) && (!effectOnly || directTargetOk(s, e)));
+    if (isZoneSpell(s)) {
+      // ficha de estouro: o jogador escolhe sobre qual inimigo ela cai
+      for (const e of inReach) out.push({ ...base, effectOnly: true, key: `s${s.uid}-z-${e.id}`, label: s.name, sub: tt("ficha de estouro sobre {0} · {1}", e.name, zoneText(s.uid)), area: s.area, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
+      continue;
+    }
     if (s.area) {
       // Ataque em área: o atacante escolhe o nível (ar ou solo) e ataca todas as criaturas da área nesse nível, aliadas também
       const pals = alliesOnTable(g, u);
@@ -556,7 +595,7 @@ function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
         out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(tt("{0} contra {1} criatura(s) {2}: {3}", AREA_PT[s.area], list.length, lvl ? tt("no ar") : tt("no solo"), names(list))) + warn, area: s.area, targets: list, ranges });
       }
     } else {
-      for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range)), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
+      for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range)) + (spellNote(s.uid) ? ` · ${spellNote(s.uid)}` : ''), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
     }
   }
   return [...extra, ...out];
@@ -636,24 +675,41 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   if (o.special?.needs === 'concentrate') tokens.concentrate = false;
   let usedT = false, usedC = false;
   const dealtTo: { def: Unit; dealt: number }[] = [];
+  // magias que deixam a ficha de estouro na mesa
+  if (o.special && isZoneSpell(o.special) && o.targets[0]) {
+    const lines = placeZone(g, att, o.special, g.units.find((x) => x.id === o.targets[0].id)!);
+    report.hits.push({ target: o.targets[0].name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: lines.slice(1), effect: lines[0] });
+    g.log.push(...lines);
+    queueFollowUps(g, att, o);
+    scCheck(g);
+    return report;
+  }
   o.targets.forEach((t0, i) => {
     const t = g.units.find((x) => x.id === t0.id)!;
     const range = o.ranges[t.id];
-    if (o.effectOnly) { report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: tt("Aplique em {0} o efeito da carta.", t.name) }); return; }
+    if (o.effectOnly) {
+      const done = o.special ? directSpell(att, t, o.special) : null;
+      if (done) g.log.push(`${o.label}: ${done}`);
+      report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: done ?? tt("Aplique em {0} o efeito da carta.", t.name) });
+      return;
+    }
     if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [tt("{0} de dano fixo, sem defesa.", o.fixed)] }); return; }
     const mods: Mods = attackMods(ctxFor(g, att, t, range, o));
     const sm = h?.mods?.(g, att, t, o) ?? {};
+    // magias: efeitos no atacante e no defensor, fichas de estouro na mesa
+    const sp = spellCombat(g, att, t, o);
+    mods.atkDice += sp.atk; mods.defDice += sp.def; mods.eyeToHit += sp.eyeToHit;
     // Blade Barrier e Fire Shield: quem declara corpo a corpo contra ela sofre dano antes de rolar
     const ret = onMeleeDeclared(att, t, o.kind, rng);
     if (ret.normal + ret.crit) applyDamage(g, att, ret.normal, ret.crit, report.drawn, rng);
-    let nDice = Math.max(0, o.dice + mods.atkDice + (sm.atk ?? 0));
+    let nDice = Math.max(sp.minAtk && o.dice > 0 ? sp.minAtk : 0, o.dice + mods.atkDice + (sm.atk ?? 0));
     if (mods.maxAtkDice !== undefined) nDice = Math.min(nDice, mods.maxAtkDice);
     if (mods.onceCombat && !att.onceCombat) {
       att.onceCombat = true;
       if (mods.onceCombat === 'bastian') att.dmg += 1; else att.tokens.exhausted = true;
     }
     // Invisibility: ninguém gasta a ficha de Alvo contra ela
-    const tk = i === 0 ? (invisible(t) ? { ...tokens, target: false } : tokens) : {};
+    const tk = i === 0 ? (invisible(t) || sp.noTarget ? { ...tokens, target: false } : tokens) : {};
     let r = aiAttackRoll(nDice, tk, rng);
     // Ontharr Frume: rolagem ruim, rola tudo de novo e recebe Exaustão
     if (att.uid === 1401 && !att.tokens.exhausted && nDice >= 2 && r.final.filter((f) => f === 'hit' || f === 'crit').length * 3 < nDice) {
@@ -665,12 +721,12 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const atk = modifyAttack(r.final, mods, rng);
     let nDef = Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) - (t.defMinus ?? 0));
     if (mods.maxDefDice !== undefined) nDef = Math.min(nDef + (range === 4 ? 1 : 0), mods.maxDefDice) - (range === 4 ? 1 : 0);
-    const d0 = aiDefenseRoll(Math.max(0, nDef), range, {}, rng);
+    const d0 = sp.noDef ? { roll: [] as DefFace[] } : aiDefenseRoll(Math.max(0, nDef), range, {}, rng);
     const md = modifyDefense(d0.roll, mods, rng);
     const eyes = md.faces.filter((f) => f === 'eye').length;
     const element = mods.element ?? o.element;
     const resist = !!element && t.element === element;
-    const notes = [...(saddleNote && i === 0 ? [saddleNote] : []), ...ret.notes, ...r.notes, ...mods.notes, ...(sm.notes ?? [])];
+    const notes = [...(saddleNote && i === 0 ? [saddleNote] : []), ...ret.notes, ...r.notes, ...mods.notes, ...sp.notes, ...(sm.notes ?? [])];
     if (t.defMinus) notes.push(tt("{0} rola {1} dado(s) de defesa a menos nesta rodada.", t.name, t.defMinus));
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     let eyesLeft = eyes;
@@ -684,6 +740,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : (o.penetrates || mods.penetrate) && !mods.noPenetrate ? 0 : effArmor(t);
     const res = resolveDamage(hc.hits, hc.crits, dodges, armor);
     reduceDamage(g, t, res, element, notes);
+    notes.push(...afterSpellHit(att, t, o.special, res).filter(Boolean));
     if (t.fv !== undefined) notes.push(tt("Valor de Fortificação {0}: segura até {1} acerto(s), mesmo de ataques que penetram Armadura.", t.fv, t.fv));
     if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push(tt("Seta de treino: os críticos viram dano normal, com a carta virada para baixo.")); }
     if (t.noCrit && res.crit) notes.push(tt("{0} é imune a efeitos críticos: o crítico conta como dano normal.", t.name));
@@ -691,6 +748,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const hpBefore = left(t);
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
     if (wasUp) deathWard(g, t, notes);
+    notes.push(...onDamaged(g, att, t, res.normal + res.crit));
     dealtTo.push({ def: t, dealt: res.normal + res.crit });
     if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(tt("{0} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.", t.name)); }
     // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão
@@ -802,6 +860,7 @@ export const aiUsesSaddle = (u: Unit, o: AttackOption) => o.primary && !!saddleS
 export function endRound(g: Game, rng: Rng = Math.random) {
   if (g.phase === 'acabou') return;
   g.extraTurn = null; g.chain = null;
+  for (const l of spellEndPhase(g, (x, n, c) => applyDamage(g, x, n, c, [], rng), rng)) g.log.push(l);
   for (const l of endPhaseEffects(g)) g.log.push(l);
   for (const u of g.units) {
     if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(tt("{0} foi derrotada.", u.name)); }

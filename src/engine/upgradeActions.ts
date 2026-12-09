@@ -7,6 +7,7 @@ import type { Effect, Rng, Special, Unit } from './opponent';
 import { band, baseDistance, inArc, sizeOf, type Pose } from './table';
 import { canCastSpell, flipDown } from './damage';
 import { tt } from '../i18n/t';
+import { SPELL_END_DISCARD } from './spellEffects';
 
 export interface Board { units: Unit[]; poses: Record<string, Pose>; round: number }
 
@@ -250,7 +251,7 @@ export function endEffect(b: Board, holder: Unit, e: Effect) {
   const s = src && slotOf(src, e.uid);
   const d = DEFS[e.uid];
   if (s && e.perm) s.ready = 0;
-  if (d?.effect?.end && s) s.spent = true;
+  if ((d?.effect?.end || (!d && SPELL_END_DISCARD.has(e.uid))) && s) s.spent = true;
   if (d?.effect?.end === 'discardExhaust' && src) src.tokens.exhausted = true;
   if (d?.effect?.end === 'exhaustSelf') holder.tokens.exhausted = true;
   // Parley: o efeito sai das duas criaturas juntas
@@ -319,7 +320,7 @@ function blocked(b: Board, u: Unit, s: Special, d?: Def): string | null {
   if (s.spent) return tt("Carta já descartada.");
   if (s.disabled) return tt("Carta desativada: use uma ação para reativar.");
   if (s.ready > 0) return s.ready > 90 ? tt("O efeito permanente já está em jogo.") : tt("Ainda tem {0} ficha(s) de duração.", s.ready);
-  if (isSpellSlot(s) && !canCastSpell(u)) return tt("A carta Confuso impede magias.");
+  if (isSpellSlot(s) && !canCastSpell(u)) return u.effects?.some((e) => e.uid === 908) ? tt("Feeblemind impede magias.") : tt("A carta Confuso impede magias.");
   if (isSpellSlot(s) && (effectOf(u, 1703) || effectOf(u, 3203))) return tt("Magias desativadas enquanto durar a transformação.");
   if (s.slot === 'Equipment' && effectOf(u, 1703)) return tt("Equipamentos desativados na forma de urso.");
   if ((u.disabledUids ?? []).includes(s.uid)) return tt("Carta desativada por um inimigo.");

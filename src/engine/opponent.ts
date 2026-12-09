@@ -89,6 +89,8 @@ export interface Unit {
   disabledUids?: number[];
   /** Tipos de montaria e cavaleiro equipados (Dragonrider, Rider, Mount), para a Saddle of the Cavalier. */
   riders?: string[];
+  /** Velocidade máxima de manobra nesta rodada (Slow, Entangle, Web). */
+  maxSpeed?: number;
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
   obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk' | 'rider';
@@ -132,8 +134,10 @@ export function gridFor(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): { grid: Mo
   return { grid: m?.flight, kind: 'flight' };
 }
 
-export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards']; sc?: Unit['sc']; effects?: Unit['effects'] }): Maneuver[] {
+export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards']; sc?: Unit['sc']; effects?: Unit['effects']; maxSpeed?: number }): Maneuver[] {
   let list = baseManeuvers(u);
+  // Slow, Entangle, Web: manobra com número até o limite
+  if (u.maxSpeed !== undefined) { const cap = u.maxSpeed; const l = list.filter((m) => Math.abs(m.speed) <= cap); if (l.length) list = l; }
   // Monocle of the Twitching Tail: no ar, só retas e inclinações
   if (u.air && u.effects?.some((e) => e.uid === 2109)) list = list.filter((m) => m.speed > 0 && m.col >= 1 && m.col <= 3);
   // Aerobat Amulet pego no covil de Balagos: as manobras vermelhas de voo contam como brancas
