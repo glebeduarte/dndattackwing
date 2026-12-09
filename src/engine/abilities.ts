@@ -5,6 +5,7 @@
 
 import type { AtkFace, DefFace, Dist, Rng, Unit } from './opponent';
 import { flipDown } from './damage';
+import { effectMods } from './upgradeActions';
 import { tt } from '../i18n/t';
 
 export interface AttackCtx {
@@ -24,6 +25,11 @@ export interface AttackCtx {
   nearOthroden?: boolean;
   /** Aliados a Alcance 1 (e 1-2) de cada criatura, quando a mesa está ligada. */
   alliesNear?: (u: Unit, maxRange: number) => Unit[];
+  /** Tipo do ataque em área (Line, Cone, Burst). */
+  areaKind?: string | null;
+  /** Todas as criaturas e o alcance entre duas delas (0 = além de 4), para as auras das melhorias. */
+  units?: Unit[];
+  rangeOf?: (a: Unit, b: Unit) => number;
 }
 
 export interface Mods {
@@ -31,6 +37,13 @@ export interface Mods {
   rerollAtkBlanks: number; rerollDefBlanks: number;
   eyeToHit: number; eyeToCrit: number; blankToHit: number; hitToCrit: number; addHit: number;
   addDodge: number; critToHit: number;
+  /** Olhos da defesa que viram esquiva (Blur, Displacement). */
+  defEyeToDodge: number;
+  maxDefDice?: number;
+  /** Elemento do ataque mudado por um efeito (Searing Smite: Fogo). */
+  element?: string;
+  /** O ataque penetra a Armadura por um efeito (Brilliant Energy Arrows). */
+  penetrate?: boolean;
   forceAtkReroll: number; forceDefReroll: number;
   noPenetrate: boolean;
   usesOnce: boolean; // Morblatt: vale uma vez por fase de combate
@@ -39,8 +52,9 @@ export interface Mods {
   notes: string[];
 }
 
-const empty = (): Mods => ({ atkDice: 0, defDice: 0, rerollAtkBlanks: 0, rerollDefBlanks: 0, eyeToHit: 0, eyeToCrit: 0, blankToHit: 0, hitToCrit: 0, addHit: 0, addDodge: 0, critToHit: 0, forceAtkReroll: 0, forceDefReroll: 0, noPenetrate: false, usesOnce: false, notes: [] });
-const has = (u: Unit, uid: number) => (u.upgradeUids ?? []).includes(uid);
+const empty = (): Mods => ({ atkDice: 0, defDice: 0, rerollAtkBlanks: 0, rerollDefBlanks: 0, eyeToHit: 0, eyeToCrit: 0, blankToHit: 0, hitToCrit: 0, addHit: 0, addDodge: 0, critToHit: 0, forceAtkReroll: 0, forceDefReroll: 0, defEyeToDodge: 0, noPenetrate: false, usesOnce: false, notes: [] });
+/** A criatura tem a melhoria e ela não foi desativada por um inimigo. */
+const has = (u: Unit, uid: number) => (u.upgradeUids ?? []).includes(uid) && !(u.disabledUids ?? []).includes(uid);
 const isDragon = (u: Unit) => (u.identifiers ?? []).includes('Dragon');
 const wpn = (c: AttackCtx, w: string) => c.primary && new RegExp(w, 'i').test(c.weapon);
 const cards = (u: Unit) => u.dmg + u.crit;
@@ -52,7 +66,7 @@ export const baseUid = (uid: number) => TROOPS[uid] ?? uid;
 export function attackMods(c: AttackCtx): Mods {
   const m = empty();
   const A = c.att, D = c.def;
-  const add = (k: keyof Omit<Mods, 'notes' | 'noPenetrate' | 'usesOnce'>, n: number, why: string) => { (m[k] as number) += n; m.notes.push(why); };
+  const add = (k: keyof Omit<Mods, 'notes' | 'noPenetrate' | 'usesOnce' | 'element' | 'penetrate' | 'onceCombat'>, n: number, why: string) => { (m[k] as number) += n; m.notes.push(why); };
 
   // ---------- atacante: criatura ----------
   switch (baseUid(A.uid)) {
@@ -135,6 +149,8 @@ export function attackMods(c: AttackCtx): Mods {
   }
   // Othroden: quem não é Negativo e está a Alcance 1 dele rola no máximo 3 dados (arma primária ou sopro)
   if (c.nearOthroden && A.element !== 'Negative' && (c.primary || c.breath)) { m.maxAtkDice = 3; m.notes.push(tt("Othroden: a Alcance 1 dele, no máximo 3 dados de ataque.")); }
+  // ---------- efeitos contínuos das melhorias (magias, poções, auras) ----------
+  effectMods(c, m);
   return m;
 }
 

@@ -69,9 +69,21 @@ export function applyCrit(u: Unit, h: DeckHolder, rng: Rng, out: DrawLog[] = [])
 
 /* ---------- efeitos contínuos ---------- */
 
-export const effAttack = (u: Unit) => Math.max(0, u.attack - (hasCard(u, 'debilitated') ? 1 : 0) - (hasCard(u, 'panicked') ? 1 : 0));
+const fx = (u: Unit, uid: number) => !!u.effects?.some((e) => e.uid === uid);
+/** Valor da Arma Primária, com cartas de dano e Confusion (no máximo 3). */
+export const effAttack = (u: Unit) => {
+  const n = Math.max(0, u.attack - (hasCard(u, 'debilitated') ? 1 : 0) - (hasCard(u, 'panicked') ? 1 : 0));
+  return fx(u, 2906) ? Math.min(n, 3) : n;
+};
 export const effAgility = (u: Unit) => Math.max(0, u.agility - (hasCard(u, 'hamstrung') ? 1 : 0) - (hasCard(u, 'panicked') ? 1 : 0));
-export const effArmor = (u: Unit) => Math.max(0, u.armor - (u.armorLost ?? 0));
+/** Armadura, com fichas perdidas e efeitos: Mage Armor (base 1), Werecrocodile (base 2) e Barkskin (+1). */
+export const effArmor = (u: Unit) => {
+  let base = u.armor;
+  if (fx(u, 706)) base = Math.max(base, 1);
+  if (fx(u, 3203)) base = Math.max(base, 2);
+  if (fx(u, 1708)) base += 1;
+  return Math.max(0, base - (u.armorLost ?? 0));
+};
 /** Atordoado: nenhuma ação. */
 export const canAct = (u: Unit) => !hasCard(u, 'dazed');
 /** Subjugado: nenhuma ação da barra de ações (as ações das cartas continuam valendo). */

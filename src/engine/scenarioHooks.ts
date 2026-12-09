@@ -1,7 +1,7 @@
 // Ganchos que uma aventura pode ligar na partida digital. O motor (match.ts) chama estes pontos
 // sem conhecer as regras de cada aventura; cada cenário (scenarios.ts) registra os seus.
 
-import type { AttackOption, AttackReport, Game } from './match';
+import type { AltChoice, AttackOption, AttackReport, Game } from './match';
 import type { Maneuver, Rng, Unit } from './opponent';
 import type { PlanHints, Pose, Pt } from './table';
 
@@ -60,6 +60,12 @@ export interface ScenarioHooks {
   solids?(g: Game, u: Unit): { p: Pose; s: number; air: boolean }[];
   /** Depois de mover: obstáculos, vento, telhado, linha do meio. Devolve linhas para o histórico. */
   afterMove?(g: Game, u: Unit, path: Pt[], rng: Rng): string[];
+  /** Mudanças de altitude que o cenário permite agora (pousar, rasante, subir, decolar). */
+  altitude?(g: Game, u: Unit, c: AltChoice): boolean;
+  /** Quem decola já sai em rasante (teto baixo, muralha de energia). */
+  swoopOnTakeoff?: boolean;
+  /** Depois de mudar de altitude. Devolve linhas para o histórico. */
+  afterAltitude?(g: Game, u: Unit, c: AltChoice): string[];
   /** Manobras que o cenário proíbe nesta posição. */
   allow?(g: Game, u: Unit, m: Maneuver): boolean;
   /** Ações do cenário disponíveis agora. */

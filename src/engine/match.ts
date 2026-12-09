@@ -5,11 +5,15 @@ import type { Legion } from './engine';
 import { aiCreatureAction, afterManeuver, applyCritToHit, attackMods, doCreatureAction, modifyAttack, modifyDefense, staticBonus, type AttackCtx, type Mods } from './abilities';
 import { aiCardAction, applyCrit, canAct, canAttack, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, type DrawLog } from './damage';
 import {
-  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, chooseAction, healOption, maneuverLabel, parseSpecial, paySpecial, planAttack,
-  resolveDamage, specialReady, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
+  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, chooseAction, isSpell, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
+  resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
 import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
+import {
+  afterAttackFx, aiUpgradeChoice, attackBlock, deathWard, doUpgradeAction, endPhaseEffects, immuneTo, invisible, meleeBonusRange, noTail, onAltitude,
+  onMeleeDeclared, reduceDamage,
+} from './upgradeActions';
 import { tt } from '../i18n/t';
 
 export type Phase = 'posicionar' | 'planejar' | 'ativar' | 'combate' | 'acabou';
@@ -87,7 +91,7 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
       flyer: c.flyer, movement: c.movement, attacks: c.data.primary_attacks, actions: c.actions,
       upgrades: c.equipped.filter(Boolean).map((u) => u!.name), upgradeUids: uids,
       dmg: 0, crit: 0, alive: true, air: c.flyer, tokens: {}, element: c.element, base: c.base,
-      alignment: c.alignment, identifiers: c.identifiers,
+      alignment: c.alignment, identifiers: c.identifiers, unique: !!(c.data as { unique?: boolean }).unique,
       specials: c.equipped.filter(Boolean).map((x) => parseSpecial(x!.data as never)).filter(Boolean) as Special[],
     };
   });
@@ -150,6 +154,79 @@ export const scActions = (g: Game, u: Unit) => (u.noActionRound ? [] : hooksFor(
 export const scAllows = (g: Game, u: Unit, m: Maneuver) => hooksFor(g)?.allow?.(g, u, m) ?? true;
 
 export const allPlanned = (g: Game) => alive(g, 'me').filter((u) => isActive(u) && !isFrozen(g, u)).every((u) => g.myPlans[u.id] !== undefined);
+
+/* ---------- altitude ---------- */
+
+export type AltChoice = 'stay' | 'swoop' | 'unswoop' | 'land' | 'takeoff';
+export interface AltOption { id: AltChoice; label: string; sub: string }
+
+/** Mudanças de altitude que a criatura pode fazer depois de mover: uma por rodada, mesmo exausta ou depois de Pivô. */
+export function altitudeOptions(g: Game, u: Unit): AltOption[] {
+  if (!u.alive || !u.flyer || u.obj || u.altRound === g.round || !g.poses[u.id] || isFrozen(g, u)) return [];
+  let out: AltOption[];
+  if (!u.air) out = [
+    { id: 'stay', label: tt("Continuar no solo"), sub: tt("usa o disco de solo na próxima rodada") },
+    { id: 'takeoff', label: tt("Decolar"), sub: tt("volta ao ar e usa o disco de voo na próxima rodada") },
+  ];
+  else if (swooping(u)) out = [
+    { id: 'stay', label: tt("Continuar em rasante"), sub: tt("segue trocando golpes com o solo e com o ar") },
+    { id: 'unswoop', label: tt("Subir"), sub: tt("sai do rasante e volta a voar alto") },
+    { id: 'land', label: tt("Pousar"), sub: tt("vai para o solo e usa o disco de solo na próxima rodada") },
+  ];
+  else out = [
+    { id: 'stay', label: tt("Continuar voando"), sub: tt("fica no ar, fora do alcance do corpo a corpo de quem está no solo") },
+    { id: 'swoop', label: tt("Rasante"), sub: tt("continua no ar, mas ataca e é atacada corpo a corpo por criaturas no solo e no ar") },
+    { id: 'land', label: tt("Pousar"), sub: tt("vai para o solo e usa o disco de solo na próxima rodada") },
+  ];
+  const h = hooksFor(g);
+  return h?.altitude ? out.filter((o) => o.id === 'stay' || h.altitude!(g, u, o.id)) : out;
+}
+
+/** Aplica a mudança de altitude. Devolve a frase para o histórico (vazia se nada mudou). */
+export function changeAltitude(g: Game, u: Unit, c: AltChoice): string {
+  if (c === 'stay' || !altitudeOptions(g, u).some((o) => o.id === c)) return '';
+  u.altRound = g.round;
+  const clearSc = () => { if (u.sc?.swoop) u.sc = { ...u.sc, swoop: false }; };
+  if (c === 'swoop') u.swoop = true;
+  if (c === 'unswoop') { u.swoop = false; clearSc(); }
+  if (c === 'land') { u.air = false; u.swoop = false; clearSc(); }
+  if (c === 'takeoff') { u.air = true; if (hooksFor(g)?.swoopOnTakeoff) u.swoop = true; }
+  onAltitude(g, u);
+  const txt = { swoop: tt("deu um rasante"), unswoop: tt("saiu do rasante e voltou a voar alto"), land: tt("pousou"), takeoff: hooksFor(g)?.swoopOnTakeoff ? tt("decolou em rasante") : tt("decolou") }[c];
+  return [txt, ...(hooksFor(g)?.afterAltitude?.(g, u, c) ?? [])].join('; ');
+}
+
+/** Quantos inimigos a criatura conseguiria atacar daqui, numa altitude. */
+function targetsAt(g: Game, u: Unit, air: boolean, swoop: boolean) {
+  const me = { ...u, air, swoop };
+  const foes = enemiesOf(g, u);
+  const arcs = arcsFromTable(u, foes, g.poses);
+  return foes.filter((e) => {
+    const r = arcs[e.id];
+    if (!r?.range) return false;
+    const prim = u.attacks.some((a) => r.range <= a.range && (a.arc === 'Rear' ? r.arc === 'B' : r.arc === 'F') && (a.type !== 'Melee' || meleeLevelOk(me, e)));
+    const spec = (u.specials ?? []).some((s) => s.kind === 'attack' && specialReady(u, s) && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc) && (!/Melee/.test(s.text) || meleeLevelOk(me, e)));
+    return prim || spec;
+  }).length;
+}
+
+/** A IA decide a altitude depois de mover: busca o nível em que tem mais alvos, sem se expor à toa. */
+export function aiAltitude(g: Game, u: Unit): AltChoice {
+  const opts = altitudeOptions(g, u);
+  if (opts.length <= 1) return 'stay';
+  let best: { id: AltChoice; score: number } = { id: 'stay', score: -Infinity };
+  for (const o of opts) {
+    const air = o.id === 'land' ? false : o.id === 'takeoff' ? true : u.air;
+    const swoop = o.id === 'swoop' || (o.id === 'stay' && swooping(u)) || (o.id === 'takeoff' && !!hooksFor(g)?.swoopOnTakeoff);
+    let score = targetsAt(g, u, air, swoop) * 2;
+    if (o.id === 'stay') score += 0.6;
+    if (o.id === 'swoop') score -= 0.8;
+    if (o.id === 'land') score -= u.uid === 2401 ? 0 : 2.5; // Malebolge rola +2 dados no solo
+    if (o.id === 'takeoff') score += 0.8;
+    if (score > best.score) best = { id: o.id, score };
+  }
+  return best.id;
+}
 
 /* ---------- ativação ---------- */
 
@@ -223,14 +300,20 @@ function vakkaHelp(g: Game, u: Unit): string {
 }
 
 function aiAction(g: Game, u: Unit, rng: Rng): string {
+  const alt = isFrozen(g, u) ? '' : changeAltitude(g, u, aiAltitude(g, u));
+  const act = aiPickAction(g, u, rng);
+  return alt ? `${alt}; ${act}` : act;
+}
+
+function aiPickAction(g: Game, u: Unit, rng: Rng): string {
   const a = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const ahead = Object.values(a).some((v) => v.arc === 'F' && v.range && v.range <= 3);
   if (u.noActionRound || isFrozen(g, u)) return tt("sem ação nesta rodada (regra da aventura)");
   if (u.tokens.exhausted) return tt("sem ação: está exausta");
   const sa = hooksFor(g)?.aiAction?.(g, u);
   if (sa) return tt("ação da aventura: {0}", sa);
-  const hx = healOption(u);
-  if (hx) { const n = Math.min(hx.heal, u.dmg); u.dmg -= n; paySpecial(u, u.specials!.find((q) => q.uid === hx.uid)!); return tt("ação {0}, curou {1}", hx.name, n); }
+  const up = canAct(u) ? aiUpgradeChoice(g, u) : null;
+  if (up) return tt("ação: {0}", doUpgradeAction(g, u, up.key, rng));
   const cra = canAct(u) ? aiCreatureAction(u, ahead) : null;
   if (cra) return tt("ação: {0}", doCreatureAction(u, cra.id));
   const ca = aiCardAction(u, ahead);
@@ -257,7 +340,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   const u = order[g.step];
   const mv = moveUnit(g, u, rng);
   let action: string | undefined, actionKey: string | undefined;
-  if (u.side === 'me' && u.alive && !u.noActionRound && !isFrozen(g, u) && !scCheck(g)) {
+  if (u.side === 'me' && u.alive && !isFrozen(g, u) && (!u.noActionRound || altitudeOptions(g, u).length > 1) && !scCheck(g)) {
     g.awaitingAction = u.id;
     g.feed.push(mv.line + '.'); g.log.push(mv.line + '.');
   } else {
@@ -277,17 +360,22 @@ export function runActivation(g: Game, rng: Rng = Math.random) {
   while (g.phase === 'ativar' && !g.awaitingAction) activateNext(g, rng);
 }
 
-export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'none' };
+export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'upgrade'; key: string } | { kind: 'none' };
 
-export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random) {
+/** Ação do jogador depois de mover. A mudança de altitude (se houver) vem antes da ação, como na regra. */
+export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, alt: AltChoice = 'stay') {
   const u = g.units.find((x) => x.id === g.awaitingAction);
   if (!u) return;
+  const altTxt = changeAltitude(g, u, alt);
   let txt = tt("sem ação");
+  if (u.noActionRound) { a = { kind: 'none' }; txt = tt("sem ação nesta rodada (regra da aventura)"); }
+  if (a.kind === 'upgrade') txt = tt("ação: {0}", doUpgradeAction(g, u, a.key, rng));
   if (a.kind === 'bar') { applyAction(u, a.action); txt = tt("ação {0}", ACTION_NAME[a.action] ?? a.action); }
   if (a.kind === 'card') txt = tt("ação da carta: {0}", doCardAction(u, a.key, rng));
   if (a.kind === 'creature') txt = tt("ação: {0}", doCreatureAction(u, a.id));
   if (a.kind === 'sc') txt = tt("ação da aventura: {0}", hooksFor(g)?.doAction?.(g, u, a.id, rng) ?? tt("nada aconteceu"));
-  g.feed.push(`${u.name}: ${txt}.`); g.log.push(`${u.name}: ${txt}.`);
+  const line = `${u.name}: ${altTxt ? `${altTxt}; ` : ''}${txt}.`;
+  g.feed.push(line); g.log.push(line);
   g.awaitingAction = null;
   g.step += 1;
   g.event = null;
@@ -322,18 +410,21 @@ const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'e
 export function attackOptions(g: Game, u: Unit): AttackOption[] {
   if (!u.alive || u.escaped || !g.poses[u.id] || isFrozen(g, u)) return [];
   const extra = hooksFor(g)?.extraAttacks?.(g, u) ?? [];
-  if (!canAttack(u) || u.sc?.atkRound === g.round) return extra;
+  if (!canAttack(u) || u.sc?.atkRound === g.round || attackBlock(g, u)) return extra;
   // Zeno: quem levou dano dos Tentáculos não o ataca nesta rodada, nem com área que o pegue
   const foes = enemiesOf(g, u).filter((e) => !(e.uid === 4101 && u.zenoBlock === g.round));
   const arcs = arcsFromTable(u, enemiesOf(g, u), g.poses);
   const out: AttackOption[] = [];
   for (const [i, a] of u.attacks.entries()) {
+    if (noTail(u) && /Tail/i.test(a.description)) continue;
+    const reach = a.range + (a.type === 'Melee' ? meleeBonusRange(u) : 0);
     for (const e of foes) {
       const r = arcs[e.id];
-      if (!r?.range || r.range > a.range || (a.arc !== '360' && r.arc !== (a.arc === 'Rear' ? 'B' : 'F'))) continue;
-      if (a.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop) continue;
+      if (!r?.range || r.range > reach || (a.arc !== '360' && r.arc !== (a.arc === 'Rear' ? 'B' : 'F'))) continue;
+      if (a.type === 'Melee' && !meleeLevelOk(u, e)) continue;
+      if (immuneTo(u, e, { label: a.description, area: null, spell: false })) continue;
       out.push({
-        key: `p${i}-${e.id}`, label: a.description, sub: tt("contra {0} · Alcance {1} · {2} dados", e.name, r.range, effAttack(u)), dice: effAttack(u), fixed: 0,
+        key: `p${i}-${e.id}`, label: a.description, sub: tt("contra {0} · Alcance {1} · {2} dados", e.name, r.range, effAttack(u)) + (a.arc === 'Rear' ? tt(" · arco traseiro") : ''), dice: effAttack(u), fixed: 0,
         penetrates: false, element: null, area: null, effectOnly: false, targets: [e], ranges: { [e.id]: r.range as Dist }, kind: a.type === 'Melee' ? 'Melee' : 'Ranged', primary: true,
       });
     }
@@ -342,7 +433,8 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
     if (s.kind !== 'attack' || !specialReady(u, s)) continue;
     const dice = s.dice === 'pwv' ? effAttack(u) : Math.max(0, (s.dice ?? 0) - (u.cards?.some((c) => c.id === 'panicked') ? 1 : 0));
     const effectOnly = !dice && !s.fixed;
-    const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); });
+    const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); })
+      .filter((e) => !immuneTo(u, e, { label: s.name, area: s.area, spell: isSpell(s) }));
     const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: false };
     const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
     const inReach = inReachAll.filter((e) => foes.includes(e));
@@ -363,6 +455,35 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
   return [...extra, ...out];
 }
 
+export interface WeaponStatus { label: string; arc: 'F' | 'B' | '360'; range: number; kind: 'Melee' | 'Ranged'; ok: boolean; why?: string }
+
+/** Cada arma primária da criatura e por que ela pode ou não atacar agora (arco, alcance, nível de voo). */
+export function weaponStatus(g: Game, u: Unit): WeaponStatus[] {
+  const foes = enemiesOf(g, u);
+  const arcs = arcsFromTable(u, foes, g.poses);
+  const block = !canAttack(u) ? whyNoAttackShort(u) : attackBlock(g, u);
+  return u.attacks.map((a) => {
+    const arc = a.arc === 'Rear' ? 'B' : a.arc === '360' ? '360' : 'F';
+    const range = a.range + (a.type === 'Melee' ? meleeBonusRange(u) : 0);
+    const base = { label: a.description, arc, range, kind: (a.type === 'Melee' ? 'Melee' : 'Ranged') } as const;
+    if (block) return { ...base, ok: false, why: block };
+    if (noTail(u) && /Tail/i.test(a.description)) return { ...base, ok: false, why: tt("Monocle of the Twitching Tail impede a Cauda.") };
+    const inArcList = foes.filter((e) => arcs[e.id]?.range && (arc === '360' || arcs[e.id].arc === arc));
+    const sideArc = foes.filter((e) => arcs[e.id]?.range && arc !== '360' && arcs[e.id].arc !== arc);
+    if (!inArcList.length) {
+      const where = arc === 'B' ? tt("no arco traseiro") : tt("no arco frontal");
+      return { ...base, ok: false, why: sideArc.length ? tt("Nenhum inimigo {0} (há inimigo ao alcance em outro arco).", where) : tt("Nenhum inimigo {0} até Alcance 4.", where) };
+    }
+    const inRange = inArcList.filter((e) => arcs[e.id].range <= range);
+    if (!inRange.length) return { ...base, ok: false, why: tt("Inimigo no arco, mas além do Alcance {0}.", range) };
+    if (a.type === 'Melee' && !inRange.some((e) => meleeLevelOk(u, e))) {
+      return { ...base, ok: false, why: u.air ? tt("O alvo está no solo. Corpo a corpo só no mesmo nível: dê um rasante ou pouse.") : tt("O alvo está no ar. Corpo a corpo só no mesmo nível, ou contra quem está em rasante.") };
+    }
+    return { ...base, ok: true };
+  });
+}
+const whyNoAttackShort = (u: Unit) => (u.noAttack ? tt("Uma ação desta rodada impede o ataque.") : tt("Uma carta de dano impede o ataque."));
+
 function ctxFor(g: Game, att: Unit, def: Unit, range: Dist, o: AttackOption): AttackCtx {
   const pa = g.poses[att.id], pd = g.poses[def.id];
   return {
@@ -373,6 +494,8 @@ function ctxFor(g: Game, att: Unit, def: Unit, range: Dist, o: AttackOption): At
     defInAttFront: pa && pd ? inArc(pa, pd, sizeOf(def), 'F') : undefined,
     nearOthroden: !!pa && g.units.some((x) => x.alive && x.uid === 5601 && x.id !== att.id && g.poses[x.id] && (band(baseDistance(pa, sizeOf(att), g.poses[x.id], sizeOf(x))) || 9) <= 1),
     alliesNear: (u, max) => g.units.filter((x) => x.alive && x.side === u.side && x.id !== u.id && g.poses[x.id] && g.poses[u.id] && (band(baseDistance(g.poses[u.id], sizeOf(u), g.poses[x.id], sizeOf(x))) || 9) <= max),
+    areaKind: o.area, units: g.units,
+    rangeOf: (a, b) => (g.poses[a.id] && g.poses[b.id] ? band(baseDistance(g.poses[a.id], sizeOf(a), g.poses[b.id], sizeOf(b))) || 0 : 0),
   };
 }
 
@@ -399,6 +522,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   if (o.special?.needs === 'target') tokens.target = false;
   if (o.special?.needs === 'concentrate') tokens.concentrate = false;
   let usedT = false, usedC = false;
+  const dealtTo: { def: Unit; dealt: number }[] = [];
   o.targets.forEach((t0, i) => {
     const t = g.units.find((x) => x.id === t0.id)!;
     const range = o.ranges[t.id];
@@ -406,43 +530,55 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [tt("{0} de dano fixo, sem defesa.", o.fixed)] }); return; }
     const mods: Mods = attackMods(ctxFor(g, att, t, range, o));
     const sm = h?.mods?.(g, att, t, o) ?? {};
+    // Blade Barrier e Fire Shield: quem declara corpo a corpo contra ela sofre dano antes de rolar
+    const ret = onMeleeDeclared(att, t, o.kind, rng);
+    if (ret.normal + ret.crit) applyDamage(g, att, ret.normal, ret.crit, report.drawn, rng);
     let nDice = Math.max(0, o.dice + mods.atkDice + (sm.atk ?? 0));
     if (mods.maxAtkDice !== undefined) nDice = Math.min(nDice, mods.maxAtkDice);
     if (mods.onceCombat && !att.onceCombat) {
       att.onceCombat = true;
       if (mods.onceCombat === 'bastian') att.dmg += 1; else att.tokens.exhausted = true;
     }
-    let r = aiAttackRoll(nDice, i === 0 ? tokens : {}, rng);
+    // Invisibility: ninguém gasta a ficha de Alvo contra ela
+    const tk = i === 0 ? (invisible(t) ? { ...tokens, target: false } : tokens) : {};
+    let r = aiAttackRoll(nDice, tk, rng);
     // Ontharr Frume: rolagem ruim, rola tudo de novo e recebe Exaustão
     if (att.uid === 1401 && !att.tokens.exhausted && nDice >= 2 && r.final.filter((f) => f === 'hit' || f === 'crit').length * 3 < nDice) {
       att.tokens.exhausted = true;
-      r = aiAttackRoll(nDice, i === 0 ? tokens : {}, rng);
+      r = aiAttackRoll(nDice, tk, rng);
       r.notes.unshift(tt("Ontharr Frume rolou todo o ataque de novo e recebeu Exaustão."));
     }
     if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
     const atk = modifyAttack(r.final, mods, rng);
-    const d0 = aiDefenseRoll(Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) - (t.defMinus ?? 0)), range, {}, rng);
+    let nDef = Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) - (t.defMinus ?? 0));
+    if (mods.maxDefDice !== undefined) nDef = Math.min(nDef + (range === 4 ? 1 : 0), mods.maxDefDice) - (range === 4 ? 1 : 0);
+    const d0 = aiDefenseRoll(Math.max(0, nDef), range, {}, rng);
     const md = modifyDefense(d0.roll, mods, rng);
     const eyes = md.faces.filter((f) => f === 'eye').length;
-    const resist = !!o.element && t.element === o.element;
-    const notes = [...r.notes, ...mods.notes, ...(sm.notes ?? [])];
+    const element = mods.element ?? o.element;
+    const resist = !!element && t.element === element;
+    const notes = [...ret.notes, ...r.notes, ...mods.notes, ...(sm.notes ?? [])];
     if (t.defMinus) notes.push(tt("{0} rola {1} dado(s) de defesa a menos nesta rodada.", t.name, t.defMinus));
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     let eyesLeft = eyes;
     if (sm.eyeToDodge && eyes) { const k = Math.min(sm.eyeToDodge, eyes); dodges += k; eyesLeft -= k; notes.push(tt("{0} é Sombra no escuro: {1} olho(s) viram esquiva.", t.name, k)); }
-    if (resist) notes.push(tt("{0} resiste a {1}: +1 esquiva.", t.name, o.element));
+    if (mods.defEyeToDodge && eyesLeft) { const k = Math.min(mods.defEyeToDodge, eyesLeft); dodges += k; eyesLeft -= k; }
+    if (resist) notes.push(tt("{0} resiste a {1}: +1 esquiva.", t.name, element));
     const hc = applyCritToHit(atk.filter((f) => f === 'hit').length, atk.filter((f) => f === 'crit').length, mods);
     if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyesLeft) { dodges += eyesLeft; t.tokens.concentrate = false; notes.push(tt("{0} gastou Concentração: {1} olho(s) viraram esquiva.", t.name, eyesLeft)); }
     if (hc.hits + hc.crits > dodges && t.tokens.dodge) { dodges += 1; t.tokens.dodge = false; notes.push(tt("{0} gastou a ficha de Esquiva.", t.name)); }
     if (mods.usesOnce) t.usedOnce = true;
-    const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : o.penetrates && !mods.noPenetrate ? 0 : effArmor(t);
+    const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : (o.penetrates || mods.penetrate) && !mods.noPenetrate ? 0 : effArmor(t);
     const res = resolveDamage(hc.hits, hc.crits, dodges, armor);
+    reduceDamage(g, t, res, element, notes);
     if (t.fv !== undefined) notes.push(tt("Valor de Fortificação {0}: segura até {1} acerto(s), mesmo de ataques que penetram Armadura.", t.fv, t.fv));
     if (sm.critsFaceDown && res.crit) { res.normal += res.crit; res.crit = 0; notes.push(tt("Seta de treino: os críticos viram dano normal, com a carta virada para baixo.")); }
     if (t.noCrit && res.crit) notes.push(tt("{0} é imune a efeitos críticos: o crítico conta como dano normal.", t.name));
     const wasUp = left(t) > 0;
     const hpBefore = left(t);
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
+    if (wasUp) deathWard(g, t, notes);
+    dealtTo.push({ def: t, dealt: res.normal + res.crit });
     if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(tt("{0} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.", t.name)); }
     // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão
     if (res.normal + res.crit > 0 && t.alive) {
@@ -466,6 +602,9 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     g.log.push(tt("{0} usou {1} em {2}: {3} de dano e {4} crítico(s).", att.name, o.label, t.name, res.normal, res.crit));
   });
   if (att.uid === 5301 && o.key.endsWith('-ambos')) att.tokens.exhausted = true;
+  const fxNotes: string[] = [];
+  afterAttackFx(g, att, dealtTo, fxNotes);
+  if (fxNotes.length && report.hits.length) report.hits[report.hits.length - 1].notes.push(...fxNotes);
   if (usedT) att.tokens.target = false;
   if (usedC) att.tokens.concentrate = false;
   if (g.sc) {
@@ -504,6 +643,7 @@ export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
 export function endRound(g: Game, rng: Rng = Math.random) {
   if (g.phase === 'acabou') return;
   g.extraTurn = null;
+  for (const l of endPhaseEffects(g)) g.log.push(l);
   for (const u of g.units) {
     if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(tt("{0} foi derrotada.", u.name)); }
   }

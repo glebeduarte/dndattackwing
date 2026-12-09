@@ -15,12 +15,13 @@ import { catalog, useStore } from '../store';
 import { loadLegionFromCode, type Legion } from '../engine/engine';
 import { generateLegions } from '../engine/generator';
 import { damageById } from '../data/damage';
-import { ACTION_NAME, COLOR_NAME, availableManeuvers, maneuverLabel, type AtkFace, type DefFace, type Maneuver, type Unit } from '../engine/opponent';
+import { ACTION_NAME, COLOR_NAME, availableManeuvers, maneuverLabel, swooping, type AtkFace, type DefFace, type Maneuver, type Unit } from '../engine/opponent';
+import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, allPlanned, aiChooseAttack, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  resolveAttack, scActions, scAllows, startPlanning, winner, DIFFICULTY, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
+  activateNext, activationOrder, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  resolveAttack, scActions, scAllows, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
 import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
@@ -53,7 +54,7 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
       <div className="ai-bar"><span style={{ width: `${pct}%` }} /></div>
       <div className="ai-chip-meta">
         <span className="num">{left(u)}/{u.health} {tt('vida')}</span>
-        {u.flyer && <span>{u.air ? tt("no ar") : tt("no solo")}</span>}
+        {u.flyer && <span>{!u.air ? tt("no solo") : swooping(u) ? tt("em rasante") : tt("no ar")}</span>}
         {u.tokens.dodge && <img src="/icons/dodge.png" alt={tt("Esquiva")} title={tt("Esquiva")} width={16} height={16} />}
         {u.tokens.target && <img src="/icons/target.png" alt={tt("Alvo")} title={tt("Alvo")} width={16} height={16} />}
         {u.tokens.concentrate && <img src="/icons/concentrate.png" alt={tt("Concentração")} title={tt("Concentração")} width={16} height={16} />}
@@ -66,12 +67,13 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
         {u.obj && u.fv !== undefined && <span className="ai-tag">VF {u.fv}</span>}
         {u.escaped && <span className="ai-tag">{tt("saiu da área")}</span>}
         {!u.alive && !u.escaped && <span className="ai-tag">{u.obj ? tt("destruída") : tt('derrotada')}</span>}
+        {u.alive && effectTags(u).map((e) => <span key={e.name} className={`ai-tag ai-fx${e.bad ? ' is-bad' : ''}`} title={tt("Efeito ativo")}>✦ {e.name}{e.left !== null ? ` · ${e.left}` : ''}</span>)}
       </div>
       {u.alive && !!u.cards?.length && (
         <ul className="ai-cards">{u.cards.map((c) => <li key={c.key}>{damageById(c.id).pt}{c.tokens ? ` ${'⧗'.repeat(c.tokens)}` : ''}</li>)}</ul>
       )}
       {u.alive && !!u.specials?.length && (
-        <ul className="ai-specials">{u.specials.map((s) => <li key={s.uid} className={s.spent ? 'is-spent' : s.ready > 0 ? 'is-wait' : ''}>{s.name}{s.spent ? tt(" · usada") : s.ready > 0 ? tt(" · {0} rodada(s)", s.ready) : ''}</li>)}</ul>
+        <ul className="ai-specials">{u.specials.map((s) => <li key={s.uid} className={s.spent ? 'is-spent' : s.disabled || s.ready > 0 ? 'is-wait' : ''}>{s.name}{s.spent ? tt(" · usada") : s.disabled ? tt(" · desativada") : s.ready > 90 ? tt(" · em jogo") : s.ready > 0 ? tt(" · {0} rodada(s)", s.ready) : ''}</li>)}</ul>
       )}
     </button>
   );
@@ -89,10 +91,10 @@ function UnitAbilities({ u }: { u: Unit }) {
       {text && <div className="ai-abil-item"><p className="ai-abil-name">{tt("Habilidade de")} {u.name}</p><CardText text={text} iconSize={14} /></div>}
       {ups.map((x) => {
         const sp = u.specials?.find((s) => s.uid === x!.uid);
-        const state = sp ? (sp.spent ? tt('usada') : sp.ready > 0 ? tt("pronta em {0} rodada(s)", sp.ready) : tt('pronta')) : tt('passiva');
+        const state = sp ? (sp.spent ? tt('usada') : sp.disabled ? tt("desativada: gaste uma ação para reativar") : sp.ready > 90 ? tt("efeito permanente em jogo") : sp.ready > 0 ? tt("pronta em {0} rodada(s)", sp.ready) : tt('pronta')) : (u.disabledUids ?? []).includes(x!.uid) ? tt("desativada por um inimigo") : tt('passiva');
         return (
           <div key={x!.uid} className={`ai-abil-item${sp?.spent ? ' is-spent' : ''}`}>
-            <p className="ai-abil-name">{x!.name} <span className={`ai-abil-state${sp && !sp.spent && sp.ready <= 0 ? ' is-ready' : ''}`}>{state}</span></p>
+            <p className="ai-abil-name">{x!.name} <span className={`ai-abil-state${sp && !sp.spent && !sp.disabled && sp.ready <= 0 ? ' is-ready' : ''}`}>{state}</span></p>
             <CardText text={upgradeText(x!.uid, x!.text)} iconSize={14} />
           </div>
         );
@@ -510,14 +512,16 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
           const o = aiChooseAttack(x, u);
           x.report = o ? resolveAttack(x, u.id, o) : { attacker: u.name, side: 'ai', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura sua está no arco e no alcance dela.") };
         } else {
-          x.report = { attacker: u.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura da IA está no arco e no alcance dela.") };
+          const ws = weaponStatus(x, u).filter((w) => !w.ok).map((w) => `${w.label}: ${w.why}`);
+          x.report = { attacker: u.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || (ws.length ? ws.join(' ') : tt("Nenhuma criatura da IA está no arco e no alcance dela.")) };
         }
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g?.phase, g?.step, g?.report, g?.event, cur?.id]);
 
-  const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string } | null>(null);
+  const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string; uid?: number } | null>(null);
+  const [alt, setAlt] = useState<AltChoice>('stay');
   const [reveal, setReveal] = useState(false);
   const dismiss = () => setG((c) => (c ? { ...c, event: null } : c));
 
@@ -616,14 +620,9 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         {pick && (
           <div className="pl-now">
             <p className="st-kicker">{tt("Disco")} {idx + 1}  {tt("de")} {live.length}</p>
-            <h2>{pick.name} <span className="muted">· {pick.flyer && pick.air ? tt('voo') : tt('solo')}</span></h2>
+            <h2>{pick.name} <span className="muted">· {pick.flyer && pick.air ? (swooping(pick) ? tt('disco de voo, em rasante') : tt('disco de voo')) : tt('disco de solo')}</span></h2>
             {restrictions(pick).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(pick).join(' · ')}.</p>}
-            {pick.flyer && (
-              <div className="pl-alt">
-                <button type="button" className={pick.air ? 'is-on' : ''} onClick={() => update((x) => { x.units.find((z) => z.id === pick.id)!.air = true; delete x.myPlans[pick.id]; })}>{tt("No ar")}</button>
-                <button type="button" className={!pick.air ? 'is-on' : ''} onClick={() => update((x) => { x.units.find((z) => z.id === pick.id)!.air = false; delete x.myPlans[pick.id]; })}>{tt("No solo")}</button>
-              </div>
-            )}
+            {pick.flyer && <p className="muted pl-alt-note">{pick.air ? tt("Está no ar, então usa o disco de voo. Para pousar ou dar rasante, escolha depois de mover, na ativação.") : tt("Está no solo, então usa o disco de solo. Para decolar, escolha depois de mover, na ativação.")}</p>}
             <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => m && choose(m)} allow={g.sc ? (m) => scAllows(g, pick, m) : undefined} />
             <p className="muted">{tt("O gabarito e a posição final aparecem na mesa. Toque em outra manobra para trocar.")}</p>
           </div>
@@ -638,18 +637,32 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
     );
   } else if (g.phase === 'ativar' && awaiting) {
     const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)) : [];
-    const act = (a: PlayerAction) => { setPend(null); update((x) => playerAction(x, a)); };
+    const alts = altitudeOptions(g, awaiting);
+    const altNow = alts.some((o) => o.id === alt) ? alt : 'stay';
+    const act = (a: PlayerAction) => { setPend(null); setAlt('stay'); update((x) => playerAction(x, a, undefined, altNow)); };
+    const ups = !awaiting.tokens.exhausted && canAct(awaiting) && !awaiting.noActionRound ? upgradeOptions(g, awaiting) : [];
+    const altBox = alts.length > 1 && (
+      <div className="act-alt">
+        <p className="st-kicker">{tt("Altitude")} <span className="muted">· {tt("uma mudança por rodada, antes da ação; vale mesmo exausta")}</span></p>
+        <div className="pl-alt act-alt-row" role="radiogroup" aria-label={tt("Altitude")}>
+          {alts.map((o) => <button key={o.id} type="button" role="radio" aria-checked={altNow === o.id} className={altNow === o.id ? 'is-on' : ''} onClick={() => setAlt(o.id)} title={o.sub}>{o.label}</button>)}
+        </div>
+        <p className="muted act-alt-sub">{alts.find((o) => o.id === altNow)?.sub}</p>
+      </div>
+    );
     panel = (
       <section className="ai-card ai-ask">
         <p className="ai-kicker">{tt("Ativação · rodada")} {g.round}</p>
         <Feed lines={g.feed} />
         <h2>{tt("Ação de")} <span className="ai-name is-me">{awaiting.name}</span></h2>
         {restrictions(awaiting).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(awaiting).join(' · ')}.</p>}
-        {!canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
+        {altBox}
+        {awaiting.noActionRound ? <p className="ai-callout">{tt("Sem ação nesta rodada (regra da aventura).")}</p> : !canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
           pend ? (
             <div className="act-confirm">
               <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>
               <p>{pend.desc}</p>
+              {pend.uid !== undefined && <UpgradeCardText uid={pend.uid} />}
               <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => act(pend.a)}>{tt("Confirmar")}</button></div>
             </div>
           ) :
@@ -660,8 +673,18 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             {cardActions(awaiting).map((c) => <Tile key={c.key} onClick={() => setPend({ a: { kind: 'card', key: c.key }, title: c.label, desc: c.roll ? tt("Usa a ação para tentar se livrar da carta de dano: rola um dado e, se der certo, a carta vira para baixo.") : tt("Usa a ação para virar esta carta de dano para baixo. O efeito dela acaba, mas o dano continua contando.") })}>{c.label}</Tile>)}
           </div>
         )}
+        {!pend && ups.length > 0 && (
+          <div className="act-ups">
+            <p className="st-kicker">{tt("Ações das melhorias")}</p>
+            <div className="ai-tiles ai-tiles-sm">
+              {ups.map((o) => (
+                <Tile key={o.key} disabled={!o.ok} sub={o.ok ? o.sub : o.why} onClick={() => setPend({ a: { kind: 'upgrade', key: o.key }, title: o.label, desc: `${tt("No simulador:")} ${o.does} ${tt("Custo:")} ${o.sub}.`, uid: o.uid })}>{o.label}</Tile>
+              ))}
+            </div>
+          </div>
+        )}
         {!pend && <><p className="muted">{tt("Toque numa ação para ver o que ela faz antes de confirmar.")}</p>
-        <div className="ai-actions"><button className="btn btn-ghost" onClick={() => act({ kind: 'none' })}>{tt("Sem ação")}</button></div></>}
+        <div className="ai-actions"><button className="btn btn-ghost" onClick={() => act({ kind: 'none' })}>{awaiting.noActionRound || awaiting.tokens.exhausted || !canAct(awaiting) ? (altNow !== 'stay' ? tt("Confirmar altitude") : tt("Continuar")) : tt("Sem ação")}</button></div></>}
       </section>
     );
   } else if (g.phase === 'combate' && cur) {
@@ -674,6 +697,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
           <>
             <h2>{tt("Ataque de")} <span className="ai-name is-me">{cur.name}</span></h2>
             <p className="muted">{tt("Só aparecem os ataques com alvo no arco e no alcance. O app rola os dados e gasta as suas fichas de Alvo e Concentração.")}</p>
+            <WeaponList g={g} u={cur} />
             <div className="ai-tiles ai-weapons">
               {opts.map((o) => (
                 <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}`} onClick={() => update((x) => { x.report = resolveAttack(x, cur.id, o); })}>
@@ -731,6 +755,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         hideSide
         highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
         anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
+        arcsFor={cur?.id ?? awaiting?.id ?? null}
       />
     </div>
   );
@@ -802,6 +827,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
               hideSide
               highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
               anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
+              arcsFor={cur?.id ?? awaiting?.id ?? null}
             />
           </div>
           <div className="gm-side">
@@ -830,6 +856,30 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <details className="ai-log"><summary>{tt("Histórico da partida")}</summary><ol>{g.log.map((l, i) => <li key={i}>{l}</li>)}</ol></details>
       </div>
     </Shell>
+  );
+}
+
+/** Texto da carta de melhoria, para conferir antes de confirmar a ação. */
+function UpgradeCardText({ uid }: { uid: number }) {
+  const { upgradeText } = useCardLang();
+  const x = catalog.upgradeByUid.get(uid);
+  if (!x) return null;
+  return <details className="act-card"><summary>{tt("Texto da carta")}</summary><CardText text={upgradeText(uid, x.text)} iconSize={14} /></details>;
+}
+
+/** As armas primárias da criatura, com o arco de cada uma e o motivo quando não há alvo. */
+function WeaponList({ g, u }: { g: Game; u: Unit }) {
+  const ws = weaponStatus(g, u);
+  if (ws.length < 2 && ws.every((w) => w.ok)) return null;
+  return (
+    <ul className="gm-weapons" aria-label={tt("Armas primárias")}>
+      {ws.map((w) => (
+        <li key={w.label} className={w.ok ? 'is-ok' : ''}>
+          <strong>{w.label}</strong> <span className="muted">{w.arc === 'B' ? tt("arco traseiro") : w.arc === '360' ? tt("todas as direções") : tt("arco frontal")} · {tt("alcance")} {w.range} · {w.kind === 'Melee' ? tt("corpo a corpo") : tt("à distância")}</span>
+          {!w.ok && <span className="gm-weapons-why">{w.why}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

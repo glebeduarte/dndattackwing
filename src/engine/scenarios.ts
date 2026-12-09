@@ -5,7 +5,7 @@
 
 import { decodeLegionCode, encodeLegion, Legion, loadLegionFromCode, type Catalog } from './engine';
 import type { CreatureData } from './types';
-import { aiAttackRoll, aiDefenseRoll, resolveDamage, type Rng, type Unit } from './opponent';
+import { aiAttackRoll, aiDefenseRoll, resolveDamage, swooping, type Rng, type Unit } from './opponent';
 import { effAgility, effArmor, effAttack } from './damage';
 import { applyDamage, left, newGame, scCheck, type AttackOption, type AttackReport, type Game } from './match';
 import { applyManeuver, band, baseDistance, BOARD, fwd, inArc, offBoard, RANGE_BAND, sizeOf, TEMPLATE_W, type PlanHints, type Pose, type Pt } from './table';
@@ -878,7 +878,7 @@ def({
   ],
   notes: [
     tt("Os 5 picos são espalhados pelo app: 3 na metade sul e 2 na metade norte, a 23 cm uns dos outros."),
-    tt("No vento dos picos, a criatura voadora sempre escolhe ficar no ar. Pousar ou dar um rasante ainda não está disponível."),
+    tt("No vento dos picos, o app rola o vento como se a criatura ficasse no ar. Depois disso ela pode pousar ou dar rasante normalmente, menos decolar a Alcance 1 de um pico."),
   ],
   setup(g, rng) {
     const south = scatter(rng, 3, [120, 480, 660, 300], 230);
@@ -901,6 +901,7 @@ def({
       if (isHorn(u) || m.color !== 'r') return true;
       return !live(g).some((t) => toTok(g, u, t) <= RANGE_BAND);
     },
+    altitude: (g, u, c) => c !== 'takeoff' || isHorn(u) || !live(g).some((t) => toTok(g, u, t) <= RANGE_BAND),
     mods: (g, att, d, o) => throughMods(g, att, d, o, tt("pico(s)")),
     check(g, final) {
       const h = creaturesOf(g, 'me').some((u) => u.alive), a = creaturesOf(g, 'ai').some((u) => u.alive);
@@ -1821,12 +1822,14 @@ def({
     { id: 'drizzt', name: tt("Forças de Drizzt"), points: 120, fixed: [2701], pool: (c) => c.uid !== 2701 && c.alignment !== 'Evil', zone: [0, 0, 90, 15] },
     { id: 'culto', name: tt("Forças do Culto do Dragão"), points: 120, pool: (c) => c.alignment !== 'Good', zone: [0, 75, 90, 15] },
   ],
-  notes: [tt("Toda criatura voadora fica em rasante o jogo inteiro: ataca e é atacada corpo a corpo por quem está no solo. Pousar por vontade própria ainda não está disponível.")],
+  notes: [tt("Toda criatura voadora começa em rasante e não consegue subir: ataca e é atacada corpo a corpo por quem está no solo. Depois de mover, ela pode pousar; quem decola volta em rasante.")],
   setup(g) {
-    for (const u of g.units) if (u.flyer) u.sc = { ...u.sc, swoop: true };
+    for (const u of g.units) if (u.flyer) u.swoop = true;
     g.sc!.edges = allWalls(tt("Muros do pátio"));
   },
   hooks: {
+    altitude: (_g, _u, c) => c !== 'unswoop' && c !== 'swoop',
+    swoopOnTakeoff: true,
     offBoard: () => 'recoil',
     check: (g, final) => elimination(g, final, { drizzt: ['1', tt("As Forças de Drizzt eliminaram o Culto.")], culto: ['2', tt("As Forças do Culto eliminaram as de Drizzt.")] }),
     plan: () => ({ offOk: true, score: (_q, _m, off) => (off ? -30 : 0) }),
@@ -2105,14 +2108,19 @@ def({
       return out;
     },
     afterMove(g, u) {
-      if (u.obj || flying(u)) return [];
+      if (u.obj || (flying(u) && !swooping(u))) return [];
       u.noActionRound = true; u.sc = { ...u.sc, atkRound: g.round };
-      return [tt("está no solo: os ventos das proteções a impedem de agir e de atacar")];
+      return [flying(u) ? tt("está em rasante: os ventos das proteções a impedem de agir e de atacar") : tt("está no solo: os ventos das proteções a impedem de agir e de atacar")];
+    },
+    afterAltitude(g, u, c) {
+      if (c !== 'land' && c !== 'swoop') return [];
+      u.noActionRound = true; u.sc = { ...u.sc, atkRound: g.round };
+      return [tt("os ventos das proteções a impedem de agir e de atacar nesta rodada")];
     },
     afterHit(_g, _a, d) { if (d.obj === 'rider' && left(d) <= 0 && d.alive) { d.alive = false; return [tt("{0} foi derrubado.", d.name)]; } return []; },
     endPhase(g, rng) {
       const out: string[] = [];
-      for (const u of g.units.filter((x) => x.alive && !x.obj && !flying(x))) { applyDamage(g, u, 1, 0, [], rng); out.push(tt("{0} está no solo e sofre 1 de dano das tempestades.", u.name)); }
+      for (const u of g.units.filter((x) => x.alive && !x.obj && (!flying(x) || swooping(x)))) { applyDamage(g, u, 1, 0, [], rng); out.push(flying(u) ? tt("{0} está em rasante e sofre 1 de dano das tempestades.", u.name) : tt("{0} está no solo e sofre 1 de dano das tempestades.", u.name)); }
       for (const u of g.units) if (u.alive && left(u) <= 0) { u.alive = false; out.push(tt("{0} foi derrotada.", u.name)); }
       if (riders(g).length < 3) { const r = addRider(g); out.push(tt("{0} entra pela borda sul.", r.name)); }
       return out;

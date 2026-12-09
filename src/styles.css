@@ -2333,3 +2333,26 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .op-page .adv-block ul, .op-page .adv-block ol { padding-left: 22px; margin-bottom: 16px; }
 .op-page .op-table th, .op-page .op-table td { padding: 12px 14px; line-height: 25px; }
 .op-tour { margin-top: 56px !important; }
+/* altitude e ações das melhorias na ativação */
+.act-alt{border:1px solid rgba(160,130,80,.45);border-radius:12px;padding:10px 12px;margin:8px 0}
+.act-alt .st-kicker .muted{text-transform:none;letter-spacing:0}
+.act-alt-row{margin:8px 0 4px;flex-wrap:wrap}
+.act-alt-row button{min-height:44px;border:1px solid rgba(160,130,80,.55);font:inherit;font-weight:600}
+.act-alt-row button.is-on{background:rgba(224,164,0,.22);border-color:#c08a3e}
+.act-alt-sub{margin:2px 0 0;font-size:.85rem}
+.pl-alt-note{font-size:.85rem;margin:0 0 8px}
+.act-ups{margin-top:10px}
+.act-ups .ai-tile:disabled{opacity:.55;cursor:not-allowed}
+.act-ups .ai-tile{font-size:14px}
+.act-card{margin:6px 0 10px;font-size:.9rem}
+.act-card summary{cursor:pointer;font-weight:600}
+.ai-fx{background:#e3ecd9;color:#2f5a2a}
+.ai-fx.is-bad{background:#f6e3df;color:#8c2b22}
+.arena .ai-fx{background:#1f3a1d;color:#cfe8c4;border-color:#3f6a3a}
+.arena .ai-fx.is-bad{background:#4a1d14;color:#ffc9bc;border-color:#8c3a2a}
+/* armas primárias no combate */
+.gm-weapons{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:4px;font-size:.9rem}
+.gm-weapons li{border-left:3px solid rgba(160,130,80,.5);padding:2px 0 2px 8px}
+.gm-weapons li.is-ok{border-left-color:#3f8a4a}
+.gm-weapons-why{display:block;font-size:.82rem;color:#a0521d}
+.arena .gm-weapons-why{color:#f0b37e}

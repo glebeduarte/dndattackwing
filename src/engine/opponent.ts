@@ -17,6 +17,26 @@ export type AtkFace = 'hit' | 'crit' | 'eye' | 'blank';
 export type DefFace = 'dodge' | 'eye' | 'blank';
 export type Rng = () => number;
 
+/** Efeito contínuo de uma melhoria: dura enquanto houver fichas de duração (left), ou para sempre (perm). */
+export interface Effect {
+  uid: number;
+  name: string;
+  /** Criatura dona da melhoria que criou o efeito. */
+  src: string;
+  left: number;
+  perm?: boolean;
+  /** O efeito vem de uma magia (Arcana ou Divina): Dispel Magic pode tirá-lo. */
+  spell?: boolean;
+  /** Efeito ruim para quem o recebe (ficha vermelha). */
+  bad?: boolean;
+  data?: Record<string, number | string | boolean>;
+}
+
+/** Em rasante (pelo jogo comum ou pela regra da aventura). */
+export const swooping = (u: Pick<Unit, 'swoop' | 'sc'>) => !!(u.swoop || u.sc?.swoop);
+/** Pode trocar golpes corpo a corpo com o outro, pelo nível de voo. */
+export const meleeLevelOk = (a: Pick<Unit, 'air' | 'swoop' | 'sc'>, b: Pick<Unit, 'air' | 'swoop' | 'sc'>) => a.air === b.air || swooping(a) || swooping(b);
+
 export interface Tokens { dodge?: boolean; target?: boolean; concentrate?: boolean; exhausted?: boolean }
 
 export interface Unit {
@@ -39,6 +59,10 @@ export interface Unit {
   crit: number;
   alive: boolean;
   air: boolean;
+  /** Em rasante: continua no ar, mas ataca e é atacada corpo a corpo pelos dois níveis. */
+  swoop?: boolean;
+  /** Rodada da última mudança de altitude (só uma por rodada). */
+  altRound?: number;
   tokens: Tokens;
   plan?: Maneuver;
   sit?: Situation;
@@ -58,6 +82,11 @@ export interface Unit {
   zenoBlock?: number;
   /** Filactéria Congelada (custom) já usada. */
   phylactery?: boolean;
+  unique?: boolean;
+  /** Efeitos contínuos de melhorias (fichas de efeito ao lado da criatura). */
+  effects?: Effect[];
+  /** Melhorias passivas desativadas por um inimigo (Trickster, Telekinesis...). */
+  disabledUids?: number[];
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
   obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk' | 'rider';
@@ -101,8 +130,10 @@ export function gridFor(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): { grid: Mo
   return { grid: m?.flight, kind: 'flight' };
 }
 
-export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards']; sc?: Unit['sc'] }): Maneuver[] {
+export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards']; sc?: Unit['sc']; effects?: Unit['effects'] }): Maneuver[] {
   let list = baseManeuvers(u);
+  // Monocle of the Twitching Tail: no ar, só retas e inclinações
+  if (u.air && u.effects?.some((e) => e.uid === 2109)) list = list.filter((m) => m.speed > 0 && m.col >= 1 && m.col <= 3);
   // Aerobat Amulet pego no covil de Balagos: as manobras vermelhas de voo contam como brancas
   if (u.sc?.amulet) list = list.map((m) => (m.grid === 'flight' && m.color === 'r' ? { ...m, color: 'w' as const } : m));
   // Areia da praia (aventura 8): no solo, velocidade maior que 1 conta como vermelha
@@ -165,7 +196,7 @@ export function chooseAction(u: Unit, enemyAhead: boolean): string | null {
   if (u.tokens.exhausted || !canBarAct(u)) return null;
   const has = (a: string) => u.actions.includes(a);
   if (enemyAhead) {
-    const wants = (u.specials ?? []).filter((x) => x.kind === 'attack' && !x.spent && x.ready <= 0).map((x) => x.needs);
+    const wants = (u.specials ?? []).filter((x) => x.kind === 'attack' && !x.spent && !x.disabled && x.ready <= 0).map((x) => x.needs);
     if (wants.includes('concentrate') && has('Concentrate') && !wants.includes('target')) return 'Concentrate';
     if (has('Target')) return 'Target';
     if (has('Concentrate')) return 'Concentrate';
@@ -239,7 +270,7 @@ export function chooseTarget(u: Unit, enemies: Unit[], answers: Record<string, A
     for (const w of u.attacks) {
       const arcOk = (w.arc === 'Rear' ? 'B' : 'F') === a.arc;
       if (!arcOk || w.range < a.range) continue;
-      if (w.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop) continue;
+      if (w.type === 'Melee' && !meleeLevelOk(u, e)) continue;
       const left = e.health - e.dmg - e.crit;
       const score = -left * 2 - a.range + (w.arc === 'Forward' ? 0.5 : 0);
       if (score > bestScore) { bestScore = score; best = { target: e, weapon: w, range: a.range as Dist }; }
@@ -264,7 +295,7 @@ export function turnOrder(units: Unit[], phase: 'ativacao' | 'combate', initiati
 export interface Special {
   uid: number;
   name: string;
-  kind: 'attack' | 'heal';
+  kind: 'attack' | 'heal' | 'action';
   dice: number | 'pwv' | null; // null = efeito sem rolagem de dano
   fixed: number; // dano fixo sem rolagem
   minRange: number;
@@ -282,6 +313,8 @@ export interface Special {
   slot?: string; // tipo da melhoria: Arcane, Divine, Equipment...
   ready: number; // rodadas até poder usar de novo
   spent: boolean;
+  /** Ficha de desativada: só sai gastando uma Ação. */
+  disabled?: boolean;
 }
 
 interface UpgradeLike { uid: number; name: string; text?: string | null; attack?: unknown; action?: unknown; range?: unknown; area?: unknown; arc?: unknown; penetrates?: unknown; dts?: unknown; element?: unknown; upgrade?: string }
@@ -291,7 +324,8 @@ export function parseSpecial(u: UpgradeLike): Special | null {
   if (/Formation/.test(u.name) || /Soldiers? in your/.test(t)) return null;
   const isAttack = u.attack === true && /\*Attack:\*/.test(t);
   const heal = /remove up to (\d+) face down Damage Cards?/i.exec(t);
-  if (!isAttack && !(heal && /\*Action:\*/.test(t))) return null;
+  const action = /\*Action:\*/.test(t);
+  if (!isAttack && !action) return null;
   const rr = /Range (\d)\s*-\s*(\d)/.exec(t);
   const r1 = /Range (\d)/.exec(t);
   const arcRaw = String(u.arc ?? '').toLowerCase();
@@ -302,7 +336,7 @@ export function parseSpecial(u: UpgradeLike): Special | null {
   const dts = Number(u.dts) || Number(/place (\d) \[DT\]/i.exec(t)?.[1] ?? 0);
   const el = String(u.element ?? '');
   return {
-    uid: u.uid, name: u.name, kind: isAttack ? 'attack' : 'heal',
+    uid: u.uid, name: u.name, kind: isAttack ? 'attack' : heal ? 'heal' : 'action',
     dice: nd ? Number(nd[1]) : /Primary Weapon/.test(t) ? 'pwv' : null,
     fixed: fx ? Number(fx[1]) : 0,
     minRange: rr ? Number(rr[1]) : 1,
@@ -325,13 +359,15 @@ export function parseSpecial(u: UpgradeLike): Special | null {
 
 export const isSpell = (s: Special) => s.slot === 'Arcane' || s.slot === 'Divine';
 export const specialReady = (u: Unit, s: Special) =>
-  !(isSpell(s) && !canCastSpell(u)) && !s.spent && s.ready <= 0 && (s.needs !== 'target' || !!u.tokens.target) && (s.needs !== 'concentrate' || !!u.tokens.concentrate);
+  !(isSpell(s) && !canCastSpell(u)) && !s.spent && !s.disabled && s.ready <= 0 && (s.needs !== 'target' || !!u.tokens.target) && (s.needs !== 'concentrate' || !!u.tokens.concentrate);
 
 /** Paga o custo do ataque: fichas de duração, desativar ou descartar, e a ficha exigida. */
 export function paySpecial(u: Unit, s: Special) {
   if (s.discards) s.spent = true;
-  else if (s.dts) s.ready = s.dts;
-  else if (s.disables) s.ready = 2;
+  else {
+    if (s.disables) s.disabled = true;
+    if (s.dts) s.ready = s.dts;
+  }
   if (s.needs === 'target') u.tokens.target = false;
   if (s.needs === 'concentrate') u.tokens.concentrate = false;
 }
@@ -379,7 +415,7 @@ export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, Arc
   for (const w of u.attacks) {
     for (const e of enemies) {
       const r = inReach(e, 1, w.range, w.arc === 'Rear' ? 'B' : w.arc === '360' ? '360' : 'F');
-      if (!r || (w.type === 'Melee' && e.air !== u.air && !e.sc?.swoop && !u.sc?.swoop)) continue;
+      if (!r || (w.type === 'Melee' && !meleeLevelOk(u, e))) continue;
       const exp = expectedDamage(u.attack, e, false, false);
       const kill = exp >= e.health - e.dmg - e.crit ? 1.5 : 0;
       plans.push({ label: w.description, dice: u.attack, fixed: 0, penetrates: false, element: null, area: null, targets: [e], range: r, score: exp + kill + (r === 4 ? -0.2 : 0), effectOnly: false });

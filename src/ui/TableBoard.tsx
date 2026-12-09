@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
-import { availableManeuvers, COLOR_NAME, maneuverLabel, type Maneuver, type Unit } from '../engine/opponent';
+import { availableManeuvers, COLOR_NAME, maneuverLabel, swooping, type Maneuver, type Unit } from '../engine/opponent';
 import {
   ARC_HALF, BOARD, RANGE_BAND, TEMPLATE_W, applyManeuver, band, baseDistance, fwd, inArc, sizeOf, type Pose, type Pt,
 } from '../engine/table';
@@ -10,6 +10,7 @@ import { tt } from '../i18n/t';
 /* Mesa de 90 x 90 cm desenhada em escala: bases, arcos, régua de alcance e gabaritos de manobra. */
 
 const SIDE_COLOR = { ai: '#8c2b22', me: '#2f6b3a' } as const;
+const REAR_COLOR = '#3a56b0';
 const ptsAttr = (pts: Pt[]) => pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 const GLYPH = ['↰', '↖', '↑', '↗', '↱', '⤺'];
 
@@ -23,6 +24,7 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
     <g transform={`translate(${p.x} ${p.y}) rotate(${p.a})`} opacity={ghost ? 0.45 : u.alive ? 1 : 0.25} pointerEvents={ghost ? 'none' : undefined}>
       <rect x={-s / 2} y={-s / 2} width={s} height={s} rx={u.obj ? 2 : 3} fill={ghost ? 'none' : u.obj === 'wagon' ? '#d8c3a0' : u.obj && u.obj !== 'ballista' ? '#cfc6b6' : '#fbf8f3'} stroke={c} strokeWidth={selected ? 3.5 : 2} strokeDasharray={ghost ? '6 4' : undefined} />
       {(!u.obj || u.obj === 'wagon') && <path d={`M0 0 L${-s / 2} ${-s / 2} L${s / 2} ${-s / 2} Z`} fill={c} opacity={ghost ? 0.25 : u.obj ? 0.35 : 0.85} />}
+      {!u.obj && u.attacks.some((a) => a.arc === 'Rear') && <path d={`M0 0 L${-s / 2} ${s / 2} L${s / 2} ${s / 2} Z`} fill={REAR_COLOR} opacity={ghost ? 0.15 : 0.45}><title>{tt("Arco traseiro (Cauda)")}</title></path>}
       {u.obj === 'ballista' && <circle r={s / 2 - 4} fill="none" stroke={c} strokeDasharray="3 3" />}
       {!ghost && img && (
         <g transform={`rotate(${-p.a})`} style={{ pointerEvents: 'none' }}>
@@ -37,7 +39,7 @@ function Base({ u, p, selected, ghost }: { u: Unit; p: Pose; selected?: boolean;
           <text y={img ? s / 2 + 13 : s / 2 - 6 > 8 ? 10 : 6} textAnchor="middle" fontSize={Math.max(9, Math.min(13, s / 5))} fontWeight={600} fill="#1d1815" style={{ pointerEvents: 'none' }}>
             {u.name.length > 14 ? `${u.name.slice(0, 13)}…` : u.name}
           </text>
-          {u.flyer && <text y={-s / 2 - 4} textAnchor="middle" fontSize={11} fill="#5d554c" style={{ pointerEvents: 'none' }}>{u.air ? tt("no ar") : tt("no solo")}</text>}
+          {u.flyer && <text y={-s / 2 - 4} textAnchor="middle" fontSize={11} fill={swooping(u) && u.air ? '#a0521d' : '#5d554c'} fontWeight={swooping(u) && u.air ? 700 : 400} style={{ pointerEvents: 'none' }}>{!u.air ? tt("no solo") : swooping(u) ? tt("rasante") : tt("no ar")}</text>}
         </g>
       )}
     </g>
@@ -133,7 +135,7 @@ function Arcs({ p, s, rear }: { p: Pose; s: number; rear: boolean }) {
   return (
     <g transform={`translate(${p.x} ${p.y}) rotate(${p.a})`} pointerEvents="none">
       <path d={wedge(0)} fill="#8c2b22" opacity={0.08} stroke="#8c2b22" strokeOpacity={0.35} />
-      {rear && <path d={wedge(180)} fill="#3a56b0" opacity={0.07} stroke="#3a56b0" strokeOpacity={0.3} />}
+      {rear && <path d={wedge(180)} fill={REAR_COLOR} opacity={0.08} stroke={REAR_COLOR} strokeOpacity={0.4} />}
     </g>
   );
 }
@@ -146,7 +148,7 @@ export function moveDuration(path: Pt[], to: Pose): number {
   return 900 + Math.min(1300, total * 3);
 }
 
-export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene }: {
+export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene, arcsFor }: {
   units: Unit[];
   poses: Record<string, Pose>;
   setPoses?(next: Record<string, Pose>): void;
@@ -164,6 +166,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   anim?: { id: string; from: Pose; path: Pt[]; to: Pose; seq: number } | null;
   /** Aventura em jogo: áreas, paredes e fichas desenhadas na mesa. */
   scene?: ScState | null;
+  /** Criatura da vez (combate ou ação): mostra os arcos dela mesmo sem estar selecionada. */
+  arcsFor?: string | null;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [selInner, setSelInner] = useState<string | null>(null);
@@ -266,6 +270,7 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
           )}
           {scene && <Scene sc={scene} under={false} />}
           {su && sp && <Arcs p={sp} s={sizeOf(su)} rear={su.attacks.some((a) => a.arc === 'Rear')} />}
+          {(() => { const au = arcsFor && arcsFor !== su?.id ? units.find((u) => u.id === arcsFor && u.alive) : undefined; const ap = au && view[au.id]; return au && ap ? <Arcs p={ap} s={sizeOf(au)} rear={au.attacks.some((a) => a.arc === 'Rear')} /> : null; })()}
           {su && sp && showRings && <Rings p={sp} s={sizeOf(su)} />}
           {ghost && ghost.path.length > 1 && (
             <polyline points={ptsAttr(ghost.path)} fill="none" stroke={preview?.color === 'r' ? '#c0392b' : preview?.color === 'g' ? '#3f8a4a' : '#5d554c'} strokeOpacity={0.45} strokeWidth={TEMPLATE_W} strokeLinecap="butt" strokeLinejoin="round" pointerEvents="none" />
