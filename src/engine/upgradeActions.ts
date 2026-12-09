@@ -135,6 +135,9 @@ const DEFS: Record<number, Def> = {
   122: { cost: 'dt', n: 2, aim: 'def', effect: { data: () => ({ absorb: 2 }) }, ai: def(3.4), does: tt("Por 2 rodadas, até 2 cartas de dano que ela receberia vão para baixo da melhoria, viradas para baixo. Depois a carta é descartada.") },
   2405: { cost: 'disdt', n: 1, aim: 'def', effect: {}, req: (_b, u) => (u.air ? tt("Só no solo.") : null), ai: def(3.2), does: tt("Nesta rodada, a Armadura não é penetrada por nenhum dano. Acaba se ela voar ou atacar.") },
   4820: { cost: 'dt', n: 1, aim: 'def', effect: { end: 'discard', data: () => ({ noAttack: true }) }, ai: (_b, u, _x, _v, s) => (s.threatened && !s.ahead && left(u) <= 2 ? 3.5 : 0), does: tt("Nesta rodada ela não ataca e só pode ser atingida por cone ou estouro, com +2 dados de defesa. Depois a carta é descartada.") },
+  4107: { cost: 'dt', n: 1, aim: 'debuff', effect: { end: 'discard', data: () => ({ noAttack: true }) },
+    ai: (b, u) => { const near = b.units.filter((x) => onTable(b, x) && x.id !== u.id && !x.unique && within(b, u, x, 4)); const foes = near.filter((x) => x.side !== u.side).length; return foes >= 2 && foes > near.length - foes ? 3.6 : 0; },
+    does: tt("Nesta rodada ela não ataca, e nenhuma criatura que não seja única a Alcance 1-4 dela ataca. Depois a carta é descartada.") },
   4706: { cost: 'dt', n: 2, aim: 'def', effect: { end: 'discard', data: () => ({ noAttack: true }) }, ai: (_b, u, _x, _v, s) => (s.threatened && !s.ahead && left(u) <= 2 ? 3.5 : 0), does: tt("Por 2 rodadas ela não ataca e não pode ser atacada. Depois a carta é descartada.") },
 
   /* ----- ataque ----- */
