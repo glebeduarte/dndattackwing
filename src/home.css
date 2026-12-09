@@ -29,7 +29,7 @@
   padding: 18px var(--h-pad);
   color: #fff;
 }
-.h-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 19px; color: #fff; text-decoration: none; }
+.h-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 19px; color: #fff; text-decoration: none; white-space: nowrap; }
 .h-nav nav { display: flex; gap: 28px; margin-left: auto; }
 .h-nav nav a { color: #fff; text-decoration: none; font-size: 15px; opacity: .9; }
 .h-nav nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
@@ -45,7 +45,7 @@
 
 /* botões */
 .h-btn:active { transform: translateY(1px); }
-.h-btn-sm { height: 40px; padding: 0 18px; font-size: 15px; }
+.h-btn-sm { height: 40px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
 .h-btn-light { background: #fff; color: var(--h-ink); }
 .h-btn-light:hover { background: #f1ece6; }
 .h-link { color: #fff; font-weight: 500; text-underline-offset: 4px; }
@@ -670,3 +670,53 @@
 .h-nav .h-lang { color: #fff; font-size: 14px; opacity: .85; margin-left: 14px; display: inline-flex; gap: 6px; align-items: center; }
 .h-nav .h-lang:hover { opacity: 1; }
 @media (max-width: 720px) { .h-nav .h-lang { margin-left: 10px; } .h-nav .h-lang { font-size: 0; } .h-nav .h-lang > span { font-size: 10px; } }
+
+/* ================= aprender a jogar ================= */
+.h-learn {
+  background: var(--h-paper); color: var(--h-ink);
+  padding: clamp(72px, 10vw, 140px) var(--h-pad);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center;
+}
+.h-learn-copy { display: flex; flex-direction: column; gap: 20px; max-width: 36em; }
+.h-learn-copy > p { color: var(--h-muted); font-size: 18px; line-height: 1.6; }
+.h-kicker { color: var(--h-seal) !important; font-weight: 600; font-size: 15px !important; letter-spacing: .04em; text-transform: uppercase; }
+.h-learn .h-link-dark { color: var(--h-ink); }
+.h-learn-chapters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; counter-reset: ch; }
+.h-learn-chapters a {
+  display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 14px 16px 14px 52px; position: relative;
+  border-radius: 14px; background: #f5f1eb; text-decoration: none; color: var(--h-ink);
+  transition: background-color .2s ease, transform .2s ease;
+}
+.h-learn-chapters li { counter-increment: ch; }
+.h-learn-chapters a::before {
+  content: counter(ch); position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--h-seal); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center;
+}
+.h-learn-chapters b { font-size: 16px; }
+.h-learn-chapters span { font-size: 14px; line-height: 1.4; color: var(--h-muted); }
+@media (hover: hover) { .h-learn-chapters a:hover { background: #efe6db; transform: translateY(-2px); } }
+
+.h-learn-demo { position: relative; background: #f5f1eb; border-radius: 24px; padding: clamp(14px, 2vw, 24px); display: flex; flex-direction: column; gap: 12px; }
+.h-learn-demo svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+.h-learn-tpl { animation: h-learn-fade .5s ease both; }
+.h-learn-dial {
+  position: absolute; right: clamp(24px, 3vw, 40px); top: clamp(24px, 3vw, 40px); width: 88px; height: 88px;
+  perspective: 600px;
+}
+.h-learn-dial > span {
+  position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .25), inset 0 0 0 3px #b9a57b; transition: transform .6s cubic-bezier(.4, .1, .2, 1);
+}
+.h-learn-dial-face { background: #1d1815; color: #fff; display: flex !important; flex-direction: column; gap: 0; align-content: center; justify-content: center; align-items: center; }
+.h-learn-dial-face b { font-size: 16px; line-height: 1; margin-top: 2px; }
+.h-learn-dial-back { background: radial-gradient(circle at 50% 40%, #a33a2f, #6b1f18); color: #f4e3c3; font-size: 36px; font-weight: 700; transform: rotateY(180deg); }
+.h-learn-dial.is-closed .h-learn-dial-face { transform: rotateY(-180deg); }
+.h-learn-dial.is-closed .h-learn-dial-back { transform: rotateY(0deg); }
+.h-learn-cap { font-size: 15px; color: var(--h-muted); text-align: center; min-height: 1.5em; }
+@keyframes h-learn-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .h-learn-tpl { animation: none; } .h-learn-dial > span { transition: none; } }
+@media (max-width: 900px) {
+  .h-learn { grid-template-columns: 1fr; }
+  .h-learn-chapters { grid-template-columns: 1fr; }
+  .h-learn-dial { width: 70px; height: 70px; }
+}

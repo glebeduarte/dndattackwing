@@ -18,6 +18,7 @@ const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: str
     title: tt('Jogar'),
     items: [
       { to: '/arena', label: tt("Jogar online"), icon: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6m3 3-4 4m1 1-2-2' },
+      { to: '/aprender', label: tt("Aprender a jogar"), icon: 'M2 9.5 12 4l10 5.5-10 5.5Zm4.5 2.5v4.5c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3V12M22 9.5V15' },
       { to: '/aventuras', label: tt("Aventuras"), icon: 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16' },
       { to: '/dano', label: tt("Cartas de dano"), icon: 'M7 3h10v18H7Zm5 4.5 1.2 3.3h3.3l-2.7 2 1 3.2-2.8-2-2.8 2 1-3.2-2.7-2h3.3Z' },
     ],
@@ -41,9 +42,9 @@ const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: str
 
 const TABS = [
   { ...NAV_GROUPS[0].items[0], label: tt('Jogar') },
-  NAV_GROUPS[0].items[1],
+  NAV_GROUPS[0].items[2],
   NAV_GROUPS[1].items[0],
-  { ...NAV_GROUPS[2].items[0], label: tt('Regras') },
+  { ...NAV_GROUPS[0].items[1], label: tt('Aprender') },
 ];
 
 export function Shell({ children, topbar }: { children: ReactNode; topbar?: ReactNode }) {

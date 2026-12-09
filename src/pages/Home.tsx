@@ -9,6 +9,7 @@ import { TiltCard } from '../ui/TiltCard';
 import { ArenaMock } from '../home/ArenaMock';
 import { useScrollFx } from '../home/useScrollFx';
 import { PortalTour } from '../home/PortalTour';
+import { LearnDemo } from '../home/LearnDemo';
 import { PLAYABLE_ADVENTURES } from '../data/playable';
 import { LangSwitch } from '../ui/LangSwitch';
 import { tt } from '../i18n/t';
@@ -23,6 +24,14 @@ const REGIONS: { step: number; l: number; t: number; w: number; h: number }[] = 
   { step: 5, l: 82, t: 4, w: 15, h: 13 },
   { step: 5, l: 81, t: 36, w: 16, h: 15 },
   { step: 5, l: 8, t: 87, w: 13, h: 11 },
+];
+
+/* Capítulos do tutorial (/aprender): primeiro passo, nome e o que cobre. */
+const LEARN_CHAPTERS: [number, string, string][] = [
+  [1, tt("Conhecer o jogo"), tt("a caixa, a carta de criatura e as melhorias")],
+  [5, tt("Preparar"), tt("montar a legião e posicionar na mesa")],
+  [7, tt("A rodada"), tt("disco, movimento, exaustão, ações e altitude")],
+  [14, tt("Combate"), tt("alcance, dados, dano e fase final")],
 ];
 
 const MANUAL = '/manual/attack-wing-rules-of-play.pdf';
@@ -92,6 +101,7 @@ export function Home() {
         <nav aria-label={tt("Seções")} ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
           <span className="h-nav-ind" aria-hidden />
           <a href="#jogar">{tt("Jogar")}</a>
+          <Link to="/aprender">{tt("Aprender")}</Link>
           <Link to="/aventuras">{tt("Aventuras")}</Link>
           <a href="#portal">{tt("Ferramentas")}</a>
           <Link to="/construtor">{tt("Construtor")}</Link>
@@ -117,9 +127,33 @@ export function Home() {
           </p>
           <div className="h-cta">
             <Link className="h-btn" to="/arena">{tt("Jogar agora")}</Link>
+            <Link className="h-link" to="/aprender">{tt("Aprender a jogar")}</Link>
             <Link className="h-link" to="/construtor">{hasLegion ? tt("Jogar com a minha legião") : tt("Montar uma legião antes")}</Link>
           </div>
         </div>
+      </section>
+
+      <section id="aprender" className="h-learn h-rise" aria-labelledby="learn-title">
+        <div className="h-learn-copy h-reveal">
+          <p className="h-kicker">{tt("Nunca jogou?")}</p>
+          <h2 id="learn-title">{tt("Aprenda a jogar em 18 passos")}</h2>
+          <p>{tt("Um tutorial ilustrado mostra uma rodada inteira, uma etapa por vez: a carta da criatura, o disco secreto, o movimento no gabarito, os dados e o dano. Cada ilustração responde ao toque e pode ser repetida. Leva uns 15 minutos.")}</p>
+          <ol className="h-learn-chapters">
+            {LEARN_CHAPTERS.map(([n, t, d]) => (
+              <li key={t}>
+                <Link to={`/aprender#passo-${n}`}>
+                  <b>{t}</b>
+                  <span>{d}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <div className="h-cta">
+            <Link className="h-btn" to="/aprender">{tt("Começar o tutorial")}</Link>
+            <Link className="h-link h-link-dark" to="/regras">{tt("Prefiro o guia de regras")}</Link>
+          </div>
+        </div>
+        <LearnDemo />
       </section>
 
       <section id="jogar" className="h-play h-rise" aria-labelledby="play-title">
@@ -184,6 +218,7 @@ export function Home() {
             
             {tt("A legião é montada antes da partida, contando pontos: cada criatura tem um custo e slots onde entram upgrades, que também custam pontos. É essa conta que o construtor faz por você.")}
           </p>
+          <p><Link className="h-link h-link-dark" to="/aprender#passo-3">{tt("Ver cada parte da carta no tutorial")}</Link></p>
         </div>
 
         <figure className="h-anatomy h-reveal">

@@ -29,6 +29,7 @@ const PT_TO_EN: [string, string][] = [
   ['aventuras', 'adventures'],
   ['dano', 'damage'],
   ['regras', 'rules'],
+  ['aprender', 'learn'],
   ['leitor', 'reader'],
   ['colecoes', 'collections'],
 ];

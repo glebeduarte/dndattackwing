@@ -940,14 +940,6 @@ button.icon-btn-sm { display: inline-grid; place-items: center; }
 .rg-hero-links { font-size: 14px !important; }
 .rg-hero-links a { color: #fff; }
 
-.rg-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px var(--pad) 8px; max-width: 760px; }
-.rg-modes a { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); text-decoration: none; transition: border-color .15s ease, background-color .15s ease; }
-.rg-modes a span { font-size: 16px; font-weight: 600; }
-.rg-modes a small { font-size: 13px; line-height: 18px; color: var(--muted); }
-.rg-modes a:hover { border-color: var(--seal); }
-.rg-modes a.is-on { border-color: var(--seal); background: var(--accent-wash); box-shadow: inset 4px 0 0 var(--seal); }
-@media (max-width: 560px) { .rg-modes { gap: 8px; } .rg-modes a { padding: 10px 12px; } .rg-modes a span { font-size: 14.5px; } .rg-modes a small { display: none; } }
-
 .rg-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding: 32px var(--pad) 0; align-items: start; }
 .rg-toc { position: sticky; top: 16px; max-height: calc(100vh - 120px); overflow-y: auto; }
 .rg-toc p { font-size: 12px; color: var(--muted); margin-bottom: 8px; }

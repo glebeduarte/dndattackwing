@@ -9,7 +9,6 @@ import {
   ManeuverTypes, PhaseCycle, RangeRuler, SetupDiagram,
 } from './diagrams';
 import { tt } from '../../i18n/t';
-import { RulesTabs } from './RulesTabs';
 
 const MANUAL = '/manual/attack-wing-rules-of-play.pdf';
 const MANUAL_PT = '/manual/attack-wing-livro-de-regras.pdf';
@@ -79,6 +78,7 @@ export function RulesPage() {
     <Shell>
       <div className="rg">
         <PageHead group="Consultar" title={tt("Regras do jogo")} actions={<>
+          <Link className="btn btn-secondary" to="/aprender">{tt("Aprender a jogar")}</Link>
           <a className="btn btn-secondary" href={MANUAL} target="_blank" rel="noopener">{tt("Livro de regras (PDF, inglês)")}</a>
           <a className="btn btn-secondary" href={MANUAL_PT} target="_blank" rel="noopener">{tt("Ler em português (PDF)")}</a>
           <Link className="btn btn-primary" to="/construtor">{tt("Montar uma legião")}</Link>
@@ -86,7 +86,6 @@ export function RulesPage() {
           
           {tt("Um guia completo de D&D Attack Wing, para quem vai jogar a primeira partida e para quem quer tirar uma dúvida no meio dela, com exemplos e diagramas.")}
         </PageHead>
-        <RulesTabs on="guia" />
 
         <div className="rg-layout">
           <nav className="rg-toc" aria-label={tt("Seções")}>
@@ -103,7 +102,7 @@ export function RulesPage() {
               <p>{tt("D&D Attack Wing é um jogo de batalha com miniaturas pré-pintadas nos Reinos Esquecidos. Cada jogador comanda uma legião: dragões, gigantes, elfos, magos, tropas e máquinas de cerco. Vence quem destruir todas as criaturas do adversário, ou quem cumprir o objetivo de uma aventura.")}</p>
               <p>{tt("Não há tabuleiro. Joga-se numa mesa livre de 90 x 90 cm, e as criaturas se movem com gabaritos de papelão que mostram exatamente para onde elas vão. O coração do jogo é a escolha secreta: cada jogador decide a manobra de cada criatura num disco, sem ver o que o outro escolheu, e depois todos revelam. Quem antecipar melhor onde o inimigo vai estar ataca primeiro e defende melhor.")}</p>
               <PhaseCycle />
-              <Tip>{tt("Nunca jogou? O")} <Link to="/regras/tutorial">{tt("tutorial passo a passo")}</Link> {tt("ensina uma rodada inteira com ilustrações animadas, uma etapa por vez.")}</Tip>
+              <Tip>{tt("Nunca jogou? O")} <Link to="/aprender">{tt("tutorial passo a passo")}</Link> {tt("ensina uma rodada inteira com ilustrações animadas, uma etapa por vez.")}</Tip>
               <Tip kind="pratica">{tt("Uma partida com os três dragões da caixa básica leva de 30 a 45 minutos. Com legiões de 200 pontos, conte de uma hora e meia a duas horas.")}</Tip>
             </Section>
 

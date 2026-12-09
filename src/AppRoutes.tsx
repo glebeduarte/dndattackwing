@@ -18,6 +18,12 @@ const CollectionsPage = lazy(() => import('./pages/Collections').then((m) => ({ 
 const DamagePage = lazy(() => import('./pages/Damage').then((m) => ({ default: m.DamagePage })));
 
 /** O jogo contra a IA mora na Arena; /jogar segue funcionando para links antigos. */
+/** O tutorial morava em /regras/tutorial; o endereço antigo leva para /aprender, mantendo o passo. */
+function ToLearn() {
+  const { hash } = useLocation();
+  return <Navigate to={`/aprender${hash}`} replace />;
+}
+
 function ToArena() {
   const { search } = useLocation();
   return <Navigate to={`/arena${search}`} replace />;
@@ -40,7 +46,8 @@ export default function AppRoutes() {
           <Route path={P("/arena")} element={<ArenaPage />} />
           <Route path={P("/dano")} element={<DamagePage />} />
           <Route path={P("/regras")} element={<RulesPage />} />
-          <Route path={P("/regras/tutorial")} element={<TutorialPage />} />
+          <Route path={P("/regras/tutorial")} element={<ToLearn />} />
+          <Route path={P("/aprender")} element={<TutorialPage />} />
           <Route path={P("/aventuras")} element={<AdventuresPage />} />
           <Route path={P("/aventuras/op/:slug")} element={<OpPage />} />
           <Route path={P("/aventuras/:slug")} element={<AdventurePage />} />

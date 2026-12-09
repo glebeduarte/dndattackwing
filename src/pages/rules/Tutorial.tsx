@@ -6,7 +6,6 @@ import { Link } from '../../ui/router';
 import { tt } from '../../i18n/t';
 import { CardZones, CREATURE_ZONES, SceneActions, SceneAltitude, SceneBox, SceneCombat, SceneDamage, SceneEnd, SceneExhaust, SceneIntro, SceneLegion, SceneManeuver, ScenePhases, ScenePlanning, SceneOrder, SceneRange, SceneSetup, SceneSummary, SceneUpgrade } from './tutorialScenes';
 import { reduced } from './tutorialKit';
-import { RulesTabs } from './RulesTabs';
 import './tutorial.css';
 
 interface Step {
@@ -218,7 +217,7 @@ export function TutorialPage() {
 
   const go = useCallback((n: number) => setI(Math.max(0, Math.min(STEPS.length - 1, n))), []);
 
-  useEffect(() => { document.title = tt("Tutorial · Regras do jogo · Attack Wing"); }, []);
+  useEffect(() => { document.title = tt("Aprender a jogar · Attack Wing"); }, []);
 
   useEffect(() => {
     const h = `#${KEY}${i + 1}`;
@@ -256,10 +255,9 @@ export function TutorialPage() {
   return (
     <Shell>
       <div className="rg tu">
-        <PageHead group="Consultar" title={tt("Regras do jogo")}>
+        <PageHead group="Jogar" title={tt("Aprender a jogar")} actions={<Link className="btn btn-secondary" to="/regras">{tt("Guia de regras completo")}</Link>}>
           {tt("Aprenda a jogar D&D Attack Wing em {0} passos curtos, com ilustrações que você pode tocar e repetir.", STEPS.length)}
         </PageHead>
-        <RulesTabs on="tutorial" />
 
         <div className="tu-wrap" ref={top}>
           <div className="tu-progress">
