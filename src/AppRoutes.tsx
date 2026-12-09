@@ -5,6 +5,7 @@ import { routePath as P } from './i18n/t';
 
 const Builder = lazy(() => import('./pages/Builder').then((m) => ({ default: m.Builder })));
 const RulesPage = lazy(() => import('./pages/rules/Rules').then((m) => ({ default: m.RulesPage })));
+const TutorialPage = lazy(() => import('./pages/rules/Tutorial').then((m) => ({ default: m.TutorialPage })));
 const Generator = lazy(() => import('./pages/Generator').then((m) => ({ default: m.Generator })));
 const AdventurePage = lazy(() => import('./pages/Adventures').then((m) => ({ default: m.AdventurePage })));
 const OpPage = lazy(() => import('./pages/OrganizedPlay').then((m) => ({ default: m.OpPage })));
@@ -39,6 +40,7 @@ export default function AppRoutes() {
           <Route path={P("/arena")} element={<ArenaPage />} />
           <Route path={P("/dano")} element={<DamagePage />} />
           <Route path={P("/regras")} element={<RulesPage />} />
+          <Route path={P("/regras/tutorial")} element={<TutorialPage />} />
           <Route path={P("/aventuras")} element={<AdventuresPage />} />
           <Route path={P("/aventuras/op/:slug")} element={<OpPage />} />
           <Route path={P("/aventuras/:slug")} element={<AdventurePage />} />
