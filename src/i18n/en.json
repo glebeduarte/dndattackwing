@@ -3487,8 +3487,6 @@
   "Cenário ainda não encontrado": "Scenario not found yet",
   "Cenário incompleto:": "Incomplete scenario:",
   "Componentes especiais:": "Special components:",
-  "Diagrama de preparação de {0}": "Setup diagram for {0}",
-  "Diagrama do PDF original da WizKids. Mesa de 90 x 90 cm, com o norte no topo.": "Diagram from the original WizKids PDF. 90 x 90 cm (3 x 3 ft) table, north at the top.",
   "Estas instruções vêm em todos os PDFs de OP, logo depois do cenário. O PDF também traz a ficha de montagem de legião para imprimir.": "These instructions come in every OP PDF, right after the scenario. The PDF also includes the legion build sheet to print.",
   "Fim da aventura": "End of the adventure",
   "Formato": "Format",
@@ -3508,5 +3506,6 @@
   "Só a página 1 do cenário.": "Page 1 of the scenario only.",
   "cenários com guia": "scenarios with a guide",
   "{0} · Organized Play · Attack Wing": "{0} · Organized Play · Attack Wing",
-  "Os cenários dos kits mensais que a WizKids mandava para as lojas entre 2014 e 2016. Cada um é jogado em 3 rodadas de 60 minutos, com Pontos de Campanha e de Cenário, e traz o mapa e o PDF original para baixar.": "The scenarios from the monthly kits WizKids sent to stores between 2014 and 2016. Each is played over 3 rounds of 60 minutes, with Campaign and Scenario Points, and comes with the map and the original PDF to download."
+  "Os cenários dos kits mensais que a WizKids mandava para as lojas entre 2014 e 2016. Cada um é jogado em 3 rodadas de 60 minutos, com Pontos de Campanha e de Cenário, e traz o mapa e o PDF original para baixar.": "The scenarios from the monthly kits WizKids sent to stores between 2014 and 2016. Each is played over 3 rounds of 60 minutes, with Campaign and Scenario Points, and comes with the map and the original PDF to download.",
+  "Desenhado a partir do diagrama do PDF original da WizKids. Mesa de 90 x 90 cm, com o norte no topo.": "Drawn from the diagram in the original WizKids PDF. 3 x 3 ft table, north at the top."
 }

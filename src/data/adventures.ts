@@ -27,7 +27,14 @@ export interface MapSpec {
   tokens: { x: number; y: number; label?: string }[];
   center?: boolean;
   walls?: { edge: 'N' | 'S' | 'E' | 'W' | 'all'; label: string; color: string; except?: string }[];
-  terrain?: { kind: 'lava' | 'bridge' | 'pillar' | 'ash' | 'river' | 'road' | 'wagon' | 'grove' | 'ruin' | 'portal' | 'mask'; x: number; y: number; w: number; h: number; label: string }[];
+  // Os tipos disc, block, diamond, hex e track são peças genéricas: cor, texto e legenda vêm dos dados.
+  // Coordenadas fora de 0 a 90 ficam ao lado da mesa (pilhas de fichas, trilha de dano).
+  terrain?: {
+    kind: 'lava' | 'bridge' | 'pillar' | 'ash' | 'river' | 'road' | 'wagon' | 'grove' | 'ruin' | 'portal' | 'mask' | 'disc' | 'block' | 'diamond' | 'hex' | 'track';
+    x: number; y: number; w: number; h: number; label: string;
+    fill?: string; stroke?: string; text?: string; textColor?: string;
+    legend?: string; legendSwatch?: string; dashed?: boolean; facing?: 'N' | 'S' | 'E' | 'W'; cells?: number;
+  }[];
   note?: string;
 }
 

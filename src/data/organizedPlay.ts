@@ -5,6 +5,7 @@
 
 import { isEn } from '../i18n/t';
 import EN from './organizedPlay.en.json';
+import type { MapSpec } from './adventures';
 
 export interface OpSeries {
   slug: string;
@@ -38,7 +39,7 @@ export interface OpAdventure {
   missing?: string;
   pdf?: string; // PDF original, hospedado no portal
   source?: string; // endereço original no site da WizKids
-  mapImg?: string; // diagrama do PDF, recortado
+  map?: MapSpec; // mapa desenhado a partir do diagrama do PDF
   cover?: string; // arte de capa (pôster no mural e topo da página) // o que se sabe de um cenário que ainda falta
 }
 
@@ -750,22 +751,205 @@ export const OP_ADVENTURES: OpAdventure[] = [
   },
 ];
 
+/* ---------- mapas ----------
+   Desenhados a partir dos diagramas dos PDFs, no mesmo estilo dos mapas das aventuras do livro.
+   Mesa de 90 x 90 cm, norte no topo; áreas iniciais de 15 cm (alcance 2). Peças com x ou y fora
+   de 0 a 90 ficam ao lado da mesa, onde o PDF manda deixar pilhas de fichas e a trilha de dano. */
+
+export const OP_SIDES = [
+  { id: 'norte', color: '#2f5fb0' },
+  { id: 'sul', color: '#c0282d' },
+];
+const BLUE = '#2f5fb0', RED = '#c0282d', STONE = '#8a8178', PAPER = '#efe7da', TOKEN = '#b9a57b';
+type T = NonNullable<MapSpec['terrain']>[number];
+const north = (label = 'Jogador norte') => ({ x: 0, y: 0, w: 90, h: 15, side: 'norte', label });
+const south = (label = 'Jogador sul') => ({ x: 0, y: 75, w: 90, h: 15, side: 'sul', label });
+const disc = (cx: number, cy: number, d: number, o: Partial<T> = {}): T => ({ kind: 'disc', x: cx - d / 2, y: cy - d / 2, w: d, h: d, label: '', ...o });
+const block = (x: number, y: number, w: number, h: number, o: Partial<T> = {}): T => ({ kind: 'block', x, y, w, h, label: '', ...o });
+const walls = (label: string) => [{ edge: 'all' as const, label, color: '#55505a' }];
+const track = (x: number, y: number, legend: string): T => ({ kind: 'track', x, y, w: 6, h: 19, label: '', fill: '#f6f1e8', stroke: '#6c645b', cells: 10, legend });
+
+const OP_MAPS: Record<string, MapSpec> = {
+  OP1: {
+    areas: [north('Jogador 1 (norte)'), south('Jogador 2 (sul)')],
+    tokens: [],
+    terrain: [
+      ...([[60, 17.5, '#1d1815'], [15, 30, BLUE], [45, 45, RED], [75, 60, '#3f8a4a'], [30, 72.5, '#e8e8ea']] as const).map(([x, y, c]) =>
+        disc(x, y, 5, { fill: c, stroke: '#1d1815', legend: 'Pedras do Templo (5 cm), uma de cada cor de Tiamat', legendSwatch: 'linear-gradient(90deg,#1d1815 20%,#2f5fb0 20% 40%,#3f8a4a 40% 60%,#c0282d 60% 80%,#e8e8ea 80%)' })),
+      ...(['#1d1815', BLUE, RED, '#3f8a4a', '#e8e8ea'] as const).map((c, k) =>
+        disc(95.5, 52 + k * 3.4, 2.4, { fill: c, stroke: '#1d1815', legend: 'Fichas de Visão ao lado da mesa (5 pilhas de 2)', legendSwatch: 'linear-gradient(90deg,#1d1815 20%,#2f5fb0 20% 40%,#3f8a4a 40% 60%,#c0282d 60% 80%,#e8e8ea 80%)' })),
+    ],
+    note: 'Medidas do diagrama: cada Pedra fica a 15 ou 30 cm das bordas, e a do meio no centro da mesa. O PDF é em preto e branco: a Pedra negra (perto do norte) e a branca (perto do sul) seguem o diagrama; as cores das outras três são uma sugestão.',
+  },
+  OP2: {
+    areas: [north('Jogador 1 (norte)'), south('Jogador 2 (sul)')],
+    tokens: [],
+    walls: walls('Paredes do cofre: ninguém sai da mesa'),
+    terrain: [
+      block(40, 40, 10, 10, { fill: STONE, legend: 'Estrado elevado (10 x 10 cm), no centro' }),
+      disc(45, 45, 2.8, { fill: '#e0b84a', stroke: '#7a5a12', legend: 'Bússola (ficha de tesouro), sobre o estrado' }),
+      block(0, 37.5, 2.5, 15, { fill: '#3b3631', stroke: '#1d1815', legend: 'Portões levadiços (2,5 x 15 cm), com o lado fechado para cima' }),
+      block(87.5, 37.5, 2.5, 15, { fill: '#3b3631', stroke: '#1d1815' }),
+      { kind: 'hex', x: -6.7, y: 50.3, w: 3.4, h: 3.4, label: '', fill: '#55505a', stroke: '#1d1815', legend: 'Fichas de dano dos portões, ao lado da mesa (2 pilhas de 4)' },
+      { kind: 'hex', x: 93.3, y: 50.3, w: 3.4, h: 3.4, label: '', fill: '#55505a', stroke: '#1d1815' },
+      block(54.5, -6.6, 3, 3, { fill: BLUE, legend: 'Fichas de agarrar ao lado da mesa (3 do norte e 3 do sul)', legendSwatch: `linear-gradient(90deg,${BLUE} 50%,${RED} 50%)` }),
+      block(54.5, 93.6, 3, 3, { fill: RED }),
+    ],
+  },
+  OP3: {
+    areas: [north('Norte (no exemplo, o envenenador)'), south('Sul (no exemplo, protege a vila)')],
+    tokens: [],
+    terrain: [
+      disc(45, 45, 10, { fill: '#3a7cb0', stroke: '#4a4540', legend: 'Poço (10 cm), no centro' }),
+      disc(45, 45, 6, { fill: '#1f4f78', stroke: '#1f4f78' }),
+      block(0, 40, 10, 10, { fill: '#d7e8d0', stroke: '#3f8a4a', legend: 'Área de suprimento de antídoto (10 x 10 cm)' }),
+      block(80, 40, 10, 10, { fill: '#e3d6ec', stroke: '#6b3fa0', legend: 'Área de suprimento de veneno (10 x 10 cm)' }),
+      disc(5, 45, 3.4, { fill: '#3f8a4a', stroke: '#24502a', text: '6', textColor: '#fff', legend: 'Pilhas de 6 fichas de dupla face, veneno e antídoto', legendSwatch: 'linear-gradient(90deg,#3f8a4a 50%,#6b3fa0 50%)' }),
+      disc(85, 45, 3.4, { fill: '#6b3fa0', stroke: '#3d2160', text: '6', textColor: '#fff' }),
+    ],
+    note: 'Só temos a página 1 do cenário. O diagrama mostra um exemplo, com o norte envenenando a vila; quem fica com cada lado sai da escolha secreta dos dados. As áreas de suprimento são de dupla face: o lado para cima segue essa escolha.',
+  },
+  OP4: {
+    areas: [
+      { x: 60, y: 0, w: 30, h: 45, side: 'norte', label: 'Jogador norte (30 x 45 cm)' },
+      { x: 60, y: 45, w: 30, h: 45, side: 'sul', label: 'Jogador sul (30 x 45 cm)' },
+    ],
+    tokens: [],
+    terrain: [
+      block(60, 15, 15, 10, { fill: PAPER, stroke: '#1d1815', text: 'N', facing: 'W', legend: 'Carroças blindadas (10 x 15 cm), de frente para o oeste' }),
+      block(60, 65, 15, 10, { fill: PAPER, stroke: '#1d1815', text: 'S', facing: 'W' }),
+      block(30, 7.5, 2.5, 25, { fill: STONE, stroke: '#4a4540', legend: 'Muros (2,5 x 25 cm), a 30 cm da borda oeste' }),
+      block(30, 57.5, 2.5, 25, { fill: STONE, stroke: '#4a4540' }),
+      { kind: 'hex', x: -6.7, y: 53, w: 3.4, h: 3.4, label: '', fill: '#3b3631', stroke: '#1d1815', legend: 'Fichas de dano estrutural ao lado da mesa (16)' },
+    ],
+    note: 'Cada carroça tem a traseira a 15 cm da borda leste e a lateral a 15 cm da borda do seu lado. Cada muro fica a 7,5 cm da borda norte ou sul. Todas as criaturas começam viradas para o oeste.',
+  },
+  OP5: {
+    areas: [north(), south()],
+    tokens: [],
+    terrain: [
+      block(42.5, 10, 5, 5, { fill: PAPER, stroke: '#1d1815', legend: 'Mastros (5 x 5 cm), com a frente a 15 cm da borda' }),
+      block(42.5, 75, 5, 5, { fill: PAPER, stroke: '#1d1815' }),
+      disc(45, 12.5, 2.5, { fill: BLUE, stroke: '#1d1815', legend: 'Estandarte do norte (2,5 cm), sobre o mastro' }),
+      disc(45, 77.5, 2.5, { fill: RED, stroke: '#1d1815', legend: 'Estandarte do sul (2,5 cm), sobre o mastro' }),
+    ],
+  },
+  OP6: {
+    areas: [north(), south()],
+    tokens: [],
+    walls: walls('Paredes do templo: ninguém sai da mesa'),
+    terrain: [
+      block(37.5, 37.5, 15, 15, { fill: '#5a1f2a', stroke: '#1d1815', text: 'Tiamat', textColor: '#fff', facing: 'E', legend: 'Ficha de Tiamat (15 x 15 cm), virada para o leste' }),
+      track(98, 30, 'Trilha de dano, ao lado da mesa (até 30)'),
+      block(97.6, 25, 2.4, 2.4, { fill: BLUE, legend: 'Marcador de dano do norte' }),
+      block(100.4, 25, 2.4, 2.4, { fill: RED, legend: 'Marcador de dano do sul' }),
+      block(99, 21.6, 2.4, 2.4, { fill: '#8c8580', legend: 'Marcador de dano acumulado' }),
+    ],
+  },
+  OP7: {
+    areas: [north(), south()],
+    tokens: [],
+    terrain: [
+      disc(45, 45, 5, { fill: '#e2461d', stroke: '#5a0f0f', legend: 'Orbe de devastação (5 cm): obstáculo de solo' }),
+      track(98, 30, 'Trilha de dano, ao lado da mesa'),
+      block(99.8, 46.2, 2.4, 2.4, { fill: '#8c8580', legend: 'Marcador acumulado, na casa 1' }),
+    ],
+  },
+  OP8: {
+    areas: [north(), south()],
+    tokens: [],
+    walls: walls('Paredes da masmorra: ninguém sai da mesa'),
+    terrain: [
+      block(82.5, 40, 7.5, 10, { fill: '#3b3631', stroke: '#1d1815', legend: 'Altar (7,5 x 10 cm), no meio da borda leste' }),
+      disc(86.25, 42.6, 2.5, { fill: '#d9cfc0', stroke: '#1d1815', legend: 'Profetas (2,5 cm), sobre o altar' }),
+      disc(86.25, 47.4, 2.5, { fill: '#d9cfc0', stroke: '#1d1815' }),
+      track(98, 18, 'Trilha de dano, ao lado da mesa (até 20)'),
+      block(97.6, 13, 2.4, 2.4, { fill: BLUE, legend: 'Marcador de dano do norte' }),
+      block(100.4, 13, 2.4, 2.4, { fill: RED, legend: 'Marcador de dano do sul' }),
+      block(99, 9.6, 2.4, 2.4, { fill: '#8c8580', legend: 'Marcador de dano acumulado' }),
+      disc(101, 70, 5, { fill: TOKEN, text: '?', legend: 'Pilha de 6 fichas de objetivo, embaralhadas e viradas para baixo' }),
+    ],
+  },
+  OP9: {
+    areas: [north(), south()],
+    tokens: [],
+    note: 'Sem componentes especiais: preparação normal de 2 jogadores.',
+  },
+  OP10: {
+    areas: [north(), south()],
+    tokens: [],
+    terrain: [
+      ...([[45, 45], [45, 3], [45, 87], [3, 18], [3, 72], [87, 18], [87, 72]] as const).map(([x, y]) =>
+        disc(x, y, 5, { fill: '#9a7b4f', stroke: '#4a3520', legend: 'Fichas de emboscada dos gnolls (7)' })),
+      { kind: 'diamond', x: 94, y: 34, w: 3.4, h: 3.4, label: '', fill: BLUE, stroke: '#1d1815', legend: 'Moedas de dano do jogador norte (15)' },
+      { kind: 'diamond', x: 94, y: 55, w: 3.4, h: 3.4, label: '', fill: RED, stroke: '#1d1815', legend: 'Moedas de dano do jogador sul (15)' },
+    ],
+    note: 'Uma emboscada no centro, uma no meio da borda norte e outra no meio da borda sul; nas bordas leste e oeste, duas de cada lado, logo fora das áreas iniciais.',
+  },
+  OP11: {
+    areas: [north(), south()],
+    tokens: [],
+    walls: walls('Paredes da caverna: ninguém sai da mesa'),
+    terrain: [
+      ...[22, 45, 68].flatMap((y) => [22, 45, 68].map((x) =>
+        disc(x, y, 4, { fill: TOKEN, legend: 'Fichas de objetivo (9): cada uma recebe fungo ou limo na preparação' }))),
+      disc(95.5, 8, 2.4, { fill: BLUE, stroke: '#1d1815', legend: 'Moedas do jogador norte (9)' }),
+      { kind: 'diamond', x: 93.8, y: 28.3, w: 3.4, h: 3.4, label: '', fill: '#6a8f3a', stroke: '#2f4a18', legend: 'Fichas de duração: fungo (9)' },
+      { kind: 'hex', x: 93.8, y: 58.3, w: 3.4, h: 3.4, label: '', fill: '#4f9a8a', stroke: '#24504a', legend: 'Fichas de armadura quebrada: limo (9)' },
+      disc(95.5, 82, 2.4, { fill: RED, stroke: '#1d1815', legend: 'Moedas do jogador sul (9)' }),
+    ],
+    note: 'A ficha do meio fica no centro exato; as outras 8 ficam a 20 cm (8 polegadas) das bordas.',
+  },
+  OP12: {
+    areas: [north(), south()],
+    tokens: [],
+    walls: walls('Paredes da caverna: ninguém sai da mesa'),
+    terrain: [
+      disc(96, 4, 5, { fill: BLUE, stroke: '#1d1815', text: '1-4', textColor: '#fff', legend: 'Fichas de objetivo de 1 a 4, uma pilha por jogador (vão sobre criaturas da legião)', legendSwatch: `linear-gradient(90deg,${BLUE} 50%,${RED} 50%)` }),
+      disc(96, 86, 5, { fill: RED, stroke: '#1d1815', text: '1-4', textColor: '#fff' }),
+      disc(96, 30, 2.4, { fill: '#1d1815', stroke: '#1d1815', legend: '8 fichas de aventura, ao lado da mesa' }),
+    ],
+  },
+  OP13: {
+    areas: [north(), south()],
+    tokens: [],
+    walls: walls('Paredes da masmorra: ninguém sai da mesa'),
+    terrain: [
+      disc(45, 45, 4, { fill: TOKEN, text: '?', legend: 'Primeira armadilha, no centro exato' }),
+      ...([[8.6, 28], [23.9, 33.8], [67.6, 27], [77.7, 39.8], [59, 51.8], [14.1, 55], [33.8, 60.4], [73.6, 62.7]] as const).map(([x, y]) =>
+        disc(x, y, 4, { fill: TOKEN, text: '?', dashed: true, legend: 'Outras 8 armadilhas, viradas para baixo (uma posição possível)' })),
+    ],
+    note: 'Os jogadores espalham as armadilhas, viradas para baixo, fora do alcance 1 das áreas iniciais e das outras fichas.',
+  },
+  OP14: {
+    areas: [north(), south()],
+    tokens: [],
+    terrain: [
+      disc(45, 45, 4, { fill: TOKEN, text: '1', legend: 'Ficha 1, no centro exato' }),
+      ...([[22.9, 33.9], [71.3, 32.5], [18, 63]] as const).map(([x, y]) =>
+        disc(x, y, 4, { fill: TOKEN, dashed: true, legend: 'Outras fichas de objetivo (uma posição possível)' })),
+      ...[30, 33.4, 36.8, 53.2, 56.6, 60].map((y) => disc(95.5, y, 2.4, { fill: '#c9a24a', stroke: '#6b5216', legend: 'Moedas, ao lado da mesa (30)' })),
+    ],
+    note: 'Os jogadores espalham as fichas 2 a 5 fora do alcance 2 das bordas e umas das outras; depois viram todas e retiram a ficha 5. Ficam 4 fichas na mesa.',
+  },
+};
+
 // Em inglês, troca cada texto pela tradução (organizedPlay.en.json, chaveado pelo texto em português).
 if (isEn) {
   const tr = (v: unknown, k = ''): unknown => {
-    if (typeof v === 'string') return ['slug', 'code', 'series', 'page', 'pdf', 'source', 'original'].includes(k) ? v : (EN as Record<string, string>)[v] ?? v;
+    if (typeof v === 'string') return ['slug', 'code', 'series', 'page', 'pdf', 'source', 'original', 'kind', 'side', 'fill', 'stroke', 'textColor', 'legendSwatch', 'facing'].includes(k) ? v : (EN as Record<string, string>)[v] ?? v;
     if (Array.isArray(v)) return v.map((x) => tr(x, k));
     if (v && typeof v === 'object') { for (const [kk, x] of Object.entries(v)) (v as Record<string, unknown>)[kk] = tr(x, kk); return v; }
     return v;
   };
-  tr(OP_SERIES); tr(OP_ADVENTURES); tr(OP_TOURNAMENT);
+  tr(OP_SERIES); tr(OP_ADVENTURES); tr(OP_TOURNAMENT); tr(OP_MAPS);
 }
 
-// Todo cenário tem o PDF original e o recorte do diagrama em public/aventuras/op.
+// Todo cenário tem o PDF original em public/aventuras/op/pdf e o mapa desenhado acima.
 for (const a of OP_ADVENTURES) {
   const n = a.code.slice(2);
   a.pdf = `/aventuras/op/pdf/OP${n}.pdf`;
-  a.mapImg = `/aventuras/op/op${n}-mapa.webp`;
+  a.map = OP_MAPS[a.code];
   if (['OP10', 'OP11', 'OP12'].includes(a.code)) a.cover = '/aventuras/op/furia-dos-demonios.webp';
   if (['OP7', 'OP8'].includes(a.code)) a.cover = '/aventuras/op/mal-elemental.webp';
   if (a.code === 'OP13') a.cover = '/aventuras/op/invasao-a-masmorra.webp';

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from '../ui/router';
-import { OP_ADVENTURES, OP_SERIES, OP_TOURNAMENT, opBySlug, type OpAdventure } from '../data/organizedPlay';
+import { OP_ADVENTURES, OP_SERIES, OP_SIDES, OP_TOURNAMENT, opBySlug, type OpAdventure } from '../data/organizedPlay';
+import { AdventureMap } from '../ui/AdventureMap';
 import { Shell } from '../ui/Shell';
 import { tt } from '../i18n/t';
 
@@ -112,10 +113,8 @@ export function OpPage() {
                 </section>
                 <section className="adv-block">
                   <h2>{tt("Mapa")}</h2>
-                  <figure className="op-map">
-                    <img src={a.mapImg} alt={tt("Diagrama de preparação de {0}", a.title)} loading="lazy" />
-                    <figcaption className="muted">{tt("Diagrama do PDF original da WizKids. Mesa de 90 x 90 cm, com o norte no topo.")}</figcaption>
-                  </figure>
+                  {a.map && <AdventureMap map={a.map} sides={OP_SIDES} className="op-map" />}
+                  <p className="muted op-map-note">{tt("Desenhado a partir do diagrama do PDF original da WizKids. Mesa de 90 x 90 cm, com o norte no topo.")}</p>
                 </section>
                 {a.rules && <section className="adv-block">
                   <h2>{tt("Regras especiais")}</h2>
