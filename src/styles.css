@@ -2356,3 +2356,6 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .gm-weapons li.is-ok{border-left-color:#3f8a4a}
 .gm-weapons-why{display:block;font-size:.82rem;color:#a0521d}
 .arena .gm-weapons-why{color:#f0b37e}
+.gm-saddle{display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-size:.9rem;cursor:pointer;min-height:44px}
+.gm-saddle input{width:20px;height:20px}
+.ai-weapon.is-chain{border-color:#c08a3e}

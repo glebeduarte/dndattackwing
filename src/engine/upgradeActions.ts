@@ -62,7 +62,7 @@ interface Def {
   /** O que o app faz, em uma ou duas frases. */
   does: string;
   /** Efeito contínuo: em quem (padrão: em quem age, ou no alvo escolhido), e o que acontece quando acaba. */
-  effect?: { bad?: boolean; end?: 'discard' | 'discardExhaust'; data?(b: Board, u: Unit, x: Unit | undefined, v: string | undefined): Effect['data'] };
+  effect?: { bad?: boolean; end?: 'discard' | 'discardExhaust' | 'exhaustSelf'; data?(b: Board, u: Unit, x: Unit | undefined, v: string | undefined): Effect['data'] };
   pick?: Aimed;
   /** Quem recebe o efeito, quando são várias criaturas. */
   group?(b: Board, u: Unit): Unit[];
@@ -141,6 +141,9 @@ const DEFS: Record<number, Def> = {
   4706: { cost: 'dt', n: 2, aim: 'def', effect: { end: 'discard', data: () => ({ noAttack: true }) }, ai: (_b, u, _x, _v, s) => (s.threatened && !s.ahead && left(u) <= 2 ? 3.5 : 0), does: tt("Por 2 rodadas ela não ataca e não pode ser atacada. Depois a carta é descartada.") },
 
   /* ----- ataque ----- */
+  123: { cost: 'disdt', n: 1, aim: 'off', effect: {}, ai: (b, u, x, v, s) => (u.attack >= 3 ? off(3.9)(b, u, x, v, s) : 0), does: tt("Nesta rodada, no combate, ela pode trocar um ataque com arma primária por dois ataques separados com arma primária, cada um com 1 dado a menos. O app oferece o 2º ataque logo depois do 1º.") },
+  206: { cost: 'disdt', n: 1, aim: 'off', effect: { end: 'exhaustSelf' }, ai: (b, u, x, v, s) => (u.attack >= 3 ? off(3.7)(b, u, x, v, s) : 0), does: tt("Nesta rodada, no combate, ela pode trocar um ataque com arma primária por dois ataques separados com arma primária, cada um com 1 dado a menos. Quando o efeito acaba, ela recebe Exaustão.") },
+  4606: { cost: 'disdt', n: 1, aim: 'aura', effect: {}, noAttack: true, pick: { who: 'selfOrFriend', max: 4, lower: true }, ai: (b, u, x) => (x && b.units.some((e) => onTable(b, e) && e.side !== u.side && inFront(b, x, e) && within(b, x, e, 3)) ? 3.4 : 0), does: tt("Uma aliada de nível menor a Alcance 1-4 pode fazer 1 ataque a mais no combate desta rodada; se fizer, recebe Exaustão. Quem age não ataca nesta rodada.") },
   508: { cost: 'disdt', n: 1, aim: 'off', effect: {}, ai: (_b, _u, _x, _v, s) => (s.ahead || s.threatened ? 3.5 : 0), does: tt("Nesta rodada, +1 dado de ataque e +1 dado de defesa.") },
   3108: { cost: 'dt', n: 1, aim: 'off', effect: { end: 'discard' }, ai: off(3.4), does: tt("Nesta rodada, +1 dado de ataque e +1 dado de defesa. Depois a carta é descartada.") },
   114: { cost: 'disdt', n: 1, aim: 'off', effect: {}, ai: off(3.6), does: tt("Nesta rodada, +1 dado contra quem está no arco frontal, e ela rola de novo todos os brancos uma vez.") },
@@ -249,6 +252,7 @@ export function endEffect(b: Board, holder: Unit, e: Effect) {
   if (s && e.perm) s.ready = 0;
   if (d?.effect?.end && s) s.spent = true;
   if (d?.effect?.end === 'discardExhaust' && src) src.tokens.exhausted = true;
+  if (d?.effect?.end === 'exhaustSelf') holder.tokens.exhausted = true;
   // Parley: o efeito sai das duas criaturas juntas
   if (e.uid === 1805 && e.data?.pair) {
     const other = b.units.find((x) => x.id === e.data!.pair);
@@ -291,6 +295,14 @@ export interface UpgradeOption {
   why?: string;
   /** O simulador resolve esta carta. */
   impl: boolean;
+  /** Ação grátis (Evil Sorcerer): não gasta a ação da criatura. */
+  free?: boolean;
+}
+
+/** Evil Sorcerer pronto para fazer a ação de uma magia Arcana como ação grátis. */
+export function evilSorcerer(u: Unit): Special | null {
+  const s = slotOf(u, 3306);
+  return s && !s.spent && !s.disabled && s.ready <= 0 && !(u.disabledUids ?? []).includes(3306) ? s : null;
 }
 
 const COST_TXT: Record<Cost, (n?: number) => string> = {
@@ -346,11 +358,15 @@ export function upgradeOptions(b: Board, u: Unit): UpgradeOption[] {
     if (why) { out.push({ ...base, key: `u|${s.uid}`, label: s.name, sub, ok: false, why }); continue; }
     const tg = d.pick ? targetsFor(b, u, d.pick) : [undefined];
     if (!tg.length) { out.push({ ...base, key: `u|${s.uid}`, label: s.name, sub, ok: false, why: tt("Nenhum alvo válido agora.") }); continue; }
+    const es = s.slot === 'Arcane' ? evilSorcerer(u) : null;
     for (const x of tg) {
       const vs = d.variants?.(b, u, x) ?? [undefined];
       for (const v of vs) {
         const parts = [x && x.id !== u.id ? tt("em {0}", x.name) : x ? tt("em si mesma") : '', v?.label ?? ''].filter(Boolean).join(' · ');
-        out.push({ ...base, key: `u|${s.uid}|${x?.id ?? ''}|${v?.id ?? ''}`, label: parts ? `${s.name}: ${parts}` : s.name, sub, ok: true });
+        const label = parts ? `${s.name}: ${parts}` : s.name;
+        const tail = `|${s.uid}|${x?.id ?? ''}|${v?.id ?? ''}`;
+        out.push({ ...base, key: `u${tail}`, label, sub, ok: true });
+        if (es) out.push({ ...base, key: `f${tail}`, label: tt("{0} (ação grátis)", label), sub: tt("{0}; Evil Sorcerer: 3 fichas de duração, e ela ainda faz a ação normal", sub), does: tt("Evil Sorcerer faz esta ação de graça: põe 3 fichas de duração no Evil Sorcerer, e a criatura continua podendo fazer uma ação comum. {0}", d.does), ok: true, free: true });
       }
     }
   }
@@ -366,6 +382,7 @@ export function doUpgradeAction(b: Board, u: Unit, key: string, rng: Rng): strin
   if (kind === 're') { s.disabled = false; return tt("reativou {0}", s.name); }
   const d = DEFS[uid];
   if (!d || blocked(b, u, s, d)) return tt("nada aconteceu");
+  if (kind === 'f') { const es = evilSorcerer(u); if (!es) return tt("nada aconteceu"); es.ready = 3; }
   const x = xid ? b.units.find((y) => y.id === xid) : undefined;
   // custo
   if (d.cost === 'discard') s.spent = true;
@@ -384,7 +401,7 @@ export function doUpgradeAction(b: Board, u: Unit, key: string, rng: Rng): strin
     if (!d.run) parts.push(d.group ? tt("efeito em {0}", who.map((r) => r.name).join(', ') || tt('ninguém')) : x && x.id !== u.id ? tt("efeito em {0}", x.name) : tt("efeito ativo"));
   }
   if (d.noAttack) { u.noAttack = true; parts.push(tt("não ataca nesta rodada")); }
-  return `${s.name}: ${parts.join(', ')}`;
+  return `${kind === 'f' ? tt("Evil Sorcerer, ação grátis, ") : ''}${s.name}: ${parts.join(', ')}`;
 }
 
 /** Situação da criatura para a IA: inimigo no arco frontal ao alcance, ou inimigo que a tem na frente. */
@@ -398,11 +415,11 @@ function situation(b: Board, u: Unit): Situation {
 }
 
 /** A melhor ação de melhoria para a IA, se valer mais que uma ação comum. */
-export function aiUpgradeChoice(b: Board, u: Unit, threshold = 3): UpgradeOption | null {
+export function aiUpgradeChoice(b: Board, u: Unit, threshold = 3, free = false): UpgradeOption | null {
   const sit = situation(b, u);
   let best: { o: UpgradeOption; score: number } | null = null;
   for (const o of upgradeOptions(b, u)) {
-    if (!o.ok) continue;
+    if (!o.ok || !!o.free !== free) continue;
     let score = 0;
     if (o.key.startsWith('re|')) {
       const s = slotOf(u, o.uid)!;

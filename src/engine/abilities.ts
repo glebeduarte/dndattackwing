@@ -1,7 +1,8 @@
 // Habilidades impressas nas criaturas e melhorias de efeito passivo, aplicadas no combate do simulador.
 // Cada regra olha o contexto do ataque e soma modificadores: dados a mais ou a menos, re-rolagens e conversões.
 // Ficam de fora os efeitos opcionais que custam descartar ou desativar a carta e os ataques extras
-// (Tiamat, Blackthorn, Sycorax, Close Quarters, Pounce, Stone Jaws), que o jogador resolve com a carta.
+// (Tiamat, Blackthorn, Sycorax, Pounce, Stone Jaws), que o jogador resolve com a carta. Close Quarters, Haste e
+// Rapid Reload viram uma sequência de ataques em match.ts (g.chain).
 
 import type { AtkFace, DefFace, Dist, Rng, Unit } from './opponent';
 import { flipDown } from './damage';

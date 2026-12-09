@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import creatures from '../data/creatures.json';
 import upgrades from '../data/upgrades.json';
-import { buildCatalog, Legion, type Catalog } from './engine';
+import { buildCatalog, Legion, Upgrade, type Catalog } from './engine';
 import type { CreatureData, UpgradeData } from './types';
-import { aiAltitude, altitudeOptions, attackOptions, changeAltitude, endRound, newGame, weaponStatus, type Game } from './match';
+import { aiAltitude, altitudeOptions, attackOptions, chainStep, changeAltitude, endRound, newGame, playerAction, playerFreeAction, resolveAttack, saddleSlot, skipChainStep, weaponStatus, type Game } from './match';
 import { parseSpecial, swooping, type Unit } from './opponent';
 import { aiUpgradeChoice, doUpgradeAction, reduceDamage, upgradeOptions } from './upgradeActions';
 import { effArmor } from './damage';
@@ -124,5 +124,81 @@ describe('ações das melhorias', () => {
       doUpgradeAction(g, me, o!.key, () => 0.5);
       expect(foe.tokens.exhausted).toBe(true);
     } else expect(o).toBeUndefined();
+  });
+});
+
+describe('ataques em sequência, área e montaria', () => {
+  /** Arveiaturace com Close Quarters, Evil Sorcerer, Saddle (Dragão) e Haste, contra Jarl Hörn colado à frente. */
+  function arve() {
+    const l = new Legion();
+    l.addCreature(byUid(901) as never);
+    const c = l.creatures[0];
+    for (const uid of [117, 3306, 4710, 123]) {
+      const up = new Upgrade(catalog.upgradeByUid.get(uid)!);
+      const err = c.equipUpgrade(up, l);
+      expect(err).toBeNull();
+    }
+    const g = newGame(l, legion(301), () => 0.3);
+    const me = g.units.find((u) => u.side === 'me')!, foe = g.units.find((u) => u.side === 'ai')!;
+    me.air = false;
+    g.poses[me.id] = { x: 450, y: 450, a: 0 };
+    g.poses[foe.id] = { x: 450, y: 450 - 76 / 2 - 41 / 2 - 20, a: 180 };
+    return { g, me, foe };
+  }
+
+  it('Evil Sorcerer faz o Haste de graça, e Haste + Close Quarters dão Mordida, 2 Garras, Mordida, 2 Garras', () => {
+    const { g, me, foe } = arve();
+    foe.health = 99;
+    g.phase = 'ativar'; g.awaitingAction = me.id;
+    const free = upgradeOptions(g, me).find((o) => o.uid === 123 && o.free)!;
+    expect(free).toBeTruthy();
+    playerFreeAction(g, free.key, () => 0.5);
+    expect(me.effects?.some((e) => e.uid === 123)).toBe(true);
+    expect(g.awaitingAction).toBe(me.id);
+    playerAction(g, { kind: 'bar', action: 'Target' }, () => 0.5);
+    g.phase = 'combate';
+    const seq: string[] = [];
+    let o = attackOptions(g, me).find((x) => x.label === 'Bite' && x.haste)!;
+    expect(o.dice).toBe(me.attack - 1);
+    expect(saddleSlot(me)).not.toBeNull();
+    seq.push(`${o.label}:${o.dice + 1}`);
+    const rep = resolveAttack(g, me.id, o, () => 0.5, { saddle: true });
+    expect(rep.hits[0].notes.join(' ')).toMatch(/Saddle/);
+    expect(saddleSlot(me)).toBeNull();
+    for (let i = 0; i < 6 && chainStep(g, me); i++) {
+      o = attackOptions(g, me)[0];
+      seq.push(`${o.label}:${o.dice}`);
+      resolveAttack(g, me.id, o, () => 0.5, { saddle: true });
+    }
+    // Mordida 5 (5 −1 do Haste +1 da Saddle), Garras 3 (5 −2; Arveiaturace soma +1 nas garras no combate),
+    // 2ª Mordida 4 (a Saddle já tem fichas), Garras 3 e 3
+    expect(seq).toEqual(['Bite:5', 'Claws:3', 'Claws:3', 'Bite:4', 'Claws:3', 'Claws:3']);
+    expect(chainStep(g, me)).toBeNull();
+  });
+
+  it('pular um passo da sequência segue para o próximo', () => {
+    const { g, me, foe } = arve();
+    foe.health = 99; g.phase = 'combate';
+    resolveAttack(g, me.id, attackOptions(g, me).find((x) => x.label === 'Bite')!, () => 0.5);
+    expect(chainStep(g, me)?.kind).toBe('claw');
+    expect(skipChainStep(g)).toBe(false);
+    expect(skipChainStep(g)).toBe(true);
+    expect(g.chain).toBeNull();
+  });
+
+  it('o sopro em cone escolhe ar ou solo e pega as aliadas desse nível', () => {
+    const g = newGame(legion(101, 103), legion(301, 102), () => 0.3);
+    const [bal, ally] = g.units.filter((u) => u.side === 'me');
+    const [giant, foeAir] = g.units.filter((u) => u.side === 'ai');
+    g.phase = 'combate';
+    g.poses[bal.id] = { x: 450, y: 600, a: 0 };
+    g.poses[ally.id] = { x: 400, y: 480, a: 0 };
+    g.poses[foeAir.id] = { x: 500, y: 480, a: 180 };
+    g.poses[giant.id] = { x: 800, y: 100, a: 0 };
+    bal.specials = [...(bal.specials ?? []), parseSpecial((upgrades as unknown as UpgradeData[]).find((x) => /Fire Breath/.test(x.name) && x.area === 'Cone') as never)!];
+    const cone = attackOptions(g, bal).filter((o) => o.area === 'Cone');
+    const air = cone.find((o) => o.key.endsWith('-ar'))!;
+    expect(air.targets.map((t) => t.id).sort()).toEqual([ally.id, foeAir.id].sort());
+    expect(air.sub).toMatch(/aliada/);
   });
 });

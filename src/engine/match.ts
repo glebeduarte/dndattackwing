@@ -53,8 +53,10 @@ export interface Game {
   eventSeq?: number;
   /** Aventura em jogo, com as fichas e os contadores dela. */
   sc?: ScState | null;
-  /** Criatura que ainda ataca de novo neste passo do combate (ataque grátis de armadilha). */
+  /** Criatura que ainda ataca de novo neste passo do combate (ataque grátis de armadilha, Haste, Close Quarters). */
   extraTurn?: string | null;
+  /** Ataques em sequência da criatura da vez: garras do Close Quarters, 2º ataque do Haste, ataque a mais do Wise Counselor. */
+  chain?: { unitId: string; round: number; queue: ChainStep[] } | null;
   /** Dificuldade da IA (padrão: normal). */
   diff?: Difficulty;
   /** Números da partida, para a tela final. */
@@ -92,9 +94,31 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
       upgrades: c.equipped.filter(Boolean).map((u) => u!.name), upgradeUids: uids,
       dmg: 0, crit: 0, alive: true, air: c.flyer, tokens: {}, element: c.element, base: c.base,
       alignment: c.alignment, identifiers: c.identifiers, unique: !!(c.data as { unique?: boolean }).unique,
-      specials: c.equipped.filter(Boolean).map((x) => parseSpecial(x!.data as never)).filter(Boolean) as Special[],
+      specials: [
+        ...c.equipped.filter(Boolean).map((x) => parseSpecial(x!.data as never)).filter(Boolean) as Special[],
+        // melhorias sem "Ação:" que guardam fichas de duração: Saddle of the Cavalier e Evil Sorcerer
+        ...c.equipped.filter((x) => x && DT_SLOTS.includes(x.uid)).map((x) => dtSlot(x!.uid, x!.name, x!.data as { upgrade?: string; text?: string })),
+      ],
+      riders: c.equipped.filter(Boolean).map((x) => (x!.data as { classtype?: string }).classtype ?? '').filter((t) => /rider|mount/i.test(t)),
     };
   });
+}
+
+const DT_SLOTS = [4708, 4709, 4710, 3306];
+const dtSlot = (uid: number, name: string, d: { upgrade?: string; text?: string }): Special => ({
+  uid, name, kind: 'action', dice: null, fixed: 0, minRange: 1, range: 0, arc: 'F', area: null, penetrates: false, element: null,
+  needs: null, discards: false, disables: false, dts: uid === 3306 ? 3 : 2, slot: d.upgrade ?? '', text: d.text ?? '', heal: 0, ready: 0, spent: false,
+});
+
+/** Saddle of the Cavalier pronta, com o cavaleiro ou a montaria que ela pede. */
+export function saddleSlot(u: Unit): Special | null {
+  const need: Record<number, (t: string) => boolean> = {
+    4710: (t) => t.startsWith('Dragonrider'),
+    4709: (t) => /Rider/.test(t) && !t.startsWith('Dragonrider'),
+    4708: (t) => /Mount/.test(t),
+  };
+  const s = (u.specials ?? []).find((x) => need[x.uid] && !x.spent && !x.disabled && x.ready <= 0 && !(u.disabledUids ?? []).includes(x.uid));
+  return s && (u.riders ?? []).some(need[s.uid]) ? s : null;
 }
 
 /** Iniciativa: fica com a legião de menos pontos; no empate, sorteio. */
@@ -110,6 +134,8 @@ export function newGame(me: Legion, ai: Legion, rng: Rng = Math.random): Game {
 
 export const left = (u: Unit) => Math.max(0, u.health - u.dmg - u.crit);
 const alive = (g: Game, side?: 'me' | 'ai') => g.units.filter((u) => u.alive && (!side || u.side === side));
+/** Aliadas na mesa (sem a própria criatura), que um ataque em área também pode pegar. */
+const alliesOnTable = (g: Game, u: Unit) => g.units.filter((x) => x.alive && left(x) > 0 && x.side === u.side && x.id !== u.id && !x.escaped && g.poses[x.id]);
 const enemiesOf = (g: Game, u: Unit) => {
   const h = hooksFor(g);
   return g.units.filter((x) => x.alive && left(x) > 0 && x.side !== u.side && g.poses[x.id] && (!h?.targetable || h.targetable(g, u, x)));
@@ -312,8 +338,15 @@ function aiPickAction(g: Game, u: Unit, rng: Rng): string {
   if (u.tokens.exhausted) return tt("sem ação: está exausta");
   const sa = hooksFor(g)?.aiAction?.(g, u);
   if (sa) return tt("ação da aventura: {0}", sa);
+  // Evil Sorcerer: magia Arcana como ação grátis antes da ação comum
+  const fr = canAct(u) ? aiUpgradeChoice(g, u, 3, true) : null;
+  const pre = fr ? `${doUpgradeAction(g, u, fr.key, rng)}; ` : '';
   const up = canAct(u) ? aiUpgradeChoice(g, u) : null;
-  if (up) return tt("ação: {0}", doUpgradeAction(g, u, up.key, rng));
+  if (up) return pre + tt("ação: {0}", doUpgradeAction(g, u, up.key, rng));
+  return pre + aiBarAction(g, u, rng, ahead);
+}
+
+function aiBarAction(g: Game, u: Unit, rng: Rng, ahead: boolean): string {
   const cra = canAct(u) ? aiCreatureAction(u, ahead) : null;
   if (cra) return tt("ação: {0}", doCreatureAction(u, cra.id));
   const ca = aiCardAction(u, ahead);
@@ -362,6 +395,14 @@ export function runActivation(g: Game, rng: Rng = Math.random) {
 
 export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'upgrade'; key: string } | { kind: 'none' };
 
+/** Ação grátis do jogador (Evil Sorcerer): resolve e continua esperando a ação comum. */
+export function playerFreeAction(g: Game, key: string, rng: Rng = Math.random) {
+  const u = g.units.find((x) => x.id === g.awaitingAction);
+  if (!u || !key.startsWith('f|')) return;
+  const line = `${u.name}: ${doUpgradeAction(g, u, key, rng)}.`;
+  g.feed.push(line); g.log.push(line);
+}
+
 /** Ação do jogador depois de mover. A mudança de altitude (se houver) vem antes da ação, como na regra. */
 export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, alt: AltChoice = 'stay') {
   const u = g.units.find((x) => x.id === g.awaitingAction);
@@ -396,21 +437,68 @@ export function startCombat(g: Game, rng: Rng = Math.random) {
   }
 }
 
+export type ChainStep = { kind: 'claw'; target: string } | { kind: 'haste' } | { kind: 'extra' };
+
 export interface AttackOption {
   key: string; label: string; sub: string; dice: number; fixed: number; penetrates: boolean; element: string | null;
   area: Special['area']; special?: Special; effectOnly: boolean; targets: Unit[]; ranges: Record<string, Dist>;
   kind: 'Melee' | 'Ranged'; primary: boolean;
+  /** Primeiro de dois ataques do Haste (ou Rapid Reload), com 1 dado a menos. */
+  haste?: boolean;
+  /** Ataque de uma sequência (garra, 2º do Haste, ataque a mais): resolve um passo da fila. */
+  chain?: ChainStep['kind'];
   /** Ataque do cenário (armadilha, empurrar a carroça), resolvido pelo gancho da aventura. */
   sc?: string;
 }
 
 const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'estouro' };
 
+/** Haste e Rapid Reload: dois ataques com arma primária no lugar de um. */
+const hasteFx = (u: Unit) => u.effects?.find((e) => e.uid === 123 || e.uid === 206);
+
+/** Linha de baixo de um ataque primário, com outro número de dados. */
+const primSub = (o: AttackOption, dice: number) => {
+  const t = o.targets[0];
+  return tt("contra {0} · Alcance {1} · {2} dados", t.name, o.ranges[t.id], dice) + (/traseiro|rear/i.test(o.sub) ? tt(" · arco traseiro") : '');
+};
+
+/** Passo atual da sequência de ataques da criatura, se houver. */
+export function chainStep(g: Game, u: Unit): ChainStep | null {
+  const c = g.chain;
+  return c && c.unitId === u.id && c.round === g.round && c.queue.length ? c.queue[0] : null;
+}
+
+/** Opções de um passo da sequência. */
+function chainOptions(g: Game, u: Unit, st: ChainStep): AttackOption[] {
+  if (!u.alive || !canAttack(u) || attackBlock(g, u)) return [];
+  if (st.kind === 'claw') {
+    const t = g.units.find((x) => x.id === st.target);
+    if (!t || !t.alive || left(t) <= 0 || !g.poses[t.id] || !g.poses[u.id]) return [];
+    const r = (band(baseDistance(g.poses[u.id], sizeOf(u), g.poses[t.id], sizeOf(t))) || 1) as Dist;
+    const dice = Math.max(0, effAttack(u) - 2);
+    return [{
+      key: `cq-${t.id}`, label: 'Claws', sub: tt("Close Quarters: garra contra {0} · {1} dados (arma primária −2)", t.name, dice), dice, fixed: 0,
+      penetrates: false, element: null, area: null, effectOnly: false, targets: [t], ranges: { [t.id]: r }, kind: 'Melee', primary: true, chain: 'claw',
+    }];
+  }
+  const base = baseOptions(g, u, true);
+  if (st.kind === 'haste') {
+    return base.filter((o) => o.primary).map((o) => ({ ...o, key: `${o.key}-h2`, dice: Math.max(0, o.dice - 1), sub: `${primSub(o, Math.max(0, o.dice - 1))} · ${tt("Haste: 2º ataque, 1 dado a menos")}`, chain: 'haste' as const }));
+  }
+  return base.map((o) => ({ ...o, key: `${o.key}-wc`, sub: `${o.sub} · ${tt("Wise Counselor: ataque a mais (recebe Exaustão)")}`, chain: 'extra' as const }));
+}
+
 /** Todos os ataques possíveis daqui, com alvos já no arco e no alcance. */
 export function attackOptions(g: Game, u: Unit): AttackOption[] {
+  const st = chainStep(g, u);
+  if (st) return chainOptions(g, u, st);
+  return baseOptions(g, u, false);
+}
+
+function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
   if (!u.alive || u.escaped || !g.poses[u.id] || isFrozen(g, u)) return [];
-  const extra = hooksFor(g)?.extraAttacks?.(g, u) ?? [];
-  if (!canAttack(u) || u.sc?.atkRound === g.round || attackBlock(g, u)) return extra;
+  const extra = again ? [] : hooksFor(g)?.extraAttacks?.(g, u) ?? [];
+  if (!canAttack(u) || (!again && u.sc?.atkRound === g.round) || attackBlock(g, u)) return extra;
   // Zeno: quem levou dano dos Tentáculos não o ataca nesta rodada, nem com área que o pegue
   const foes = enemiesOf(g, u).filter((e) => !(e.uid === 4101 && u.zenoBlock === g.round));
   const arcs = arcsFromTable(u, enemiesOf(g, u), g.poses);
@@ -429,6 +517,13 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
       });
     }
   }
+  // Haste / Rapid Reload: cada ataque primário pode virar o 1º de dois, com 1 dado a menos em cada
+  const hf = !again && hasteFx(u);
+  if (hf) {
+    for (const o of out.filter((x) => x.primary)) {
+      out.push({ ...o, key: `${o.key}-h`, haste: true, dice: Math.max(0, o.dice - 1), sub: `${primSub(o, Math.max(0, o.dice - 1))} · ${tt("{0}: 1º de 2 ataques", hf.name)}` });
+    }
+  }
   for (const s of u.specials ?? []) {
     if (s.kind !== 'attack' || !specialReady(u, s)) continue;
     const dice = s.dice === 'pwv' ? effAttack(u) : Math.max(0, (s.dice ?? 0) - (u.cards?.some((c) => c.id === 'panicked') ? 1 : 0));
@@ -439,14 +534,26 @@ export function attackOptions(g: Game, u: Unit): AttackOption[] {
     const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
     const inReach = inReachAll.filter((e) => foes.includes(e));
     if (s.area) {
+      // Ataque em área: o atacante escolhe o nível (ar ou solo) e ataca todas as criaturas da área nesse nível, aliadas também
+      const pals = alliesOnTable(g, u);
+      const palArcs = arcsFromTable(u, pals, g.poses);
+      const palsIn = pals.filter((e) => { const r = palArcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); })
+        .filter((e) => !immuneTo(u, e, { label: s.name, area: s.area, spell: isSpell(s) }));
+      const rangeOf = (e: Unit) => (arcs[e.id]?.range ?? palArcs[e.id]?.range) as Dist;
+      const names = (l: Unit[]) => l.map((e) => (e.side === u.side ? tt("{0} (aliada)", e.name) : e.name)).join(', ');
       const levels: (boolean | 'both')[] = [true, false];
       // Vargachir: o sopro pega quem está no solo e no ar, e ela recebe Exaustão
       if (u.uid === 5301 && /Breath/i.test(s.name) && inReachAll.some((e) => e.air) && inReachAll.some((e) => !e.air)) levels.push('both');
       for (const lvl of levels) {
-        const list = inReachAll.filter((e) => lvl === 'both' || e.air === lvl);
-        if (!list.length || list.length !== list.filter((e) => foes.includes(e)).length) continue;
-        if (lvl === 'both') { out.push({ ...base, key: `s${s.uid}-ambos`, label: s.name, sub: sub(tt("{0} no ar e no solo (Vargachir, recebe Exaustão): {1}", AREA_PT[s.area], list.map((e) => e.name).join(', '))), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) }); continue; }
-        out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(tt("{0} contra {1} criatura(s) {2}: {3}", AREA_PT[s.area], list.length, lvl ? tt("no ar") : tt("no solo"), list.map((e) => e.name).join(', '))), area: s.area, targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, arcs[e.id].range as Dist])) });
+        const hitFoes = inReachAll.filter((e) => lvl === 'both' || e.air === lvl);
+        const hitPals = palsIn.filter((e) => lvl === 'both' || e.air === lvl);
+        // precisa pegar pelo menos um inimigo; Zeno bloqueado impede a área que o pegue
+        if (!hitFoes.length || hitFoes.some((e) => !foes.includes(e))) continue;
+        const list = [...hitFoes, ...hitPals];
+        const warn = hitPals.length ? tt(" · atinge {0} aliada(s)", hitPals.length) : '';
+        const ranges = Object.fromEntries(list.map((e) => [e.id, rangeOf(e)]));
+        if (lvl === 'both') { out.push({ ...base, key: `s${s.uid}-ambos`, label: s.name, sub: sub(tt("{0} no ar e no solo (Vargachir, recebe Exaustão): {1}", AREA_PT[s.area], names(list))) + warn, area: s.area, targets: list, ranges }); continue; }
+        out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(tt("{0} contra {1} criatura(s) {2}: {3}", AREA_PT[s.area], list.length, lvl ? tt("no ar") : tt("no solo"), names(list))) + warn, area: s.area, targets: list, ranges });
       }
     } else {
       for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range)), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
@@ -512,11 +619,17 @@ export function applyDamage(g: Game, x: Unit, normal: number, crit: number, draw
 }
 
 /** Resolve um ataque inteiro: rolagem, fichas, habilidades, defesa, Armadura e cartas de dano. */
-export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random): AttackReport {
+export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random, opt: { saddle?: boolean } = {}): AttackReport {
   const att = g.units.find((x) => x.id === attId)!;
   const h = hooksFor(g);
   if (o.sc && h?.resolveExtra) { const rep = h.resolveExtra(g, att, o, rng); scCheck(g); return rep; }
   const report: AttackReport = { attacker: att.name, side: att.side, weapon: o.label, hits: [], drawn: [], attackerUid: att.uid, element: o.element, kind: o.kind, area: o.area, special: !!o.special };
+  // a sequência: tira o passo que este ataque resolve
+  if (o.chain && g.chain?.unitId === att.id) g.chain.queue.shift();
+  // Saddle of the Cavalier: 2 fichas de duração para +1 dado na arma primária
+  const saddle = opt.saddle && o.primary ? saddleSlot(att) : null;
+  if (saddle) { saddle.ready = 2; o = { ...o, dice: o.dice + 1 }; }
+  const saddleNote = saddle ? tt("{0}: +1 dado de ataque (2 fichas de duração).", saddle.name) : null;
   const tokens = { ...att.tokens };
   if (o.special) paySpecial(att, att.specials!.find((q) => q.uid === o.special!.uid)!);
   if (o.special?.needs === 'target') tokens.target = false;
@@ -557,7 +670,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const eyes = md.faces.filter((f) => f === 'eye').length;
     const element = mods.element ?? o.element;
     const resist = !!element && t.element === element;
-    const notes = [...ret.notes, ...r.notes, ...mods.notes, ...(sm.notes ?? [])];
+    const notes = [...(saddleNote && i === 0 ? [saddleNote] : []), ...ret.notes, ...r.notes, ...mods.notes, ...(sm.notes ?? [])];
     if (t.defMinus) notes.push(tt("{0} rola {1} dado(s) de defesa a menos nesta rodada.", t.name, t.defMinus));
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     let eyesLeft = eyes;
@@ -612,6 +725,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     // ataque grátis do cenário (armadilha) ainda disponível depois do ataque normal
     if (h?.extraAttacks?.(g, att).some((x) => x.sc?.startsWith('trap'))) g.extraTurn = att.id;
   }
+  queueFollowUps(g, att, o);
   scCheck(g);
   const st = (g.stats ??= blankStats());
   const dmg = report.hits.reduce((a, h) => a + h.normal + h.crit, 0);
@@ -622,6 +736,42 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   return report;
 }
 
+/** Monta os ataques que vêm em seguida: garras do Close Quarters, 2º ataque do Haste, ataque a mais do Wise Counselor. */
+function queueFollowUps(g: Game, att: Unit, o: AttackOption) {
+  if (!g.chain || g.chain.unitId !== att.id || g.chain.round !== g.round) g.chain = { unitId: att.id, round: g.round, queue: [] };
+  const q = g.chain.queue;
+  const front: ChainStep[] = [];
+  const t = o.targets[0];
+  // Close Quarters: depois da Mordida a Alcance 1, duas garras no mesmo alvo
+  if (o.primary && /Bite/i.test(o.label) && t && o.ranges[t.id] === 1 && (att.upgradeUids ?? []).includes(117) && !(att.disabledUids ?? []).includes(117)) front.push({ kind: 'claw', target: t.id }, { kind: 'claw', target: t.id });
+  if (o.haste) front.push({ kind: 'haste' });
+  q.unshift(...front);
+  // Wise Counselor: um ataque a mais na rodada, uma vez
+  const wc = att.effects?.find((e) => e.uid === 4606);
+  if (wc && !wc.data?.used && !o.chain) { wc.data = { ...wc.data, used: true }; q.push({ kind: 'extra' }); }
+  if (o.chain === 'extra') att.tokens.exhausted = true;
+  pruneChain(g, att);
+}
+
+/** Tira da fila os passos que já não têm alvo e marca se a criatura ataca de novo. */
+function pruneChain(g: Game, att: Unit) {
+  const c = g.chain;
+  if (!c) return;
+  while (c.queue.length && !chainOptions(g, att, c.queue[0]).length) c.queue.shift();
+  if (c.queue.length) g.extraTurn = att.id;
+  else { g.chain = null; if (g.extraTurn === att.id && !hooksFor(g)?.extraAttacks?.(g, att).some((x) => x.sc?.startsWith('trap'))) g.extraTurn = null; }
+}
+
+/** O jogador abre mão do passo atual da sequência. Devolve true se o combate deve seguir para a próxima criatura. */
+export function skipChainStep(g: Game): boolean {
+  const c = g.chain;
+  if (!c) return true;
+  const att = g.units.find((x) => x.id === c.unitId);
+  c.queue.shift();
+  if (att) pruneChain(g, att);
+  return !g.chain;
+}
+
 /** A IA escolhe o melhor ataque entre as opções que a mesa permite. */
 export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
   const ex = hooksFor(g)?.aiExtra?.(g, u);
@@ -630,19 +780,28 @@ export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
   if (!opts.length) return null;
   const ra = DIFFICULTY[g.diff ?? 'normal'].randomAttack;
   if (ra && Math.random() < ra) return opts[Math.floor(Math.random() * opts.length)];
+  if (opts.length === 1 || opts[0].chain === 'claw') return opts[0];
   const foes = enemiesOf(g, u);
-  const answers = arcsFromTable(u, foes, g.poses);
-  const plan = planAttack({ ...u, attack: effAttack(u) }, foes.map((e) => ({ ...e, agility: effAgility(e), armor: effArmor(e) })), answers);
-  if (!plan) return opts[0];
+  const pals = alliesOnTable(g, u);
+  const answers = arcsFromTable(u, [...foes, ...pals], g.poses);
+  const prep = (e: Unit) => ({ ...e, agility: effAgility(e), armor: effArmor(e) });
+  const plan = planAttack({ ...u, attack: effAttack(u) }, foes.map(prep), answers, pals.map(prep));
+  if (!plan) return opts.find((o) => !o.targets.some((t) => t.side === u.side)) ?? null;
   const ids = plan.targets.map((t) => t.id).sort().join();
-  return opts.find((o) => o.label === plan.label && o.targets.map((t) => t.id).sort().join() === ids) ?? opts.find((o) => o.label === plan.label) ?? opts[0];
+  const same = opts.filter((o) => o.label === plan.label && o.targets.map((t) => t.id).sort().join() === ids);
+  // com Haste ativo, dois ataques de 1 dado a menos valem mais que um (a partir de 3 dados)
+  const pick = same.find((o) => o.haste && o.dice >= 2) ?? same[0];
+  return pick ?? opts.find((o) => o.label === plan.label && !o.targets.some((t) => t.side === u.side)) ?? opts.find((o) => !o.targets.some((t) => t.side === u.side)) ?? null;
 }
+
+/** A IA usa a Saddle of the Cavalier sempre que ela está pronta e o ataque é com a arma primária. */
+export const aiUsesSaddle = (u: Unit, o: AttackOption) => o.primary && !!saddleSlot(u);
 
 /* ---------- fase final ---------- */
 
 export function endRound(g: Game, rng: Rng = Math.random) {
   if (g.phase === 'acabou') return;
-  g.extraTurn = null;
+  g.extraTurn = null; g.chain = null;
   for (const l of endPhaseEffects(g)) g.log.push(l);
   for (const u of g.units) {
     if (u.alive && left(u) <= 0) { u.alive = false; g.log.push(tt("{0} foi derrotada.", u.name)); }

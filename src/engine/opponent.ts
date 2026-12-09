@@ -87,6 +87,8 @@ export interface Unit {
   effects?: Effect[];
   /** Melhorias passivas desativadas por um inimigo (Trickster, Telekinesis...). */
   disabledUids?: number[];
+  /** Tipos de montaria e cavaleiro equipados (Dragonrider, Rider, Mount), para a Saddle of the Cavalier. */
+  riders?: string[];
   /* ---- aventuras ---- */
   /** Peça do cenário que conta como criatura: balista de treino, parte da fortaleza, carroça. */
   obj?: 'ballista' | 'gate' | 'wall' | 'tower' | 'wagon' | 'tent' | 'cage' | 'basilisk' | 'rider';
@@ -406,7 +408,7 @@ export interface AttackPlan {
 const arcMatch = (want: 'F' | 'B' | '360', a: ArcAnswer) => want === '360' || want === a.arc;
 
 /** Compara armas primárias e ataques de melhoria e devolve o plano com mais dano esperado. */
-export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, ArcAnswer>): AttackPlan | null {
+export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, ArcAnswer>, friends: Unit[] = []): AttackPlan | null {
   const plans: AttackPlan[] = [];
   const inReach = (e: Unit, min: number, max: number, arc: 'F' | 'B' | '360') => {
     const a = answers[e.id];
@@ -431,12 +433,16 @@ export function planAttack(u: Unit, enemies: Unit[], answers: Record<string, Arc
     // custo de usar: carta descartada vale mais guardar para um bom momento
     const cost = s.discards ? 1 : s.disables || s.dts ? 0.3 : 0;
     if (s.area) {
-      const air = hit.filter((e) => e.air), ground = hit.filter((e) => !e.air);
+      // a área pega todo mundo no nível escolhido, aliadas também: cada aliada atingida pesa contra
+      const near = friends.filter((f) => inReach(f, s.minRange, s.range, s.arc));
       const sum = (l: Unit[]) => l.reduce((t, e) => t + value(e), 0);
-      const pick = sum(air) >= sum(ground) ? { level: 'air' as const, list: air } : { level: 'ground' as const, list: ground };
-      if (!pick.list.length) continue;
-      const r = Math.min(...pick.list.map((e) => answers[e.id].range as number)) as Dist;
-      plans.push({ label: s.name, special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, area: s.area, targets: pick.list, range: r, level: pick.level, score: sum(pick.list) - cost + 0.2, effectOnly });
+      const lvl = (air: boolean) => ({ level: air ? 'air' as const : 'ground' as const, foes: hit.filter((e) => e.air === air), pals: near.filter((f) => f.air === air) });
+      const score = (o: ReturnType<typeof lvl>) => sum(o.foes) - sum(o.pals) * 1.3 - o.pals.length * 0.5;
+      const pick = [lvl(true), lvl(false)].filter((o) => o.foes.length).sort((a, b) => score(b) - score(a))[0];
+      if (!pick || score(pick) <= 0) continue;
+      const list = [...pick.foes, ...pick.pals];
+      const r = Math.min(...pick.foes.map((e) => answers[e.id].range as number)) as Dist;
+      plans.push({ label: s.name, special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, area: s.area, targets: list, range: r, level: pick.level, score: score(pick) - cost + 0.2, effectOnly });
     } else {
       for (const e of hit) {
         plans.push({ label: s.name, special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, area: null, targets: [e], range: answers[e.id].range as Dist, score: value(e) - cost, effectOnly });

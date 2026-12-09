@@ -20,8 +20,8 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  resolveAttack, scActions, scAllows, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
+  activateNext, activationOrder, aiUsesSaddle, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
 import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
@@ -510,7 +510,8 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         const u = x.units.find((y) => y.id === cur.id)!;
         if (u.side === 'ai') {
           const o = aiChooseAttack(x, u);
-          x.report = o ? resolveAttack(x, u.id, o) : { attacker: u.name, side: 'ai', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura sua está no arco e no alcance dela.") };
+          if (!o && chainStep(x, u)) { x.chain = null; x.extraTurn = null; }
+          x.report = o ? resolveAttack(x, u.id, o, undefined, { saddle: aiUsesSaddle(u, o) }) : { attacker: u.name, side: 'ai', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura sua está no arco e no alcance dela.") };
         } else {
           const ws = weaponStatus(x, u).filter((w) => !w.ok).map((w) => `${w.label}: ${w.why}`);
           x.report = { attacker: u.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || (ws.length ? ws.join(' ') : tt("Nenhuma criatura da IA está no arco e no alcance dela.")) };
@@ -520,7 +521,8 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g?.phase, g?.step, g?.report, g?.event, cur?.id]);
 
-  const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string; uid?: number } | null>(null);
+  const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string; uid?: number; free?: boolean } | null>(null);
+  const [useSaddle, setUseSaddle] = useState(false);
   const [alt, setAlt] = useState<AltChoice>('stay');
   const [reveal, setReveal] = useState(false);
   const dismiss = () => setG((c) => (c ? { ...c, event: null } : c));
@@ -663,7 +665,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
               <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>
               <p>{pend.desc}</p>
               {pend.uid !== undefined && <UpgradeCardText uid={pend.uid} />}
-              <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => act(pend.a)}>{tt("Confirmar")}</button></div>
+              <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => { if (pend.free && pend.a.kind === 'upgrade') { const k = pend.a.key; setPend(null); update((x) => playerFreeAction(x, k)); } else act(pend.a); }}>{tt("Confirmar")}</button></div>
             </div>
           ) :
           <div className="ai-tiles ai-tiles-sm">
@@ -678,7 +680,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             <p className="st-kicker">{tt("Ações das melhorias")}</p>
             <div className="ai-tiles ai-tiles-sm">
               {ups.map((o) => (
-                <Tile key={o.key} disabled={!o.ok} sub={o.ok ? o.sub : o.why} onClick={() => setPend({ a: { kind: 'upgrade', key: o.key }, title: o.label, desc: `${tt("No simulador:")} ${o.does} ${tt("Custo:")} ${o.sub}.`, uid: o.uid })}>{o.label}</Tile>
+                <Tile key={o.key} disabled={!o.ok} sub={o.ok ? o.sub : o.why} onClick={() => setPend({ a: { kind: 'upgrade', key: o.key }, title: o.label, desc: `${tt("No simulador:")} ${o.does} ${tt("Custo:")} ${o.sub}.`, uid: o.uid, free: o.free })}>{o.label}</Tile>
               ))}
             </div>
           </div>
@@ -696,16 +698,25 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         {g.report ? <p className="muted">{tt("Resultado no centro da tela.")}</p> : opts.length ? (
           <>
             <h2>{tt("Ataque de")} <span className="ai-name is-me">{cur.name}</span></h2>
-            <p className="muted">{tt("Só aparecem os ataques com alvo no arco e no alcance. O app rola os dados e gasta as suas fichas de Alvo e Concentração.")}</p>
-            <WeaponList g={g} u={cur} />
+            {chainStep(g, cur) ? (
+              <p className="ai-callout">{chainStep(g, cur)!.kind === 'claw' ? tt("Close Quarters: depois da Mordida a Alcance 1, ela ataca o mesmo alvo com as Garras. Restam {0} ataque(s) na sequência.", g.chain!.queue.length) : chainStep(g, cur)!.kind === 'haste' ? tt("Haste: escolha o 2º ataque com arma primária, com 1 dado a menos.") : tt("Wise Counselor: um ataque a mais nesta rodada. Se atacar, ela recebe Exaustão.")}</p>
+            ) : <p className="muted">{tt("Só aparecem os ataques com alvo no arco e no alcance. O app rola os dados e gasta as suas fichas de Alvo e Concentração.")}</p>}
+            {!chainStep(g, cur) && <WeaponList g={g} u={cur} />}
+            {saddleSlot(cur) && opts.some((o) => o.primary) && (
+              <label className="gm-saddle"><input type="checkbox" checked={useSaddle} onChange={(e) => setUseSaddle(e.target.checked)} /> {tt("{0}: +1 dado no ataque com arma primária (põe 2 fichas de duração)", saddleSlot(cur)!.name)}</label>
+            )}
             <div className="ai-tiles ai-weapons">
               {opts.map((o) => (
-                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}`} onClick={() => update((x) => { x.report = resolveAttack(x, cur.id, o); })}>
-                  <span className="ai-tile-main">{o.label}</span><span className="ai-tile-sub">{o.sub}</span>
+                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}${o.haste || o.chain ? ' is-chain' : ''}`} onClick={() => { const sd = useSaddle && o.primary; setUseSaddle(false); update((x) => { x.report = resolveAttack(x, cur.id, o, undefined, { saddle: sd }); }); }}>
+                  <span className="ai-tile-main">{o.label}{o.primary && useSaddle && saddleSlot(cur) ? tt(" (+1 dado)") : ''}</span><span className="ai-tile-sub">{o.sub}</span>
                 </button>
               ))}
             </div>
-            <div className="ai-actions"><button className="btn btn-ghost" onClick={() => update((x) => { x.report = { attacker: cur.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: tt("Você decidiu não atacar.") }; })}>{tt("Não atacar")}</button></div>
+            <div className="ai-actions">
+              {chainStep(g, cur)
+                ? <button className="btn btn-ghost" onClick={() => update((x) => { if (skipChainStep(x)) { x.extraTurn = null; if (x.step + 1 < combatOrder(x).length) x.step += 1; else endRound(x); } })}>{tt("Pular este ataque")}</button>
+                : <button className="btn btn-ghost" onClick={() => update((x) => { x.report = { attacker: cur.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: tt("Você decidiu não atacar.") }; })}>{tt("Não atacar")}</button>}
+            </div>
           </>
         ) : <p className="muted">{tt("Resolvendo…")}</p>}
       </section>
