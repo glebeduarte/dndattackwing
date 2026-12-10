@@ -325,10 +325,14 @@ export interface Special {
 
 interface UpgradeLike { uid: number; name: string; text?: string | null; attack?: unknown; action?: unknown; range?: unknown; area?: unknown; arc?: unknown; penetrates?: unknown; dts?: unknown; element?: unknown; upgrade?: string }
 
+/** Cartas com "Attack:" que a base marca sem ataque (Eldritch Blast, Power Word Kill, Magic Stone, Finger of Death, Whirlwind). */
+const ATTACK_FIX = new Set([1605, 3810, 4207, 5408, 5105]);
+
 export function parseSpecial(u: UpgradeLike): Special | null {
-  const t = (u.text ?? '').replace(/\s+/g, ' ');
+  // algumas cartas escrevem "*Action*:" e "*Attack*:" em vez de "*Action:*" e "*Attack:*"
+  const t = (u.text ?? '').replace(/\s+/g, ' ').replace(/\*Action\*:/g, '*Action:*').replace(/\*Attack\*:/g, '*Attack:*');
   if (/Formation/.test(u.name) || /Soldiers? in your/.test(t)) return null;
-  const isAttack = u.attack === true && /\*Attack:\*/.test(t);
+  const isAttack = (u.attack === true || ATTACK_FIX.has(u.uid)) && /\*Attack:\*/.test(t);
   const heal = /remove up to (\d+) face down Damage Cards?/i.exec(t);
   const action = /\*Action:\*/.test(t);
   if (!isAttack && !action) return null;
@@ -356,7 +360,7 @@ export function parseSpecial(u: UpgradeLike): Special | null {
     discards: /Discard this Upgrade/i.test(t),
     element: el && el !== 'None' && el !== 'null' ? el : null,
     heal: heal ? Number(heal[1]) : 0,
-    text: u.text ?? '',
+    text: t,
     slot: u.upgrade,
     ready: 0,
     spent: false,
@@ -364,8 +368,11 @@ export function parseSpecial(u: UpgradeLike): Special | null {
 }
 
 export const isSpell = (s: Special) => s.slot === 'Arcane' || s.slot === 'Divine';
+/** War Caster pronto: magia de ataque sem gastar ficha, ou +1 dado. */
+export const warCasterSlot = (u: Unit) => (u.specials ?? []).find((x) => (x.uid === 5108 || x.uid === 5109) && !x.spent && !x.disabled && !(u.disabledUids ?? []).includes(x.uid)) ?? null;
+const hasToken = (u: Unit, s: Special) => (s.needs !== 'target' || !!u.tokens.target) && (s.needs !== 'concentrate' || !!u.tokens.concentrate);
 export const specialReady = (u: Unit, s: Special) =>
-  !(isSpell(s) && !canCastSpell(u)) && !s.spent && !s.disabled && s.ready <= 0 && (s.needs !== 'target' || !!u.tokens.target) && (s.needs !== 'concentrate' || !!u.tokens.concentrate);
+  !(isSpell(s) && !canCastSpell(u)) && !s.spent && !s.disabled && s.ready <= 0 && (hasToken(u, s) || (isSpell(s) && s.kind === 'attack' && !!warCasterSlot(u)));
 
 /** Paga o custo do ataque: fichas de duração, desativar ou descartar, e a ficha exigida. */
 export function paySpecial(u: Unit, s: Special) {
@@ -374,6 +381,8 @@ export function paySpecial(u: Unit, s: Special) {
     if (s.disables) s.disabled = true;
     if (s.dts) s.ready = s.dts;
   }
+  // War Caster: magia de ataque sem a ficha exigida, desativando o War Caster
+  if (s.needs && !hasToken(u, s) && isSpell(s)) { const wc = warCasterSlot(u); if (wc) wc.disabled = true; return; }
   if (s.needs === 'target') u.tokens.target = false;
   if (s.needs === 'concentrate') u.tokens.concentrate = false;
 }

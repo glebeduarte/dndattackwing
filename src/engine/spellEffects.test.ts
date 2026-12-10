@@ -3,7 +3,7 @@ import creatures from '../data/creatures.json';
 import upgrades from '../data/upgrades.json';
 import { buildCatalog, Legion } from './engine';
 import type { CreatureData, UpgradeData } from './types';
-import { attackOptions, endRound, isFrozen, newGame, plannable, resolveAttack, startPlanning, type Game } from './match';
+import { attackOptions, dtSlot, endRound, isFrozen, newGame, plannable, resolveAttack, startPlanning, type Game } from './match';
 import { availableManeuvers, parseSpecial, type Unit } from './opponent';
 import { effArmor } from './damage';
 
@@ -93,5 +93,98 @@ describe('efeitos das magias de ataque', () => {
     resolveAttack(g, me.id, opt(g, me, 'Command'), () => 0.5);
     startPlanning(g, () => 0.5);
     expect(plannable(g).map((u) => u.id)).toContain(foe.id);
+  });
+});
+
+describe('magias reativas e passivas', () => {
+  const slot = (u: Unit, uid: number) => { const c = catalog.upgradeByUid.get(uid)!; const s = dtSlot(uid, c.name, c as never); u.specials = [...(u.specials ?? []), s]; u.upgradeUids = [...(u.upgradeUids ?? []), uid]; return s; };
+
+  it('Counterspell anula a magia do inimigo, gasta o custo e descarta a carta', () => {
+    const { g, me, foe } = duel();
+    const s = spell(me, 1605);
+    const cs = slot(foe, 2307);
+    const rep = resolveAttack(g, me.id, opt(g, me, 'Eldritch Blast'), () => 0);
+    expect(foe.dmg + foe.crit).toBe(0);
+    expect(rep.hits[0].effect).toMatch(/Counterspell/);
+    expect(cs.spent).toBe(true);
+    expect(me.tokens.target).toBe(false);
+    expect(me.specials!.find((q) => q.uid === s.uid)).toBeTruthy();
+  });
+
+  it('Hellish Rebuke revida com 3 dados depois de sofrer dano', () => {
+    const { g, me, foe } = duel();
+    foe.tokens = { target: true };
+    const hr = slot(foe, 1308);
+    const before = me.dmg + me.crit;
+    const rep = resolveAttack(g, me.id, opt(g, me, 'Bite'), () => 0);
+    expect(rep.hits[0].notes.join(' ')).toMatch(/Hellish Rebuke/);
+    expect(hr.disabled).toBe(true);
+    expect(foe.tokens.target).toBe(false);
+    expect(me.dmg + me.crit).toBeGreaterThanOrEqual(before);
+  });
+
+  it('War Caster: +1 dado na magia e a carta fica desativada', () => {
+    const { g, me } = duel();
+    spell(me, 1605);
+    const wc = slot(me, 5108);
+    const o = opt(g, me, 'Eldritch Blast');
+    const rep = resolveAttack(g, me.id, o, () => 0.99, { warCaster: true });
+    expect(rep.hits[0].atk.length).toBe(o.dice + 1);
+    expect(wc.disabled).toBe(true);
+  });
+
+  it('War Caster deixa lançar sem a ficha de Alvo', () => {
+    const { g, me } = duel();
+    spell(me, 1605);
+    me.tokens = {};
+    expect(attackOptions(g, me).some((o) => o.label === 'Eldritch Blast')).toBe(false);
+    const wc = slot(me, 5108);
+    const o = opt(g, me, 'Eldritch Blast');
+    resolveAttack(g, me.id, o, () => 0.5);
+    expect(wc.disabled).toBe(true);
+  });
+
+  it('Finger of Death rola dados iguais à Vida inicial do alvo e ignora Armadura', () => {
+    const { g, me, foe } = duel();
+    spell(me, 5408);
+    const o = opt(g, me, 'Finger of Death');
+    expect(o.dice).toBe(foe.health);
+    expect(o.penetrates).toBe(true);
+  });
+
+  it('Power Word Kill tira da mesa quem recebe dano letal', () => {
+    const { g, me, foe } = duel();
+    spell(me, 3810);
+    foe.health = 2;
+    resolveAttack(g, me.id, opt(g, me, 'Power Word Kill'), () => 0.5);
+    expect(foe.alive).toBe(false);
+  });
+
+  it('Magic Stone só aparece no solo', () => {
+    const { g, me } = duel();
+    spell(me, 4207);
+    expect(attackOptions(g, me).some((o) => o.label === 'Magic Stone')).toBe(true);
+    me.air = true;
+    expect(attackOptions(g, me).some((o) => o.label === 'Magic Stone')).toBe(false);
+  });
+
+  it('Spell Sniper estende o alcance da magia e se desativa', () => {
+    const { g, me, foe } = duel();
+    spell(me, 3810); // Alcance 1-2
+    g.poses[foe.id] = { x: 450, y: 450 - 38 - 20 - 20 - 170, a: 180 };
+    expect(attackOptions(g, me).some((o) => o.label === 'Power Word Kill')).toBe(false);
+    const sn = slot(me, 5110);
+    const o = attackOptions(g, me).find((x) => x.label === 'Power Word Kill');
+    expect(o?.sniper).toBe(true);
+    resolveAttack(g, me.id, o!, () => 0.5);
+    expect(sn.disabled).toBe(true);
+  });
+
+  it('Freedom of Movement impede efeitos de magia inimiga', () => {
+    const { g, me, foe } = duel();
+    spell(me, 120);
+    foe.effects = [{ uid: 3207, name: 'Freedom of Movement', src: foe.id, left: 2 }];
+    resolveAttack(g, me.id, opt(g, me, 'Ray of Enfeeblement'), () => 0);
+    expect(foe.effects.some((e) => e.uid === 120)).toBe(false);
   });
 });

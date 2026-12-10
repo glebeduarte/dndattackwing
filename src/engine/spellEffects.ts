@@ -41,7 +41,7 @@ const ALSO: Record<number, string> = { 1607: 'fear', 2807: 'noaction', 3308: 'wi
 /** Magias que fazem efeito sem rolar dano. */
 const DIRECT = new Set([125, 309, 1808, 2907, 707]);
 /** Magias que deixam a ficha de estouro na mesa: alcance a partir da ficha. */
-export const ZONES: Record<number, number> = { 407: 1, 2208: 1, 5605: 1, 1707: 2, 5507: 2, 1706: 3, 5308: 2, 4608: 1 };
+export const ZONES: Record<number, number> = { 2708: 1, 407: 1, 2208: 1, 5605: 1, 1707: 2, 5507: 2, 1706: 3, 5308: 2, 4608: 1 };
 /** Ao acabar, a carta é descartada. */
 export const SPELL_END_DISCARD = new Set([125, 908, 1808, 1607, 3957, 2603, 5007, 1804, 3954, 5304, 1706, 5308]);
 
@@ -61,6 +61,7 @@ export const isZoneSpell = (s?: Special) => !!s && ZONES[s.uid] !== undefined;
 
 function immune(att: Unit, t: Unit, kind: string): string | null {
   const ups = t.upgradeUids ?? [];
+  if (att.side !== t.side && fxOf(t, 3207)) return tt("{0} tem Freedom of Movement: nenhum inimigo põe ficha de efeito nela.", t.name);
   if ((kind === 'sleep') && (ups.includes(1807) || ups.includes(3956))) return tt("{0} tem Draconic Nature: não dorme.", t.name);
   if ((kind === 'charm' || kind === 'fear') && ups.includes(1203)) return tt("{0} tem Angelic Resistance: imune a Encanto e Medo.", t.name);
   if ((kind === 'charm' || kind === 'fear') && fxOf(t, 3407) && att.alignment === 'Evil') return tt("Protection from Evil protege {0}.", t.name);
@@ -132,6 +133,7 @@ export function onDamaged(b: Board, att: Unit, t: Unit, dealt: number): string[]
 /** Magias de efeito sem rolagem de dano (Command, Bestow Curse, Suggestion, Shatter, Dispel Magic). */
 export function directSpell(att: Unit, t: Unit, s: Special): string | null {
   if (!DIRECT.has(s.uid)) return null;
+  if (s.uid !== 2907 && s.uid !== 707) { const why = immune(att, t, 'direct'); if (why) return why; }
   switch (s.uid) {
     case 125: give(att, t, s, s.dts || 2); return tt("{0} recebe Command: quem lançou escolhe a manobra dela no Planejamento.", t.name);
     case 309: give(att, t, s, s.dts || 3); return tt("{0} está amaldiçoada: −1 dado de ataque e −1 de defesa enquanto durar o efeito.", t.name);
@@ -173,7 +175,7 @@ export function placeZone(b: Board & { zones?: Zone[] | null }, att: Unit, s: Sp
   const caught = b.units.filter((u) => onTable(b, u) && !u.obj && inZone(b, z, u));
   if (s.uid === 4608) {
     // Slow: quem está a Alcance 1 recebe o efeito agora; a ficha sai
-    for (const u of caught) give(att, u, s, s.dts || 3);
+    for (const u of caught) if (!immune(att, u, 'slow')) give(att, u, s, s.dts || 3);
     out.push(caught.length ? tt("Slow pegou {0}: −1 dado de defesa e manobras até velocidade 2.", caught.map((u) => u.name).join(', ')) : tt("Slow não pegou ninguém."));
     return out;
   }
@@ -192,6 +194,7 @@ export function placeZone(b: Board & { zones?: Zone[] | null }, att: Unit, s: Sp
 }
 
 const ZONE_TEXT: Record<number, string> = {
+  2708: tt("a Alcance 1: −1 dado de defesa"),
   407: tt("na Fase Final, ataque de 2 dados, sem defesa, que penetra Armadura, contra quem estiver a Alcance 1 (solo e ar)"),
   2208: tt("na Fase Final, ataque de 3 dados, sem defesa, que penetra Armadura, contra quem estiver no solo a Alcance 1"),
   5605: tt("a Alcance 1: −1 dado de ataque e sem gastar Alvo; na Fase Final, 1 de dano de Ácido"),
@@ -245,7 +248,7 @@ export function commandedBy(b: Board, u: Unit): 'me' | 'ai' | null {
 
 /** Modificadores de magia no ataque: efeitos no atacante e no defensor, áreas na mesa e bônus impressos nas cartas. */
 export function spellCombat(b: Board, att: Unit, def: Unit, o: { kind: 'Melee' | 'Ranged'; special?: Special }) {
-  const r = { atk: 0, def: 0, eyeToHit: 0, minAtk: 0, noDef: false, noTarget: false, notes: [] as string[] };
+  const r = { atk: 0, def: 0, eyeToHit: 0, hitToCrit: 0, minAtk: 0, noDef: false, noTarget: false, notes: [] as string[] };
   if (fxOf(att, 120) && o.kind === 'Melee') { r.atk -= 3; r.minAtk = 1; r.notes.push(tt("Ray of Enfeeblement: −3 dados no corpo a corpo (mínimo 1).")); }
   if (fxOf(att, 309)) { r.atk -= 1; r.notes.push(tt("Bestow Curse: −1 dado de ataque.")); }
   if (fxOf(att, 3707)) { r.atk -= 1; r.notes.push(tt("Ray of Sickness: −1 dado de ataque.")); }
@@ -255,8 +258,10 @@ export function spellCombat(b: Board, att: Unit, def: Unit, o: { kind: 'Melee' |
   if (fxOf(def, ...SLEEP)) { r.noDef = true; r.notes.push(tt("{0} dorme: não rola defesa.", def.name)); }
   if (!att.air && zonesAt(b, att, 1707).some((z) => z.src !== att.id)) { r.atk -= 1; r.notes.push(tt("Entangle: −1 dado de ataque.")); }
   if (!def.air && zonesAt(b, def, 1707).some((z) => z.src !== def.id)) { r.def -= 1; r.notes.push(tt("Entangle: −1 dado de defesa.")); }
+  if (zonesAt(b, def, 2708).length) { r.def -= 1; r.notes.push(tt("Faerie Fire: −1 dado de defesa.")); }
   if (zonesAt(b, att, 5605).length) { r.atk -= 1; r.noTarget = true; r.notes.push(tt("Hunger of Hadar: −1 dado de ataque e sem gastar Alvo.")); }
   const s = o.special;
+  if (s?.uid === 4207) { r.hitToCrit += 1; r.notes.push(tt("Magic Stone: 1 acerto vira crítico.")); }
   if (s?.uid === 708) { r.eyeToHit += 1; r.notes.push(tt("Disintegrate: 1 olho vira acerto.")); }
   if (s?.uid === 4607 && (def.identifiers ?? []).includes('Undead')) { r.atk += 3; r.notes.push(tt("Sunburst: +3 dados contra Morto-vivo.")); }
   if (s?.uid === 1705 && (b.zones ?? []).some((z) => z.uid === 1706 && inZone(b, z, def))) { r.atk += 1; r.notes.push(tt("Call Lightning dentro do Control Weather: +1 dado.")); }

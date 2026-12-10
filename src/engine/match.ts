@@ -5,7 +5,7 @@ import type { Legion } from './engine';
 import { aiCreatureAction, afterManeuver, applyCritToHit, attackMods, doCreatureAction, modifyAttack, modifyDefense, staticBonus, type AttackCtx, type Mods } from './abilities';
 import { aiCardAction, applyCrit, canAct, canAttack, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, type DrawLog } from './damage';
 import {
-  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
+  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, warCasterSlot, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
 import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
@@ -15,7 +15,7 @@ import {
   spellNoAction, spellNoAltitude, spellNote, zoneText, type Zone,
 } from './spellEffects';
 import {
-  afterAttackFx, aiUpgradeChoice, attackBlock, deathWard, doUpgradeAction, endPhaseEffects, immuneTo, invisible, meleeBonusRange, noTail, onAltitude,
+  afterAttackFx, aiUpgradeChoice, attackBlock, counterspell, deathWard, hellishRebuke, doUpgradeAction, endPhaseEffects, immuneTo, invisible, meleeBonusRange, noTail, onAltitude,
   onMeleeDeclared, reduceDamage,
 } from './upgradeActions';
 import { tt } from '../i18n/t';
@@ -110,8 +110,12 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
   });
 }
 
-const DT_SLOTS = [4708, 4709, 4710, 3306];
-const dtSlot = (uid: number, name: string, d: { upgrade?: string; text?: string }): Special => ({
+// melhorias sem "Ação:" e sem "Ataque:" cujo estado (desativada, descartada, fichas) o simulador acompanha:
+// Saddle of the Cavalier, Evil Sorcerer, Counterspell, Hellish Rebuke, War Caster e Spell Sniper
+const DT_SLOTS = [4708, 4709, 4710, 3306, 2307, 1308, 5108, 5109, 5110, 5111];
+/** Spell Sniper pronto: +1 de alcance numa magia. */
+export const sniperSlot = (u: Unit) => (u.specials ?? []).find((x) => (x.uid === 5110 || x.uid === 5111) && !x.spent && !x.disabled && !(u.disabledUids ?? []).includes(x.uid)) ?? null;
+export const dtSlot = (uid: number, name: string, d: { upgrade?: string; text?: string }): Special => ({
   uid, name, kind: 'action', dice: null, fixed: 0, minRange: 1, range: 0, arc: 'F', area: null, penetrates: false, element: null,
   needs: null, discards: false, disables: false, dts: uid === 3306 ? 3 : 2, slot: d.upgrade ?? '', text: d.text ?? '', heal: 0, ready: 0, spent: false,
 });
@@ -481,6 +485,8 @@ export interface AttackOption {
   haste?: boolean;
   /** Ataque de uma sequência (garra, 2º do Haste, ataque a mais): resolve um passo da fila. */
   chain?: ChainStep['kind'];
+  /** Usa o Spell Sniper (+1 de alcance): desativa a carta. */
+  sniper?: boolean;
   /** Ataque do cenário (armadilha, empurrar a carroça), resolvido pelo gancho da aventura. */
   sc?: string;
 }
@@ -560,16 +566,30 @@ function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
   }
   for (const s of u.specials ?? []) {
     if (s.kind !== 'attack' || !specialReady(u, s)) continue;
+    if (s.uid === 4207 && u.air) continue; // Magic Stone: só no solo
     const dice = s.dice === 'pwv' ? effAttack(u) : Math.max(0, (s.dice ?? 0) - (u.cards?.some((c) => c.id === 'panicked') ? 1 : 0));
-    const effectOnly = !dice && !s.fixed;
-    const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= s.range && (s.arc === '360' || s.arc === r.arc); })
+    const effectOnly = !dice && !s.fixed && s.uid !== 5408;
+    // Spell Sniper: +1 de alcance (até 4) numa magia que não é de área
+    const snipe = isSpell(s) && (!s.area || isZoneSpell(s)) && !!sniperSlot(u);
+    const maxR = Math.min(4, s.range + (snipe ? 1 : 0));
+    const inReachAll = enemiesOf(g, u).filter((e) => { const r = arcs[e.id]; return r?.range && r.range >= s.minRange && r.range <= maxR && (s.arc === '360' || s.arc === r.arc); })
       .filter((e) => !immuneTo(u, e, { label: s.name, area: s.area, spell: isSpell(s) }));
-    const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: false };
+    const far = (e: Unit) => (arcs[e.id]?.range ?? 0) > s.range;
+    const snTag = (e: Unit) => (far(e) ? tt(" · Spell Sniper: +1 de alcance") : '');
+    const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates || s.uid === 5105, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: s.uid === 4207 };
+    if (s.uid === 5105) {
+      // Whirlwind: 3 dados contra toda criatura a Alcance 1, em todas as direções, no solo e no ar, aliadas também
+      const all = [...enemiesOf(g, u), ...alliesOnTable(g, u)];
+      const near = arcsFromTable(u, all, g.poses);
+      const list = all.filter((e) => near[e.id]?.range === 1 && !immuneTo(u, e, { label: s.name, area: 'Burst', spell: false }));
+      if (list.some((e) => e.side !== u.side)) out.push({ ...base, key: `s${s.uid}-all`, label: s.name, sub: tt("3 dados contra todas as criaturas a Alcance 1 (solo e ar), sem Armadura: {0} · depois recebe Exaustão", list.map((e) => (e.side === u.side ? tt("{0} (aliada)", e.name) : e.name)).join(', ')), area: 'Burst', targets: list, ranges: Object.fromEntries(list.map((e) => [e.id, 1 as Dist])) });
+      continue;
+    }
     const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
     const inReach = inReachAll.filter((e) => foes.includes(e) && (!effectOnly || directTargetOk(s, e)));
     if (isZoneSpell(s)) {
       // ficha de estouro: o jogador escolhe sobre qual inimigo ela cai
-      for (const e of inReach) out.push({ ...base, effectOnly: true, key: `s${s.uid}-z-${e.id}`, label: s.name, sub: tt("ficha de estouro sobre {0} · {1}", e.name, zoneText(s.uid)), area: s.area, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
+      for (const e of inReach) out.push({ ...base, effectOnly: true, sniper: far(e), key: `s${s.uid}-z-${e.id}`, label: s.name, sub: tt("ficha de estouro sobre {0} · {1}", e.name, zoneText(s.uid)) + snTag(e), area: s.area, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
       continue;
     }
     if (s.area) {
@@ -595,7 +615,12 @@ function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
         out.push({ ...base, key: `s${s.uid}-${lvl ? 'ar' : 'solo'}`, label: s.name, sub: sub(tt("{0} contra {1} criatura(s) {2}: {3}", AREA_PT[s.area], list.length, lvl ? tt("no ar") : tt("no solo"), names(list))) + warn, area: s.area, targets: list, ranges });
       }
     } else {
-      for (const e of inReach) out.push({ ...base, key: `s${s.uid}-${e.id}`, label: s.name, sub: sub(tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range)) + (spellNote(s.uid) ? ` · ${spellNote(s.uid)}` : ''), area: null, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
+      for (const e of inReach) {
+        // Finger of Death: dados iguais à Vida inicial do alvo
+        const fod = s.uid === 5408 ? { dice: e.health } : {};
+        const sb = s.uid === 5408 ? `${tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range)} · ${tt('{0} dados', e.health)} · ${tt("ignora Armadura")}` : sub(tt("contra {0} · Alcance {1}", e.name, arcs[e.id].range));
+        out.push({ ...base, ...fod, sniper: far(e), key: `s${s.uid}-${e.id}`, label: s.name, sub: sb + (spellNote(s.uid) ? ` · ${spellNote(s.uid)}` : '') + snTag(e), area: null, penetrates: base.penetrates || s.uid === 5408, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
+      }
     }
   }
   return [...extra, ...out];
@@ -658,7 +683,7 @@ export function applyDamage(g: Game, x: Unit, normal: number, crit: number, draw
 }
 
 /** Resolve um ataque inteiro: rolagem, fichas, habilidades, defesa, Armadura e cartas de dano. */
-export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random, opt: { saddle?: boolean } = {}): AttackReport {
+export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random, opt: { saddle?: boolean; warCaster?: boolean } = {}): AttackReport {
   const att = g.units.find((x) => x.id === attId)!;
   const h = hooksFor(g);
   if (o.sc && h?.resolveExtra) { const rep = h.resolveExtra(g, att, o, rng); scCheck(g); return rep; }
@@ -673,6 +698,24 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   if (o.special) paySpecial(att, att.specials!.find((q) => q.uid === o.special!.uid)!);
   if (o.special?.needs === 'target') tokens.target = false;
   if (o.special?.needs === 'concentrate') tokens.concentrate = false;
+  // Spell Sniper: desativa a carta ao usar o alcance a mais
+  if (o.sniper) { const sn = sniperSlot(att); if (sn) sn.disabled = true; }
+  // War Caster: +1 dado na magia, desativando a carta
+  const wc = opt.warCaster && o.special && isSpell(o.special) && !o.effectOnly ? warCasterSlot(att) : null;
+  if (wc) { wc.disabled = true; o = { ...o, dice: o.dice + 1 }; }
+  const pre: string[] = [];
+  if (saddleNote) pre.push(saddleNote);
+  if (wc) pre.push(tt("{0}: +1 dado na magia.", wc.name));
+  // Counterspell: a magia é anulada depois de pagar o custo
+  if (o.special && isSpell(o.special) && spellWorthCountering(o)) {
+    const cs = counterspell(g, att);
+    if (cs) {
+      report.hits.push({ target: o.targets.map((t) => t.name).join(', '), first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: cs });
+      g.log.push(cs); att.tokens = { ...att.tokens, target: tokens.target, concentrate: tokens.concentrate };
+      queueFollowUps(g, att, o); scCheck(g);
+      return report;
+    }
+  }
   let usedT = false, usedC = false;
   const dealtTo: { def: Unit; dealt: number }[] = [];
   // magias que deixam a ficha de estouro na mesa
@@ -693,12 +736,19 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
       report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: 0, crit: 0, blocked: 0, cancelled: 0, notes: [], effect: done ?? tt("Aplique em {0} o efeito da carta.", t.name) });
       return;
     }
-    if (o.fixed && !o.dice) { applyDamage(g, t, o.fixed, 0, report.drawn, rng); report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: [tt("{0} de dano fixo, sem defesa.", o.fixed)] }); return; }
+    if (o.fixed && !o.dice) {
+      applyDamage(g, t, o.fixed, 0, report.drawn, rng);
+      const fn = [tt("{0} de dano fixo, sem defesa.", o.fixed)];
+      // Power Word Kill: dano letal tira a criatura da mesa na hora
+      if (o.special?.uid === 3810 && left(t) <= 0 && t.alive) { t.alive = false; fn.push(tt("Power Word Kill: {0} sai da mesa na hora.", t.name)); }
+      report.hits.push({ target: t.name, first: [], atk: [], def: [], dodges: 0, normal: o.fixed, crit: 0, blocked: 0, cancelled: 0, notes: fn });
+      return;
+    }
     const mods: Mods = attackMods(ctxFor(g, att, t, range, o));
     const sm = h?.mods?.(g, att, t, o) ?? {};
     // magias: efeitos no atacante e no defensor, fichas de estouro na mesa
     const sp = spellCombat(g, att, t, o);
-    mods.atkDice += sp.atk; mods.defDice += sp.def; mods.eyeToHit += sp.eyeToHit;
+    mods.atkDice += sp.atk; mods.defDice += sp.def; mods.eyeToHit += sp.eyeToHit; mods.hitToCrit += sp.hitToCrit;
     // Blade Barrier e Fire Shield: quem declara corpo a corpo contra ela sofre dano antes de rolar
     const ret = onMeleeDeclared(att, t, o.kind, rng);
     if (ret.normal + ret.crit) applyDamage(g, att, ret.normal, ret.crit, report.drawn, rng);
@@ -726,7 +776,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const eyes = md.faces.filter((f) => f === 'eye').length;
     const element = mods.element ?? o.element;
     const resist = !!element && t.element === element;
-    const notes = [...(saddleNote && i === 0 ? [saddleNote] : []), ...ret.notes, ...r.notes, ...mods.notes, ...sp.notes, ...(sm.notes ?? [])];
+    const notes = [...(i === 0 ? pre : []), ...ret.notes, ...r.notes, ...mods.notes, ...sp.notes, ...(sm.notes ?? [])];
     if (t.defMinus) notes.push(tt("{0} rola {1} dado(s) de defesa a menos nesta rodada.", t.name, t.defMinus));
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     let eyesLeft = eyes;
@@ -749,6 +799,9 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     applyDamage(g, t, res.normal, res.crit, report.drawn, rng);
     if (wasUp) deathWard(g, t, notes);
     notes.push(...onDamaged(g, att, t, res.normal + res.crit));
+    // Hellish Rebuke: quem sofreu o dano revida na hora
+    const hr = hellishRebuke(g, att, t, res.normal + res.crit, rng);
+    if (hr) { applyDamage(g, att, hr.normal, hr.crit, report.drawn, rng); notes.push(hr.note); }
     dealtTo.push({ def: t, dealt: res.normal + res.crit });
     if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(tt("{0} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.", t.name)); }
     // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão
@@ -773,6 +826,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     g.log.push(tt("{0} usou {1} em {2}: {3} de dano e {4} crítico(s).", att.name, o.label, t.name, res.normal, res.crit));
   });
   if (att.uid === 5301 && o.key.endsWith('-ambos')) att.tokens.exhausted = true;
+  if (o.special?.uid === 5105) att.tokens.exhausted = true; // Whirlwind
   const fxNotes: string[] = [];
   afterAttackFx(g, att, dealtTo, fxNotes);
   if (fxNotes.length && report.hits.length) report.hits[report.hits.length - 1].notes.push(...fxNotes);
@@ -793,6 +847,9 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   if (dmg) st.weapons[`${att.side}|${o.label}`] = (st.weapons[`${att.side}|${o.label}`] ?? 0) + dmg;
   return report;
 }
+
+/** Vale gastar o Counterspell: magia de efeito, de estouro, ou de 3 dados ou mais. */
+const spellWorthCountering = (o: AttackOption) => o.effectOnly || (o.special && (isZoneSpell(o.special) || !!spellNote(o.special.uid))) || o.dice >= 3 || o.fixed >= 2 || !!o.penetrates;
 
 /** Monta os ataques que vêm em seguida: garras do Close Quarters, 2º ataque do Haste, ataque a mais do Wise Counselor. */
 function queueFollowUps(g: Game, att: Unit, o: AttackOption) {
@@ -854,6 +911,10 @@ export function aiChooseAttack(g: Game, u: Unit): AttackOption | null {
 
 /** A IA usa a Saddle of the Cavalier sempre que ela está pronta e o ataque é com a arma primária. */
 export const aiUsesSaddle = (u: Unit, o: AttackOption) => o.primary && !!saddleSlot(u);
+/** War Caster disponível para esta magia (ainda não gasto para lançar sem ficha). */
+export const warCasterFor = (u: Unit, o: AttackOption) => !!o.special && isSpell(o.special) && !o.effectOnly && !!warCasterSlot(u) && (!o.special.needs || (o.special.needs === 'target' ? !!u.tokens.target : !!u.tokens.concentrate));
+/** A IA usa o War Caster quando a magia tem 3 dados ou menos (o dado a mais pesa mais). */
+export const aiUsesWarCaster = (u: Unit, o: AttackOption) => warCasterFor(u, o) && o.dice <= 4;
 
 /* ---------- fase final ---------- */
 

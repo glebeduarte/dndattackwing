@@ -202,3 +202,28 @@ describe('ataques em sequência, área e montaria', () => {
     expect(air.sub).toMatch(/aliada/);
   });
 });
+
+describe('magias de ação novas', () => {
+  it('Faerie Fire põe a ficha de estouro sobre o inimigo e tira 1 dado de defesa', () => {
+    const { g, me, foe } = duel();
+    me.air = false;
+    g.poses[foe.id] = { x: 450, y: 450 - 38 - 20 - 20, a: 180 };
+    give(me, 2708);
+    const o = upgradeOptions(g, me).find((x) => x.uid === 2708 && x.ok);
+    expect(o).toBeTruthy();
+    doUpgradeAction(g, me, o!.key, () => 0.5);
+    expect(g.zones?.some((z) => z.uid === 2708)).toBe(true);
+    g.phase = 'combate';
+    const bite = attackOptions(g, me).find((x) => x.label === 'Bite')!;
+    const r = resolveAttack(g, me.id, bite, () => 0.5);
+    expect(r.hits[0].notes.join(' ')).toMatch(/Faerie Fire/);
+  });
+
+  it('Cloak of Invisibility dá +1 dado de defesa e bloqueia Alvo', () => {
+    const { g, me } = duel();
+    give(me, 5608);
+    const o = upgradeOptions(g, me).find((x) => x.uid === 5608 && x.ok)!;
+    doUpgradeAction(g, me, o.key, () => 0.5);
+    expect(me.effects?.some((e) => e.uid === 5608)).toBe(true);
+  });
+});

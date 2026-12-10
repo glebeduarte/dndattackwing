@@ -3,11 +3,11 @@
 // O efeito fica numa lista ao lado da criatura que o recebe (u.effects) e sai quando a última DT sai, na Fase Final.
 // O combate (match.ts e abilities.ts) consulta estes efeitos para somar dados, cancelar acertos e bloquear ataques.
 
-import type { Effect, Rng, Special, Unit } from './opponent';
+import { aiAttackRoll, aiDefenseRoll, applyAction, chooseAction, resolveDamage, type Effect, type Rng, type Special, type Unit } from './opponent';
 import { band, baseDistance, inArc, sizeOf, type Pose } from './table';
-import { canCastSpell, flipDown } from './damage';
+import { canCastSpell, effAgility, flipDown } from './damage';
 import { tt } from '../i18n/t';
-import { SPELL_END_DISCARD } from './spellEffects';
+import { placeZone, SPELL_END_DISCARD } from './spellEffects';
 
 export interface Board { units: Unit[]; poses: Record<string, Pose>; round: number }
 
@@ -211,6 +211,19 @@ const DEFS: Record<number, Def> = {
   2408: { cost: 'dt', n: 1, aim: 'aura', effect: { end: 'discard' }, ai: (b, u) => { const near = b.units.filter((x) => onTable(b, x) && x.id !== u.id && within(b, u, x, 4)); const foes = near.filter((x) => x.side !== u.side).length; return foes >= 2 && foes > near.length - foes ? 3.5 : 0; }, does: tt("Nesta rodada, toda criatura a Alcance 1-4 dela rola 1 dado de ataque e 1 de defesa a menos. Ela não é afetada. Depois a carta é descartada.") },
   5006: { cost: 'dt', n: 1, aim: 'aura', effect: {}, group: (b, u) => b.units.filter((x) => onTable(b, x) && x.side === u.side), req: (b, u) => (b.units.filter((x) => onTable(b, x) && x.side === u.side).length > b.units.filter((x) => onTable(b, x) && x.side !== u.side).length ? null : tt("Só com mais criaturas na mesa do que o oponente.")), ai: (_b, _u, _x, _v, s) => (s.ahead ? 3.2 : 0), does: tt("Nesta rodada, ela e as aliadas transformam 1 olho em acerto ao atacar as criaturas do oponente.") },
 
+  2708: { cost: 'disdt', n: 2, aim: 'debuff', pick: { who: 'enemy', max: 3, front: true }, ai: (b, u, x) => (x ? 3.2 + b.units.filter((e) => onTable(b, e) && e.side !== u.side && e.id !== x.id && within(b, x, e, 1)).length * 0.6 : 0),
+    run: (b, u, x) => placeZone(b as never, u, slotOf(u, 2708)!, x!).join(' '),
+    does: tt("Põe a ficha de estouro sobre o inimigo escolhido (Alcance 1-3, arco frontal) por 2 rodadas: quem estiver a Alcance 1 dela rola 1 dado de defesa a menos.") },
+  5608: { cost: 'disdt', n: 2, aim: 'def', effect: {}, ai: def(3.5), does: tt("Por 2 rodadas: ninguém gasta ficha de Alvo contra ela, e ela rola +1 dado de defesa.") },
+  3207: { cost: 'disdt', n: 2, aim: 'def', effect: {}, ai: (b, u, _x, _v, s) => (s.threatened && b.units.some((e) => e.side !== u.side && e.alive && e.specials?.some((q) => isSpellSlot(q))) ? 3.1 : 0), does: tt("Por 2 rodadas, nenhuma criatura inimiga consegue pôr ficha de efeito nela.") },
+  5208: { cost: 'dt', n: 3, aim: 'util', ai: (b, u) => adventurers(b, u).length >= 1 ? 3.3 : 0,
+    run: (b, u) => {
+      const who = [u, ...adventurers(b, u)].filter((x) => !x.tokens.exhausted);
+      const done = who.map((x) => { const a = chooseAction(x, situation(b, x).ahead); applyAction(x, a); return a ? `${x.name}: ${a}` : null; }).filter(Boolean);
+      return done.length ? tt("ações grátis: {0}", done.join(', ')) : tt("ninguém fez ação grátis");
+    },
+    does: tt("Ela e as aliadas aventureiras (únicas, base pequena, sem ser tropa) a Alcance 1-3 no mesmo nível fazem uma ação da barra de graça. O app escolhe a ação de cada uma.") },
+
   /* ----- utilidade ----- */
   704: { cost: 'free', aim: 'util', req: (_b, u) => (u.specials?.some((s) => s.slot === 'Arcane' && s.disabled) ? null : tt("Nenhuma magia Arcana está desativada.")), ai: () => 3.6, run: (_b, u) => { let n = 0; for (const s of u.specials ?? []) if (s.slot === 'Arcane' && s.disabled) { s.disabled = false; n++; } return tt("reativou {0} magia(s) Arcana(s)", n); }, does: tt("Tira a ficha de desativada de todas as magias Arcanas dela.") },
   3506: { cost: 'free', aim: 'util', req: (b, u) => (b.units.some((x) => onTable(b, x) && x.side !== u.side && within(b, u, x, 4)) ? null : tt("Nenhum inimigo a Alcance 1-4.")), ai: off(2.9), run: (_b, u) => { u.tokens.target = true; return tt("adquiriu alvo"); }, does: tt("Faz a ação de Adquirir alvo.") },
@@ -235,6 +248,11 @@ for (const uid of [1807, 3956, 1203]) {
       return tt("tirou 1 ficha de duração de {0}", e.name);
     },
     does: tt("Tira 1 ficha de duração da melhoria de um inimigo cujo efeito está ao lado dela.") };
+}
+
+/** Aventureiras aliadas para o Party Leader: únicas, base pequena, sem ser tropa, no mesmo nível, a Alcance 1-3. */
+function adventurers(b: Board, u: Unit) {
+  return friends(b, u, 3, (x) => !!x.unique && (x.base ?? 'Small') === 'Small' && !isTroop(x) && x.air === u.air);
 }
 
 /* ---------- efeitos: criar e acabar ---------- */
@@ -349,7 +367,7 @@ export function upgradeOptions(b: Board, u: Unit): UpgradeOption[] {
   const out: UpgradeOption[] = [];
   for (const s of u.specials ?? []) {
     if (s.disabled && !s.spent) out.push({ key: `re|${s.uid}`, uid: s.uid, name: s.name, label: tt("Reativar {0}", s.name), sub: tt("tira a ficha de desativada"), does: tt("Usa a ação para tirar a ficha de desativada desta carta. Ela volta a poder ser usada."), ok: true, impl: true });
-    if (!/\*Action:\*/.test(s.text)) continue;
+    if (!/\*Action(:\*|\*:)/.test(s.text)) continue;
     const d = DEFS[s.uid];
     if (!d) { out.push({ key: `x|${s.uid}`, uid: s.uid, name: s.name, label: s.name, sub: tt("ainda não automatizada"), does: tt("O simulador ainda não resolve a ação desta carta. Use outra ação."), ok: false, why: tt("Ainda não automatizada no simulador."), impl: false }); continue; }
     if (s.disabled) continue;
@@ -390,11 +408,15 @@ export function doUpgradeAction(b: Board, u: Unit, key: string, rng: Rng): strin
   if (d.cost === 'disable' || d.cost === 'disdt') s.disabled = true;
   if (d.cost === 'dt' || d.cost === 'disdt') s.ready = d.n ?? 1;
   if (d.cost === 'pdt') s.ready = 999;
+  // Counterspell: a magia é anulada depois de pagar o custo
+  const cs = isSpellSlot(s) && d.aim !== 'util' ? counterspell(b, u) : null;
+  if (cs) return `${s.name}: ${cs}`;
   const parts: string[] = [];
   if (d.run) parts.push(d.run(b, u, x, v || undefined, rng));
   if (d.effect) {
     const who = d.group ? d.group(b, u) : x ? [x] : [u];
     for (const r of who) {
+      if (r.side !== u.side && r.effects?.some((e) => e.uid === 3207)) { parts.push(tt("{0} tem Freedom of Movement: o efeito não entra", r.name)); continue; }
       r.effects = (r.effects ?? []).filter((e) => e.uid !== uid || e.src !== u.id);
       (r.effects ??= []).push(makeEffect(u, uid, d, x, v || undefined, b));
     }
@@ -500,6 +522,7 @@ export function effectMods(c: FxCtx, m: FxMods) {
   if (fd(508)) add('defDice', 1, tt("Prayer: +1 dado de defesa."));
   if (fd(3108)) add('defDice', 1, tt("Potion of Heroism: +1 dado de defesa."));
   if (fd(409)) add('defDice', 2, tt("Invisibility: +2 dados de defesa."));
+  if (fd(5608)) add('defDice', 1, tt("Cloak of Invisibility: +1 dado de defesa."));
   if (fd(118) && c.kind === 'Ranged') add('defDice', 2, tt("Shield: +2 dados de defesa contra ataque à distância."));
   if (fd(121) && notArea) add('defEyeToDodge', 1, tt("Blur: 1 olho da defesa vira esquiva."));
   if (fd(619) && notArea) { add('defDice', 1, tt("Displacement: +1 dado de defesa.")); add('defEyeToDodge', 2, tt("Displacement: até 2 olhos viram esquiva.")); }
@@ -541,8 +564,35 @@ export function immuneTo(att: Unit, def: Unit, o: { label: string; area: string 
 export const meleeBonusRange = (u: Unit) => (effectOf(u, 1703) ? 1 : 0);
 /** Monocle of the Twitching Tail: sem ataque de Cauda. */
 export const noTail = (u: Unit) => !!effectOf(u, 2109);
-/** Invisibility: ninguém gasta Alvo contra ela. */
-export const invisible = (u: Unit) => !!effectOf(u, 409);
+/** Invisibility e Cloak of Invisibility: ninguém gasta Alvo contra ela. */
+export const invisible = (u: Unit) => !!effectOf(u, 409) || !!effectOf(u, 5608);
+
+/** Counterspell: um inimigo a Alcance 1-3, com quem lança no arco frontal, descarta a carta e anula a magia. */
+export function counterspell(b: Board, caster: Unit): string | null {
+  for (const x of b.units) {
+    if (!onTable(b, x) || x.side === caster.side) continue;
+    const s = slotOf(x, 2307);
+    if (!s || s.spent || s.disabled || (x.disabledUids ?? []).includes(2307)) continue;
+    if (!within(b, x, caster, 3) || !inFront(b, x, caster)) continue;
+    s.spent = true; x.noAttack = true;
+    return tt("{0} usou Counterspell: a magia de {1} não teve efeito e o custo foi gasto. {0} não ataca mais nesta rodada.", x.name, caster.name);
+  }
+  return null;
+}
+
+/** Hellish Rebuke: depois de sofrer dano de um inimigo a Alcance 1-2 no arco frontal, ataque imediato de 3 dados que penetra Armadura. */
+export function hellishRebuke(b: Board, att: Unit, t: Unit, dealt: number, rng: Rng): { normal: number; crit: number; note: string } | null {
+  if (dealt <= 0 || att.side === t.side || !t.tokens.target) return null;
+  const s = slotOf(t, 1308);
+  if (!s || s.spent || s.disabled || (t.disabledUids ?? []).includes(1308) || !canCastSpell(t)) return null;
+  const r = rangeOn(b, t, att);
+  if (!r || r > 2 || !inFront(b, t, att)) return null;
+  s.disabled = true; t.tokens.target = false;
+  const f = aiAttackRoll(3, {}, rng).final;
+  const dodges = aiDefenseRoll(effAgility(att), r as 1 | 2, {}, rng).roll.filter((x) => x === 'dodge').length;
+  const res = resolveDamage(f.filter((x) => x === 'hit').length, f.filter((x) => x === 'crit').length, dodges, 0);
+  return { ...res, note: tt("Hellish Rebuke: {0} revidou com 3 dados contra {1} ({2} de dano, {3} crítico(s)).", t.name, att.name, res.normal, res.crit) };
+}
 
 /** Antes dos dados: Blade Barrier e Fire Shield ferem quem declara corpo a corpo. Devolve o dano no atacante e as notas. */
 export function onMeleeDeclared(att: Unit, def: Unit, kind: 'Melee' | 'Ranged', rng: Rng): { normal: number; crit: number; notes: string[] } {

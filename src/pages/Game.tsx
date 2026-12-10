@@ -20,7 +20,7 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, aiUsesSaddle, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  activateNext, activationOrder, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
   controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
@@ -511,7 +511,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         if (u.side === 'ai') {
           const o = aiChooseAttack(x, u);
           if (!o && chainStep(x, u)) { x.chain = null; x.extraTurn = null; }
-          x.report = o ? resolveAttack(x, u.id, o, undefined, { saddle: aiUsesSaddle(u, o) }) : { attacker: u.name, side: 'ai', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura sua está no arco e no alcance dela.") };
+          x.report = o ? resolveAttack(x, u.id, o, undefined, { saddle: aiUsesSaddle(u, o), warCaster: aiUsesWarCaster(u, o) }) : { attacker: u.name, side: 'ai', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura sua está no arco e no alcance dela.") };
         } else {
           const ws = weaponStatus(x, u).filter((w) => !w.ok).map((w) => `${w.label}: ${w.why}`);
           x.report = { attacker: u.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || (ws.length ? ws.join(' ') : tt("Nenhuma criatura da IA está no arco e no alcance dela.")) };
@@ -523,6 +523,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
 
   const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string; uid?: number; free?: boolean } | null>(null);
   const [useSaddle, setUseSaddle] = useState(false);
+  const [useWc, setUseWc] = useState(false);
   const [alt, setAlt] = useState<AltChoice>('stay');
   const [reveal, setReveal] = useState(false);
   const dismiss = () => setG((c) => (c ? { ...c, event: null } : c));
@@ -708,10 +709,13 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             {saddleSlot(cur) && opts.some((o) => o.primary) && (
               <label className="gm-saddle"><input type="checkbox" checked={useSaddle} onChange={(e) => setUseSaddle(e.target.checked)} /> {tt("{0}: +1 dado no ataque com arma primária (põe 2 fichas de duração)", saddleSlot(cur)!.name)}</label>
             )}
+            {opts.some((o) => warCasterFor(cur, o)) && (
+              <label className="gm-saddle"><input type="checkbox" checked={useWc} onChange={(e) => setUseWc(e.target.checked)} /> {tt("War Caster: +1 dado na próxima magia de ataque (desativa a carta)")}</label>
+            )}
             <div className="ai-tiles ai-weapons">
               {opts.map((o) => (
-                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}${o.haste || o.chain ? ' is-chain' : ''}`} onClick={() => { const sd = useSaddle && o.primary; setUseSaddle(false); update((x) => { x.report = resolveAttack(x, cur.id, o, undefined, { saddle: sd }); }); }}>
-                  <span className="ai-tile-main">{o.label}{o.primary && useSaddle && saddleSlot(cur) ? tt(" (+1 dado)") : ''}</span><span className="ai-tile-sub">{o.sub}</span>
+                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}${o.haste || o.chain ? ' is-chain' : ''}`} onClick={() => { const sd = useSaddle && o.primary; const wc = useWc && warCasterFor(cur, o); setUseSaddle(false); setUseWc(false); update((x) => { x.report = resolveAttack(x, cur.id, o, undefined, { saddle: sd, warCaster: wc }); }); }}>
+                  <span className="ai-tile-main">{o.label}{(o.primary && useSaddle && saddleSlot(cur)) || (useWc && warCasterFor(cur, o)) ? tt(" (+1 dado)") : ''}</span><span className="ai-tile-sub">{o.sub}</span>
                 </button>
               ))}
             </div>
