@@ -2460,3 +2460,7 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 }
 .gm-charge{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
 .gm-charge .ai-callout img{vertical-align:-4px;margin-right:4px}
+.gm-feint{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gm-feint .ai-tile{font-size:.85rem;line-height:1.25;padding:8px 6px;min-height:0}
+.gm-ff{flex-wrap:wrap}
+.gm-ff select{min-height:36px;padding:4px 8px;border-radius:8px;background:var(--control,#2a221d);color:inherit;border:1px solid var(--line,#5a4a3e)}

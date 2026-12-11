@@ -491,6 +491,7 @@ export function effectMods(c: FxCtx, m: FxMods) {
   if (fa(3406) && pm) { add('atkDice', 1, tt("Branding Smite: +1 dado, ataque Positivo; no máximo 2 dados de defesa.")); m.element = 'Positive'; m.maxDefDice = Math.min(m.maxDefDice ?? 99, 2); }
   if (fa(2703) && c.kind === 'Melee') add('atkDice', 1, tt("Meditative Trance: +1 dado no corpo a corpo."));
   if (fa(1703) && pm) add('atkDice', 2, tt("Bear Form: +2 dados no corpo a corpo."));
+  if (fa(4506)) add('defDice', -1, tt("Ambush: o alvo rola 1 dado de defesa a menos."));
   if (fa(3203) && pm) add('atkDice', 1, tt("Werecrocodile: +1 dado no corpo a corpo."));
   if (fa(4403) && pm) add('atkDice', 3, tt("Reckless Attack: +3 dados no corpo a corpo."));
   if (fa(4507)) { add('rerollAtkBlanks', 99, tt("True Strike: rola de novo os brancos.")); add('eyeToHit', 99, tt("True Strike: os olhos viram acertos.")); }

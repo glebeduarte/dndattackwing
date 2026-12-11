@@ -21,7 +21,7 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  activateNext, activationOrder, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
   controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
@@ -316,7 +316,7 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
 
 /* ---------- palco central ---------- */
 
-const ICON_OF: Record<string, string> = { Dodge: 'dodge', Target: 'target', Concentrate: 'concentrate', Charge: 'charge' };
+const ICON_OF: Record<string, string> = { Dodge: 'dodge', Target: 'target', Concentrate: 'concentrate', Charge: 'charge', Feint: 'feint' };
 const BAR_ICON = (a: string) => ICON_OF[a] ?? 'concentrate';
 
 function BigManeuver({ m }: { m?: Maneuver }) {
@@ -435,6 +435,7 @@ const ACT_DESC: Record<string, string> = {
   Target: tt("Recebe uma ficha de Alvo. No ataque desta rodada, você rola de novo os brancos e os olhos."),
   Concentrate: tt("Recebe uma ficha de Concentração. Transforma os olhos em acertos no ataque ou em esquivas na defesa."),
   Dodge: tt("Recebe uma ficha de Esquiva. Soma 1 esquiva ao rolar a defesa."),
+  Feint: tt("Ela dá um passo de lado: a base vai para a esquerda ou para a direita, à distância de um gabarito de Reta 1, com a mesma frente. Depois recebe Exaustão. Se a nova posição sobrepuser outra base ou peça do cenário, a Finta falha, ela fica onde estava e recebe Exaustão do mesmo jeito. Como na mesa, não dá para medir antes."),
   Charge: tt("Recebe uma ficha de Investida. No Combate, antes de escolher o alvo, você pode gastá-la para avançar com a Reta 1, mesmo passando por cima de outras bases. Depois disso ela só ataca corpo a corpo nesta rodada, com +1 dado contra quem estiver no arco frontal."),
 };
 
@@ -556,6 +557,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
   }, [g?.phase, g?.step, g?.report, g?.event, cur?.id]);
 
   const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string; uid?: number; free?: boolean } | null>(null);
+  const [ff, setFf] = useState('');
   const [useSaddle, setUseSaddle] = useState(false);
   const [useWc, setUseWc] = useState(false);
   const [alt, setAlt] = useState<AltChoice>('stay');
@@ -676,10 +678,12 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
       </section>
     );
   } else if (g.phase === 'ativar' && awaiting) {
-    const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? [...awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)), ...(canChargeAction(g, awaiting) ? ['Charge'] : [])] : [];
+    const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? [...awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)), ...(canChargeAction(g, awaiting) ? ['Charge'] : []), ...(canFeintAction(g, awaiting) ? ['Feint'] : [])] : [];
     const alts = altitudeOptions(g, awaiting);
     const altNow = alts.some((o) => o.id === alt) ? alt : 'stay';
-    const act = (a: PlayerAction) => { setPend(null); setAlt('stay'); update((x) => playerAction(x, a, undefined, altNow)); };
+    const act = (a: PlayerAction) => { setPend(null); setAlt('stay'); setFf(''); update((x) => playerAction(x, a, undefined, altNow)); };
+    const isFeint = pend?.a.kind === 'bar' && pend.a.action === 'Feint';
+    const ffSrc = pend && !isFeint && !pend.free ? freeFeintSource(g, awaiting, pend.a) : null;
     const ups = !awaiting.tokens.exhausted && canAct(awaiting) && !awaiting.noActionRound ? upgradeOptions(g, awaiting) : [];
     const altBox = alts.length > 1 && (
       <div className="act-alt">
@@ -703,7 +707,27 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
               <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>
               <p>{pend.desc}</p>
               {pend.uid !== undefined && <UpgradeCardText uid={pend.uid} />}
-              <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => { if (pend.free && pend.a.kind === 'upgrade') { const k = pend.a.key; setPend(null); update((x) => playerFreeAction(x, k)); } else act(pend.a); }}>{tt("Confirmar")}</button></div>
+              {isFeint ? (
+                <>
+                  <p className="st-kicker">{tt("Para onde ela vai")}</p>
+                  <div className="ai-tiles ai-tiles-sm gm-feint">
+                    {feintOptions(g, awaiting).map((o) => <Tile key={o.id} onClick={() => act({ kind: 'feint', id: o.id })}>{o.label}</Tile>)}
+                  </div>
+                  <div className="ai-actions"><button className="btn btn-ghost" onClick={() => setPend(null)}>{tt("Voltar")}</button></div>
+                </>
+              ) : (
+                <>
+                  {ffSrc && (
+                    <label className="gm-saddle gm-ff">{tt("Finta grátis depois da ação ({0})", ffSrc.name)}
+                      <select value={ff} onChange={(e) => setFf(e.target.value)}>
+                        <option value="">{tt("não fazer")}</option>
+                        {feintOptions(g, awaiting).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <div className="ai-actions"><button className="btn btn-ghost" onClick={() => { setPend(null); setFf(''); }}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => { if (pend.free && pend.a.kind === 'upgrade') { const k = pend.a.key; setPend(null); update((x) => playerFreeAction(x, k)); } else act(ffSrc && ff ? { ...pend.a, freeFeint: ff } : pend.a); }}>{tt("Confirmar")}</button></div>
+                </>
+              )}
             </div>
           ) :
           <div className="ai-tiles ai-tiles-sm">

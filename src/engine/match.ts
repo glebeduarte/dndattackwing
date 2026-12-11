@@ -3,12 +3,12 @@
 
 import type { Legion } from './engine';
 import { aiCreatureAction, afterManeuver, applyCritToHit, attackMods, doCreatureAction, modifyAttack, modifyDefense, staticBonus, type AttackCtx, type Mods } from './abilities';
-import { aiCardAction, applyCrit, canAct, canAttack, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, type DrawLog } from './damage';
+import { aiCardAction, applyCrit, canAct, canAttack, canBarAct, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, type DrawLog } from './damage';
 import {
   ACTION_NAME, rollAttack, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, warCasterSlot, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
-import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, overlaps, planOnTable, sizeOf, templateHit, type Pose, type Pt } from './table';
+import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, fwd, inArc, moveOnTable, offBoard, overlaps, planOnTable, right, sizeOf, SPEED_LEN, TEMPLATE_W, templateHit, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
 import {
   afterSpellHit, commandedBy, directSpell, directTargetOk, isZoneSpell, maxSpeedFor, onDamaged, placeZone, spellCombat, spellEndPhase, spellFrozen,
@@ -114,7 +114,8 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
 // melhorias sem "Ação:" e sem "Ataque:" cujo estado (desativada, descartada, fichas) o simulador acompanha:
 // Saddle of the Cavalier, Evil Sorcerer, Counterspell, Hellish Rebuke, War Caster e Spell Sniper
 // e as que reagem a sobrepor bases: Bulette, Aggressive Surge, Focused; e Slammed (2 fichas de duração)
-const DT_SLOTS = [4708, 4709, 4710, 3306, 2307, 1308, 5108, 5109, 5110, 5111, 3604, 3005, 3105, 2503];
+// e as da Finta: Sadistic Coward, Stealth, Ambush, Sweep, Exploit Weakness, Skulk
+const DT_SLOTS = [4708, 4709, 4710, 3306, 2307, 1308, 5108, 5109, 5110, 5111, 3604, 3005, 3105, 2503, 2006, 4007, 4506, 5106, 5505, 5504];
 /** Carta passiva ainda em jogo (não descartada nem desativada). */
 const liveSlot = (u: Unit, uid: number) => (u.specials ?? []).find((x) => x.uid === uid && !x.spent && !x.disabled && !(u.disabledUids ?? []).includes(uid)) ?? null;
 /** Bulette: se ela estiver no ar, a carta é descartada (mesmo desativada). */
@@ -405,10 +406,17 @@ function aiBarAction(g: Game, u: Unit, rng: Rng, ahead: boolean): string {
   if (cra) return tt("ação: {0}", doCreatureAction(u, cra.id));
   const ca = aiCardAction(u, ahead);
   if (ca) return tt("ação da carta: {0}", doCardAction(u, ca.key, rng));
+  const fo = canFeintAction(g, u) && canBarAct(u) ? aiFeint(g, u) : null;
+  if (fo) { lastAiAction = 'Feint'; return tt("ação {0}", doFeint(g, u, fo, rng)); }
   const act = chooseAction(u, ahead, chargeGood(g, u));
   applyAction(u, act);
   lastAiAction = act;
-  return act ? tt("ação {0}", ACTION_NAME[act]) : canAct(u) ? tt("sem ação") : tt("sem ação: está Atordoada");
+  let txt = act ? tt("ação {0}", ACTION_NAME[act]) : canAct(u) ? tt("sem ação") : tt("sem ação: está Atordoada");
+  // Finta grátis depois da ação (Invisibility, Cloak of Invisibility, Skulk)
+  const fsrc = act ? freeFeintSource(g, u, { kind: 'bar', action: act }) : null;
+  const ff = fsrc ? aiFeint(g, u) : null;
+  if (fsrc && ff) { if (fsrc.uid === 5504) fsrc.disabled = true; txt += `; ${tt("Finta grátis ({0})", fsrc.name)}: ${doFeint(g, u, ff, rng)}`; }
+  return txt;
 }
 let lastAiAction: string | null = null;
 
@@ -450,7 +458,10 @@ export function runActivation(g: Game, rng: Rng = Math.random) {
   while (g.phase === 'ativar' && !g.awaitingAction) activateNext(g, rng);
 }
 
-export type PlayerAction = { kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'upgrade'; key: string } | { kind: 'none' };
+export type PlayerAction = ({ kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'upgrade'; key: string } | { kind: 'feint'; id: string } | { kind: 'none' }) & {
+  /** Finta grátis depois da ação (Invisibility, Cloak of Invisibility ou Skulk): id da opção de Finta. */
+  freeFeint?: string;
+};
 
 /** Ação grátis do jogador (Evil Sorcerer): resolve e continua esperando a ação comum. */
 export function playerFreeAction(g: Game, key: string, rng: Rng = Math.random) {
@@ -472,6 +483,12 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
   if (a.kind === 'card') txt = tt("ação da carta: {0}", doCardAction(u, a.key, rng));
   if (a.kind === 'creature') txt = tt("ação: {0}", doCreatureAction(u, a.id));
   if (a.kind === 'sc') txt = tt("ação da aventura: {0}", hooksFor(g)?.doAction?.(g, u, a.id, rng) ?? tt("nada aconteceu"));
+  if (a.kind === 'feint') { const o = feintOptions(g, u).find((x) => x.id === a.id); txt = o ? doFeint(g, u, o, rng) : tt("sem ação"); }
+  if (a.freeFeint && u.alive && a.kind !== 'none') {
+    const src = freeFeintSource(g, u, a);
+    const o = feintOptions(g, u).find((x) => x.id === a.freeFeint);
+    if (src && o) { if (src.uid === 5504) src.disabled = true; txt += `; ${tt("Finta grátis ({0})", src.name)}: ${doFeint(g, u, o, rng)}`; }
+  }
   const line = `${u.name}: ${altTxt ? `${altTxt}; ` : ''}${txt}.`;
   g.feed.push(line); g.log.push(line);
   g.awaitingAction = null;
@@ -565,7 +582,7 @@ export function ancientLoreBlock(g: Game, u: Unit): string | null {
   for (const e of enemiesOf(g, u)) {
     if (!(e.upgradeUids ?? []).includes(5508)) continue;
     const r = arcsFromTable(e, [u], g.poses)[u.id];
-    if (r?.arc === 'F' && r.range) return tt("Ancient Lore de {0}: Dragão Ancião no arco frontal dela não faz Investida.", e.name);
+    if (r?.arc === 'F' && r.range) return tt("Ancient Lore de {0}: Dragão Ancião no arco frontal dela não faz Investida nem Finta.", e.name);
   }
   return null;
 }
@@ -643,6 +660,124 @@ export function doCharge(g: Game, u: Unit, speed: number, rng: Rng = Math.random
   g.log.push(line); g.feed.push(line);
   scCheck(g);
   return line;
+}
+
+/* ---------- Finta (Feint, p. 13 e 14) ---------- */
+
+export interface FeintOpt { id: string; side: -1 | 1; slide: -1 | 0 | 1; speed: 1 | 2; label: string }
+
+/** Pode fazer a ação de Finta agora (ícone na carta, sem Exaustão, sem Ancient Lore). */
+export const canFeintAction = (g: Game, u: Unit) => u.actions.includes('Feint') && !u.tokens.exhausted && !ancientLoreBlock(g, u);
+
+/** Fontes de Finta grátis depois da ação: Invisibility ou Cloak of Invisibility ativas, ou Skulk depois de Esquiva, Alvo ou Concentração. */
+export function freeFeintSource(g: Game, u: Unit, a: PlayerAction): { uid: number; name: string; disabled?: boolean } | null {
+  if (a.kind === 'feint' || u.tokens.exhausted || !u.actions.includes('Feint') || ancientLoreBlock(g, u)) return null;
+  const inv = u.effects?.find((e) => e.uid === 409 || e.uid === 5608);
+  if (inv) return { uid: inv.uid, name: inv.name };
+  const sk = liveSlot(u, 5504);
+  if (sk && a.kind === 'bar' && ['Dodge', 'Target', 'Concentrate'].includes(a.action)) return sk;
+  return null;
+}
+
+/** As posições possíveis da Finta: esquerda ou direita, com a base deslizada para a frente, no meio ou para trás.
+    Sweep troca o gabarito de Reta 1 pela Reta 2. */
+export function feintOptions(_g: Game, u: Unit): FeintOpt[] {
+  const out: FeintOpt[] = [];
+  const speeds: (1 | 2)[] = liveSlot(u, 5106) ? [1, 2] : [1];
+  for (const speed of speeds) for (const side of [-1, 1] as const) for (const slide of [1, 0, -1] as const) {
+    const label = `${side < 0 ? tt("Esquerda") : tt("Direita")}, ${slide > 0 ? tt("mais à frente") : slide < 0 ? tt("mais atrás") : tt("na mesma altura")}${speed === 2 ? tt(" (Sweep, Reta 2)") : ''}`;
+    out.push({ id: `${side < 0 ? 'L' : 'R'}${slide > 0 ? 'f' : slide < 0 ? 'b' : 'c'}${speed}`, side, slide, speed, label });
+  }
+  return out;
+}
+
+/** Onde a base termina: do lado, a uma Reta (ou duas) de distância, com a mesma frente. */
+function feintGeom(p: Pose, s: number, o: FeintOpt): { pose: Pose; path: Pt[] } {
+  const r = right(p.a), f = fwd(p.a);
+  const lat = o.side * (o.speed * SPEED_LEN + s), fw = o.slide * Math.max(0, s - TEMPLATE_W);
+  const a: Pt = { x: p.x + r.x * o.side * s / 2 + f.x * fw / 2, y: p.y + r.y * o.side * s / 2 + f.y * fw / 2 };
+  const b: Pt = { x: a.x + r.x * o.side * o.speed * SPEED_LEN, y: a.y + r.y * o.side * o.speed * SPEED_LEN };
+  return { pose: { x: p.x + r.x * lat + f.x * fw, y: p.y + r.y * lat + f.y * fw, a: p.a }, path: [a, b] };
+}
+
+/** A Finta falharia nessa posição? (sobrepõe base ou peça do cenário; com Sweep, o gabarito passa por outra criatura) */
+function feintBlocked(g: Game, u: Unit, o: FeintOpt): boolean {
+  const s = sizeOf(u);
+  const { pose, path } = feintGeom(g.poses[u.id], s, o);
+  const others = g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id]).map((x) => ({ p: g.poses[x.id], s: sizeOf(x) }));
+  const solids = hooksFor(g)?.solids?.(g, u) ?? [];
+  return overlaps(pose, s, [...others, ...solids]) || (o.speed === 2 && others.some((b) => templateHit(path, b.p, b.s) >= 0));
+}
+
+/** Faz a Finta: move de lado, recebe Exaustão (Sadistic Coward ou Stealth evitam) e usa Ambush e Exploit Weakness. */
+export function doFeint(g: Game, u: Unit, o: FeintOpt, _rng: Rng = Math.random): string {
+  const s = sizeOf(u);
+  const parts: string[] = [tt("Finta para a {0}", o.side < 0 ? tt("esquerda") : tt("direita"))];
+  if (o.speed === 2) { const sw = liveSlot(u, 5106); if (sw) { sw.disabled = true; parts[0] += tt(" com Sweep (Reta 2)"); } }
+  const ok = !feintBlocked(g, u, o);
+  if (!ok) parts.push(tt("a nova posição sobrepunha outra base ou peça: a Finta falhou e ela ficou onde estava"));
+  else {
+    const to = feintGeom(g.poses[u.id], s, o).pose;
+    g.poses[u.id] = to;
+    u.feinted = true;
+    if (offBoard(to, s)) {
+      const how = hooksFor(g)?.offBoard?.(g, u, to) ?? 'defeat';
+      if (how === 'defeat') { u.alive = false; parts.push(tt('saiu da mesa e foi derrotada')); }
+      else if (how === 'escape') { u.alive = false; u.escaped = true; parts.push(tt('saiu da área cumprindo o objetivo')); }
+      else g.poses[u.id] = bounceBack(to, s);
+    }
+  }
+  if (!u.alive) return parts.join('; ');
+  // Exaustão, ou a carta que a evita
+  const avoid = liveSlot(u, 2006) ?? liveSlot(u, 4007);
+  if (avoid) {
+    avoid.disabled = true;
+    parts.push(tt("{0} evitou a Exaustão", avoid.name));
+    if (avoid.uid === 4007 && ok && (u.identifiers ?? []).includes('Rogue') && canBarAct(u)) {
+      const act = chooseAction(u, Object.values(arcsFromTable(u, enemiesOf(g, u), g.poses)).some((v) => v.arc === 'F' && v.range && v.range <= 3));
+      if (act && act !== 'Charge') { applyAction(u, act); parts.push(tt("Stealth: ação grátis {0}", ACTION_NAME[act] ?? act)); }
+    }
+  } else { u.tokens.exhausted = true; parts.push(tt("recebeu Exaustão")); }
+  if (ok) {
+    for (const uid of [4506, 5505]) {
+      const sl = liveSlot(u, uid);
+      if (!sl) continue;
+      sl.disabled = true; sl.ready = 1;
+      u.effects = [...(u.effects ?? []).filter((e) => e.uid !== uid), { uid, name: sl.name, src: u.id, left: 1 }];
+      parts.push(uid === 4506 ? tt("Ambush: os alvos dela rolam 1 dado de defesa a menos nesta rodada") : tt("Exploit Weakness: o próximo ataque primário pode atravessar a Armadura"));
+    }
+  }
+  return parts.join('; ');
+}
+
+/** A IA faz a Finta quando sair do arco dos inimigos ou pôr um inimigo no próprio arco vale mais que a ação comum e a Exaustão. */
+export function aiFeint(g: Game, u: Unit): FeintOpt | null {
+  if (!u.actions.includes('Feint') || u.tokens.exhausted || ancientLoreBlock(g, u) || !g.poses[u.id]) return null;
+  const foes = enemiesOf(g, u);
+  const reach = u.attacks.length ? Math.max(...u.attacks.map((a) => a.range)) : 0;
+  const score = (p: Pose) => {
+    const poses = { ...g.poses, [u.id]: p };
+    const mine = arcsFromTable(u, foes, poses);
+    let v = 0;
+    for (const e of foes) {
+      const r = mine[e.id];
+      if (r?.arc === 'F' && r.range && r.range <= reach) v += 2;
+      const back = arcsFromTable(e, [u], poses)[u.id];
+      if (back?.arc === 'F' && back.range && back.range <= 3) v -= 3;
+    }
+    return v;
+  };
+  const now = score(g.poses[u.id]);
+  const cost = liveSlot(u, 2006) || liveSlot(u, 4007) ? 0.5 : 1.5;
+  let best: { o: FeintOpt; v: number } | null = null;
+  for (const o of feintOptions(g, u)) {
+    if (feintBlocked(g, u, o)) continue;
+    const p = feintGeom(g.poses[u.id], sizeOf(u), o).pose;
+    if (offBoard(p, sizeOf(u))) continue;
+    const v = score(p) - cost - (o.speed === 2 ? 0.5 : 0);
+    if (!best || v > best.v) best = { o, v };
+  }
+  return best && best.v - now >= 1.5 ? best.o : null;
 }
 
 /* ---------- Atropelo (Overrun, p. 26) e cartas que reagem a sobrepor bases ---------- */
@@ -1026,7 +1161,13 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     if (hc.hits + hc.crits > dodges && t.tokens.concentrate && eyesLeft) { dodges += eyesLeft; t.tokens.concentrate = false; notes.push(tt("{0} gastou Concentração: {1} olho(s) viraram esquiva.", t.name, eyesLeft)); }
     if (hc.hits + hc.crits > dodges && t.tokens.dodge) { dodges += 1; t.tokens.dodge = false; notes.push(tt("{0} gastou a ficha de Esquiva.", t.name)); }
     if (mods.usesOnce) t.usedOnce = true;
-    const armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : (o.penetrates || mods.penetrate) && !mods.noPenetrate ? 0 : effArmor(t);
+    let armor = t.fv !== undefined && !sm.ignoreFv ? t.fv : sm.armor !== undefined ? sm.armor : (o.penetrates || mods.penetrate) && !mods.noPenetrate ? 0 : effArmor(t);
+    // Exploit Weakness: no ataque com arma primária, se a Armadura ia desviar dano, atravessa e gasta o efeito
+    const ew = o.primary && armor > 0 ? att.effects?.find((e) => e.uid === 5505) : undefined;
+    if (ew && resolveDamage(hc.hits, hc.crits, dodges, armor).normal < resolveDamage(hc.hits, hc.crits, dodges, 0).normal) {
+      armor = 0; att.effects = att.effects!.filter((e) => e !== ew);
+      notes.push(tt("Exploit Weakness: o ataque atravessou a Armadura de {0}.", t.name));
+    }
     const res = resolveDamage(hc.hits, hc.crits, dodges, armor);
     reduceDamage(g, t, res, element, notes);
     notes.push(...afterSpellHit(att, t, o.special, res).filter(Boolean));
