@@ -4252,5 +4252,8 @@
   "parar e girar": "stop, turned",
   "Onde ela termina": "Where she ends",
   "Ela voou e terminaria sobre {0}, que está no solo. Pela regra, quem voa escolhe ficar na frente ou passar e ficar encostada do outro lado.": "She flew and would end on top of {0}, who is on the ground. By the rules, the flyer chooses to stay in front or move past and end touching on the other side.",
-  "Como foi uma Volta, ela também escolhe se gira 180°.": "Since it was a U-turn, she also chooses whether to turn 180°."
+  "Como foi uma Volta, ela também escolhe se gira 180°.": "Since it was a U-turn, she also chooses whether to turn 180°.",
+  "linha": "line",
+  "cone": "cone",
+  "estouro": "burst"
 }

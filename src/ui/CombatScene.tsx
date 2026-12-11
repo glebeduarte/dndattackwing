@@ -22,7 +22,7 @@ const ELEMENT: Record<string, { icon: string; pt: string }> = {
   disease: { icon: 'poison', pt: tt("Doença") }, negative: { icon: 'negative', pt: tt("Energia negativa") }, positive: { icon: 'positive', pt: tt("Energia positiva") },
 };
 export const elementInfo = (el?: string | null) => (el ? ELEMENT[el.toLowerCase()] : undefined);
-const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'estouro' };
+const AREA_PT: Record<string, string> = { Line: tt('linha'), Cone: tt('cone'), Burst: tt('estouro') };
 
 /** Recorte da ilustração da carta (canto superior direito), com o avatar e o nome como reserva. */
 export function CreatureArt({ uid, name, side, className = '' }: { uid?: number; name: string; side: 'me' | 'ai'; className?: string }) {
@@ -191,7 +191,7 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
       <div className={`cb-arena${beat === 'impact' ? ' is-clash' : ''}`}>
         <div className={`cb-fighter is-atk side-${r.side}${beat === 'impact' ? ' is-lunge' : ''}`}>
           <CreatureArt uid={r.attackerUid} name={r.attacker} side={r.side} />
-          <p className="cb-who">{mineAtk ? tt("Você") : 'IA'}  {tt("· ataca")}</p>
+          <p className="cb-who">{mineAtk ? tt("Você") : tt('IA')}  {tt("· ataca")}</p>
           <h3>{r.attacker}</h3>
         </div>
         <div className="cb-mid">
@@ -214,7 +214,7 @@ export function CombatScene({ r, onDone, anim = true }: { r: AttackReport; onDon
                 : target.atk.length ? <span className="cb-pop is-safe">0</span> : null
             )}
           </div>
-          <p className="cb-who">{defSide === 'me' ? tt("Você") : 'IA'}  {tt("· defende")}</p>
+          <p className="cb-who">{defSide === 'me' ? tt("Você") : tt('IA')}  {tt("· defende")}</p>
           <h3>{target.target}</h3>
           <HpBar hit={target} run={beat === 'done'} />
         </div>

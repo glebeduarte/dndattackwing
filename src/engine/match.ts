@@ -556,7 +556,7 @@ export interface AttackOption {
   sc?: string;
 }
 
-const AREA_PT: Record<string, string> = { Line: 'linha', Cone: 'cone', Burst: 'estouro' };
+const AREA_PT: Record<string, string> = { Line: tt('linha'), Cone: tt('cone'), Burst: tt('estouro') };
 
 /** Haste e Rapid Reload: dois ataques com arma primária no lugar de um. */
 const hasteFx = (u: Unit) => u.effects?.find((e) => e.uid === 123 || e.uid === 206);
