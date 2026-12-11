@@ -37,7 +37,7 @@ export const swooping = (u: Pick<Unit, 'swoop' | 'sc'>) => !!(u.swoop || u.sc?.s
 /** Pode trocar golpes corpo a corpo com o outro, pelo nível de voo. */
 export const meleeLevelOk = (a: Pick<Unit, 'air' | 'swoop' | 'sc'>, b: Pick<Unit, 'air' | 'swoop' | 'sc'>) => a.air === b.air || swooping(a) || swooping(b);
 
-export interface Tokens { dodge?: boolean; target?: boolean; concentrate?: boolean; exhausted?: boolean }
+export interface Tokens { dodge?: boolean; target?: boolean; concentrate?: boolean; charge?: boolean; exhausted?: boolean }
 
 export interface Unit {
   id: string;
@@ -75,6 +75,9 @@ export interface Unit {
   alignment?: string;
   identifiers?: string[];
   lastSpeed?: number;
+  /** Rodada em que gastou a ficha de Investida e avançou; chargeAir: estava no ar ao gastar (Soaring Assault). */
+  chargeRound?: number;
+  chargeAir?: boolean;
   usedOnce?: boolean;
   /** Habilidades impressas: Finta feita na rodada (Grixom), uso único por combate (Bastian, Barsh), bloqueio do Zeno. */
   feinted?: boolean;
@@ -198,9 +201,11 @@ export function chooseManeuver(u: Unit, s: Situation, rng: Rng): Maneuver | null
 export const ACTION_NAME: Record<string, string> = { Dodge: tt("Esquiva"), Target: tt("Adquirir alvo"), Concentrate: tt("Concentração"), Charge: tt("Investida"), Feint: tt("Finta") };
 
 /** Ação depois de mover. Com inimigo à frente, prepara o ataque; sem inimigo, se protege. */
-export function chooseAction(u: Unit, enemyAhead: boolean): string | null {
+export function chooseAction(u: Unit, enemyAhead: boolean, chargeGood = false): string | null {
   if (u.tokens.exhausted || !canBarAct(u)) return null;
-  const has = (a: string) => u.actions.includes(a);
+  const has = (a: string) => u.actions.includes(a) || (a === 'Charge' && !!u.effects?.some((e) => e.uid === 1703));
+  // Investida: só quando o avanço põe um inimigo ao alcance do corpo a corpo, ou quando ela não tem Alvo
+  if (chargeGood && has('Charge')) return 'Charge';
   if (enemyAhead) {
     const wants = (u.specials ?? []).filter((x) => x.kind === 'attack' && !x.spent && !x.disabled && x.ready <= 0).map((x) => x.needs);
     if (wants.includes('concentrate') && has('Concentrate') && !wants.includes('target')) return 'Concentrate';
@@ -219,6 +224,7 @@ export function applyAction(u: Unit, action: string | null) {
   if (action === 'Target') u.tokens.target = true;
   if (action === 'Concentrate') u.tokens.concentrate = true;
   if (action === 'Feint') u.feinted = true;
+  if (action === 'Charge') u.tokens.charge = true;
 }
 
 const ATK: AtkFace[] = ['hit', 'hit', 'hit', 'crit', 'eye', 'eye', 'blank', 'blank'];

@@ -8,7 +8,7 @@ import {
   ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, warCasterSlot, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
-import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, planOnTable, sizeOf, type Pose, type Pt } from './table';
+import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, overlaps, planOnTable, sizeOf, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
 import {
   afterSpellHit, commandedBy, directSpell, directTargetOk, isZoneSpell, maxSpeedFor, onDamaged, placeZone, spellCombat, spellEndPhase, spellFrozen,
@@ -386,7 +386,7 @@ function aiBarAction(g: Game, u: Unit, rng: Rng, ahead: boolean): string {
   if (cra) return tt("ação: {0}", doCreatureAction(u, cra.id));
   const ca = aiCardAction(u, ahead);
   if (ca) return tt("ação da carta: {0}", doCardAction(u, ca.key, rng));
-  const act = chooseAction(u, ahead);
+  const act = chooseAction(u, ahead, chargeGood(g, u));
   applyAction(u, act);
   lastAiAction = act;
   return act ? tt("ação {0}", ACTION_NAME[act]) : canAct(u) ? tt("sem ação") : tt("sem ação: está Atordoada");
@@ -487,6 +487,8 @@ export interface AttackOption {
   chain?: ChainStep['kind'];
   /** Usa o Spell Sniper (+1 de alcance): desativa a carta. */
   sniper?: boolean;
+  /** Dados a mais da Investida já somados em dice. */
+  charge?: number;
   /** Ataque do cenário (armadilha, empurrar a carroça), resolvido pelo gancho da aventura. */
   sc?: string;
 }
@@ -531,8 +533,131 @@ function chainOptions(g: Game, u: Unit, st: ChainStep): AttackOption[] {
 /** Todos os ataques possíveis daqui, com alvos já no arco e no alcance. */
 export function attackOptions(g: Game, u: Unit): AttackOption[] {
   const st = chainStep(g, u);
-  if (st) return chainOptions(g, u, st);
-  return baseOptions(g, u, false);
+  return chargeFilter(g, u, st ? chainOptions(g, u, st) : baseOptions(g, u, false));
+}
+
+/* ---------- Investida (Charge, p. 13 e 16) ---------- */
+
+/** Tem a ação de Investida: ícone na carta ou Bear Form ativa. */
+export const hasCharge = (u: Unit) => u.actions.includes('Charge') || !!u.effects?.some((e) => e.uid === 1703);
+/** Ancient Lore: um Dragão Ancião a Alcance 1-4 no arco frontal de quem tem a carta não faz a ação de Investida. */
+export function ancientLoreBlock(g: Game, u: Unit): string | null {
+  if (!(u.identifiers ?? []).includes('Ancient Dragon') || !g.poses[u.id]) return null;
+  for (const e of enemiesOf(g, u)) {
+    if (!(e.upgradeUids ?? []).includes(5508)) continue;
+    const r = arcsFromTable(e, [u], g.poses)[u.id];
+    if (r?.arc === 'F' && r.range) return tt("Ancient Lore de {0}: Dragão Ancião no arco frontal dela não faz Investida.", e.name);
+  }
+  return null;
+}
+/** Pode fazer a ação de Investida agora. */
+export const canChargeAction = (g: Game, u: Unit) => hasCharge(u) && !ancientLoreBlock(g, u);
+/** Gastou a ficha de Investida nesta rodada. */
+export const chargedNow = (g: Game, u: Unit) => u.chargeRound === g.round;
+/** Dados a mais por Investida no corpo a corpo pelo arco frontal: +1, e +1 do Soaring Assault se estava no ar. */
+const chargeDice = (u: Unit) => 1 + (u.chargeAir && (u.upgradeUids ?? []).includes(1205) ? 1 : 0);
+
+/** Depois da Investida: só corpo a corpo (Aaroqua deixa atacar à distância, sem o bônus), com +1 dado no arco frontal. */
+function chargeFilter(g: Game, u: Unit, list: AttackOption[]): AttackOption[] {
+  if (!chargedNow(g, u)) return list;
+  const ranged = (u.upgradeUids ?? []).includes(1015);
+  const arcs = arcsFromTable(u, enemiesOf(g, u), g.poses);
+  const bonus = chargeDice(u);
+  return list.filter((o) => o.sc || o.kind === 'Melee' || ranged).map((o) => {
+    if (o.sc || o.kind !== 'Melee' || o.effectOnly || (!o.dice && o.fixed)) return o;
+    if (!o.targets.some((t) => t.side !== u.side && arcs[t.id]?.arc === 'F')) return o;
+    const nd = o.dice + bonus;
+    const pb = o.primary && o.targets.length === 1 ? primSub(o, o.dice) : '';
+    const was = tt('{0} dados', o.dice);
+    const sub = pb && o.sub.startsWith(pb) ? primSub(o, nd) + o.sub.slice(pb.length) : o.sub.includes(was) ? o.sub.replace(was, tt('{0} dados', nd)) : o.sub;
+    return { ...o, dice: nd, charge: bonus, sub: `${sub} · ${tt("Investida: +{0} dado(s)", bonus)}` };
+  });
+}
+
+/** Velocidades da Investida que ela pode usar agora: Reta 1, ou Reta 2 com Momentum. Vazio se não tem a ficha. */
+export function chargeSpeeds(g: Game, u: Unit): number[] {
+  if (g.phase !== 'combate' || !u.alive || !u.tokens.charge || chargedNow(g, u) || isFrozen(g, u) || chainStep(g, u) || !g.poses[u.id]) return [];
+  if (!canAttack(u) || u.sc?.atkRound === g.round) return [];
+  return (u.upgradeUids ?? []).includes(2406) ? [1, 2] : [1];
+}
+
+/** Onde a criatura termina a Investida: reta à frente, podendo ficar sobre outra base. Peças do cenário fazem recuar. */
+function chargePose(g: Game, u: Unit, speed: number): Pose {
+  const p = g.poses[u.id], s = sizeOf(u);
+  const end = applyManeuver(p, { speed, col: 2 }, s).pose;
+  const solids = hooksFor(g)?.solids?.(g, u) ?? [];
+  if (!solids.length || !overlaps(end, s, solids)) return end;
+  for (let k = 0.9; k > 0; k -= 0.1) {
+    const q: Pose = { x: p.x + (end.x - p.x) * k, y: p.y + (end.y - p.y) * k, a: p.a };
+    if (!overlaps(q, s, solids)) return q;
+  }
+  return { ...p };
+}
+
+/** Gasta a ficha de Investida: avança com a Reta 1 (ou 2) antes de declarar o alvo. */
+export function doCharge(g: Game, u: Unit, speed: number, rng: Rng = Math.random): string {
+  if (!chargeSpeeds(g, u).includes(speed)) return '';
+  const s = sizeOf(u);
+  const to = chargePose(g, u, speed);
+  const path = [g.poses[u.id], to];
+  g.poses[u.id] = to;
+  u.tokens.charge = false; u.chargeRound = g.round; u.chargeAir = !!(u.flyer && u.air);
+  let line = tt("{0} gastou a ficha de Investida e avançou com a Reta {1}", u.name, speed) + ((u.upgradeUids ?? []).includes(2406) && speed === 2 ? tt(" (Momentum)") : '');
+  const over = g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id] && overlaps(to, s, [{ p: g.poses[x.id], s: sizeOf(x) }]));
+  if (over.length) line += tt(", parando sobre a base de {0}", over.map((x) => x.name).join(', '));
+  const h = hooksFor(g);
+  if (offBoard(to, s)) {
+    const how = h?.offBoard?.(g, u, to) ?? 'defeat';
+    if (how === 'defeat') { u.alive = false; line += tt(', saiu da mesa e foi derrotada'); }
+    else if (how === 'escape') { u.alive = false; u.escaped = true; line += tt(', saiu da área cumprindo o objetivo'); }
+    else g.poses[u.id] = bounceBack(to, s);
+  }
+  if (u.alive && h?.afterMove) for (const n of h.afterMove(g, u, path, rng)) line += `; ${n}`;
+  line += '.';
+  g.log.push(line); g.feed.push(line);
+  scCheck(g);
+  return line;
+}
+
+/** Simula a Investida e devolve os ataques que ela teria depois, sem mudar o jogo. */
+export function optionsAfterCharge(g: Game, u: Unit, speed: number): AttackOption[] {
+  const save = { p: g.poses[u.id], r: u.chargeRound, a: u.chargeAir };
+  const to = chargePose(g, u, speed);
+  if (offBoard(to, sizeOf(u))) return [];
+  g.poses[u.id] = to; u.chargeRound = g.round; u.chargeAir = !!(u.flyer && u.air);
+  try { return attackOptions(g, u); } finally { g.poses[u.id] = save.p; u.chargeRound = save.r; u.chargeAir = save.a; }
+}
+
+const optValue = (u: Unit, o: AttackOption) => ((o.effectOnly ? 3 : o.dice + o.fixed * 2) * Math.max(1, o.targets.filter((t) => t.side !== u.side).length - o.targets.filter((t) => t.side === u.side).length));
+
+/** A IA gasta a Investida (e com que velocidade) quando o melhor ataque depois do avanço vale mais que o de agora. 0 = não gasta. */
+export function aiCharge(g: Game, u: Unit): number {
+  const speeds = chargeSpeeds(g, u);
+  if (!speeds.length) return 0;
+  const best = (l: AttackOption[]) => Math.max(0, ...l.filter((o) => !o.sc).map((o) => optValue(u, o)));
+  const now = best(attackOptions(g, u));
+  let pick = 0, top = now;
+  for (const sp of speeds) { const v = best(optionsAfterCharge(g, u, sp)); if (v > top) { top = v; pick = sp; } }
+  return pick;
+}
+
+/** Na Ativação, vale a ação de Investida: o avanço põe um inimigo ao alcance do corpo a corpo que hoje está fora,
+    ou ela já está no corpo a corpo e não tem a ação de Alvo. */
+function chargeGood(g: Game, u: Unit): boolean {
+  if (!canChargeAction(g, u) || !g.poses[u.id] || !u.attacks.some((a) => a.type === 'Melee')) return false;
+  const reach = (p: Pose) => {
+    const save = g.poses[u.id];
+    g.poses[u.id] = p;
+    try {
+      const arcs = arcsFromTable(u, enemiesOf(g, u), g.poses);
+      return enemiesOf(g, u).some((e) => { const r = arcs[e.id]; return r?.arc === 'F' && r.range && meleeLevelOk(u, e) && u.attacks.some((a) => a.type === 'Melee' && a.arc !== 'Rear' && r.range! <= a.range + meleeBonusRange(u)); });
+    } finally { g.poses[u.id] = save; }
+  };
+  const s = sizeOf(u);
+  const speeds = (u.upgradeUids ?? []).includes(2406) ? [1, 2] : [1];
+  const after = speeds.some((sp) => { const q = applyManeuver(g.poses[u.id], { speed: sp, col: 2 }, s).pose; return !offBoard(q, s) && reach(q); });
+  if (!after) return false;
+  return !reach(g.poses[u.id]) || !u.actions.includes('Target');
 }
 
 function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
@@ -706,6 +831,7 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   const pre: string[] = [];
   if (saddleNote) pre.push(saddleNote);
   if (wc) pre.push(tt("{0}: +1 dado na magia.", wc.name));
+  if (o.charge) pre.push(tt("Investida: +{0} dado(s) no corpo a corpo pelo arco frontal.", o.charge));
   // Counterspell: a magia é anulada depois de pagar o custo
   if (o.special && isSpell(o.special) && spellWorthCountering(o)) {
     const cs = counterspell(g, att);

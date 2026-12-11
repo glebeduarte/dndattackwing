@@ -1284,7 +1284,7 @@ a.trail-card:hover { transform: translateY(-3px); border-color: var(--seal); }
   .ai-head { flex-direction: column; }
 }
 .ai-head-btns { display: flex; gap: 8px; }
-.ai-callout { padding: 10px 14px; border-radius: 12px; background: #f6e3df; font-size: 14px; line-height: 21px; }
+.ai-callout { padding: 10px 14px; border-radius: 12px; background: #f6e3df; color: #2b211c; font-size: 14px; line-height: 21px; }
 .ai-hit { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--control); }
 .ai-cardtext summary { cursor: pointer; font-size: 14px; color: var(--muted); }
 .ai-cardtext p { font-size: 14px; line-height: 21px; margin-top: 6px; white-space: pre-line; }
@@ -2458,3 +2458,5 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
   .lb-foot{flex-direction:column-reverse;align-items:stretch}
   .arena-lobby .lb-foot .ai-go{width:100%}
 }
+.gm-charge{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
+.gm-charge .ai-callout img{vertical-align:-4px;margin-right:4px}

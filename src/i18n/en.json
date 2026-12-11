@@ -4189,5 +4189,18 @@
   "Salvamento": "Saving",
   "Uma partida completa contra a IA. Você planeja os discos e escolhe ações e ataques; o app mede os movimentos, aplica as regras e rola os dados.": "A full game against the AI. You plan the dials and choose actions and attacks; the app measures movement, applies the rules and rolls the dice.",
   "construtor": "builder",
-  "gerador de legião": "legion generator"
+  "gerador de legião": "legion generator",
+  "Ancient Lore de {0}: Dragão Ancião no arco frontal dela não faz Investida.": "{0}'s Ancient Lore: an Ancient Dragon in her forward arc cannot Charge.",
+  "Investida: +{0} dado(s)": "Charge: +{0} die/dice",
+  "{0} gastou a ficha de Investida e avançou com a Reta {1}": "{0} spent the Charge token and moved forward with Straight {1}",
+  " (Momentum)": " (Momentum)",
+  ", parando sobre a base de {0}": ", ending on top of {0}'s base",
+  "Investida: +{0} dado(s) no corpo a corpo pelo arco frontal.": "Charge: +{0} die/dice on melee attacks in the forward arc.",
+  "Recebe uma ficha de Investida. No Combate, antes de escolher o alvo, você pode gastá-la para avançar com a Reta 1, mesmo passando por cima de outras bases. Depois disso ela só ataca corpo a corpo nesta rodada, com +1 dado contra quem estiver no arco frontal.": "Receives a Charge token. In Combat, before declaring a target, you may spend it to move forward with Straight 1, even over other bases. After that she can only make melee attacks this round, rolling +1 die against creatures in her forward arc.",
+  "Gastar a Investida: avançar com a Reta {0}": "Spend the Charge: move forward with Straight {0}",
+  "depois do avanço: {0}": "after moving: {0}",
+  "depois do avanço, nenhum inimigo fica ao alcance do corpo a corpo": "after moving, no enemy is within melee reach",
+  "Por 2 rodadas: +2 dados e +1 de alcance no corpo a corpo com a arma primária, e a ação de Investida. Magias e equipamentos ficam desativados enquanto durar.": "For 2 rounds: +2 dice and +1 range on primary weapon melee attacks, and the Charge action. Spells and equipment are disabled while it lasts.",
+  "Ela tem a ficha de Investida. Antes de escolher o alvo, pode gastá-la para avançar em linha reta, mesmo passando por cima de outras bases. Depois só ataca corpo a corpo nesta rodada, com +1 dado contra quem estiver no arco frontal.": "She has a Charge token. Before declaring a target, she may spend it to move straight forward, even over other bases. After that she can only make melee attacks this round, with +1 die against creatures in her forward arc.",
+  "Os ataques abaixo são sem a Investida.": "The attacks below are without the Charge."
 }

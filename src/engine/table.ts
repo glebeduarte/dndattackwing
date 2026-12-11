@@ -182,7 +182,7 @@ export function arcsFromTable(u: UnitWithBase, enemies: UnitWithBase[], poses: R
 
 import { availableManeuvers as _avail } from './opponent';
 
-function overlaps(p: Pose, s: number, others: { p: Pose; s: number }[]) {
+export function overlaps(p: Pose, s: number, others: { p: Pose; s: number }[]) {
   return others.some((o) => baseDistance(p, s, o.p, o.s) === 0);
 }
 export const offBoard = (p: Pose, s: number) => corners(p, s).some((c) => c.x < 0 || c.y < 0 || c.x > BOARD || c.y > BOARD);

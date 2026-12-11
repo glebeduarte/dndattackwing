@@ -21,7 +21,7 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  activateNext, activationOrder, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
   controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
@@ -59,6 +59,7 @@ function UnitRow({ u, active, onClick }: { u: Unit; active?: boolean; onClick?()
         {u.tokens.dodge && <img src="/icons/dodge.png" alt={tt("Esquiva")} title={tt("Esquiva")} width={16} height={16} />}
         {u.tokens.target && <img src="/icons/target.png" alt={tt("Alvo")} title={tt("Alvo")} width={16} height={16} />}
         {u.tokens.concentrate && <img src="/icons/concentrate.png" alt={tt("Concentração")} title={tt("Concentração")} width={16} height={16} />}
+        {u.tokens.charge && <img src="/icons/charge.png" alt={tt("Investida")} title={tt("Investida")} width={16} height={16} />}
         {u.tokens.exhausted && <span className="ai-tag">{tt("exausta")}</span>}
         {u.noActionRound && u.alive && <span className="ai-tag">{tt("sem ação")}</span>}
         {!!u.carry?.length && <span className="ai-tag">{tt("carrega")} {u.carry.length}  {tt("ficha(s)")}</span>}
@@ -315,7 +316,8 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
 
 /* ---------- palco central ---------- */
 
-const ICON_OF: Record<string, string> = { Dodge: 'dodge', Target: 'target', Concentrate: 'concentrate' };
+const ICON_OF: Record<string, string> = { Dodge: 'dodge', Target: 'target', Concentrate: 'concentrate', Charge: 'charge' };
+const BAR_ICON = (a: string) => ICON_OF[a] ?? 'concentrate';
 
 function BigManeuver({ m }: { m?: Maneuver }) {
   if (!m) return <div className="st-mv mv-w"><span>—</span></div>;
@@ -433,6 +435,7 @@ const ACT_DESC: Record<string, string> = {
   Target: tt("Recebe uma ficha de Alvo. No ataque desta rodada, você rola de novo os brancos e os olhos."),
   Concentrate: tt("Recebe uma ficha de Concentração. Transforma os olhos em acertos no ataque ou em esquivas na defesa."),
   Dodge: tt("Recebe uma ficha de Esquiva. Soma 1 esquiva ao rolar a defesa."),
+  Charge: tt("Recebe uma ficha de Investida. No Combate, antes de escolher o alvo, você pode gastá-la para avançar com a Reta 1, mesmo passando por cima de outras bases. Depois disso ela só ataca corpo a corpo nesta rodada, com +1 dado contra quem estiver no arco frontal."),
 };
 
 /* ---------- disco ---------- */
@@ -532,13 +535,17 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
 
   useEffect(() => {
     if (!g || g.phase !== 'combate' || g.report || g.event || !cur) return;
-    if (cur.side === 'ai' || !attackOptions(g, cur).length) {
+    if (cur.side === 'ai' || (!attackOptions(g, cur).length && !chargeSpeeds(g, cur).length)) {
       update((x) => {
         const u = x.units.find((y) => y.id === cur.id)!;
         if (u.side === 'ai') {
-          const o = aiChooseAttack(x, u);
+          // Investida: a IA decide se avança antes de escolher o alvo
+          const sp = aiCharge(x, u);
+          const chLine = sp ? doCharge(x, u, sp) : '';
+          const o = u.alive ? aiChooseAttack(x, u) : null;
           if (!o && chainStep(x, u)) { x.chain = null; x.extraTurn = null; }
           x.report = o ? resolveAttack(x, u.id, o, undefined, { saddle: aiUsesSaddle(u, o), warCaster: aiUsesWarCaster(u, o) }) : { attacker: u.name, side: 'ai', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || tt("Nenhuma criatura sua está no arco e no alcance dela.") };
+          if (chLine) { if (x.report.hits[0]) x.report.hits[0].notes.unshift(chLine); else x.report.text = `${chLine} ${x.report.text ?? ''}`.trim(); }
         } else {
           const ws = weaponStatus(x, u).filter((w) => !w.ok).map((w) => `${w.label}: ${w.why}`);
           x.report = { attacker: u.name, side: 'me', weapon: tt("nenhum ataque"), hits: [], drawn: [], text: whyNoAttack(u) || (ws.length ? ws.join(' ') : tt("Nenhuma criatura da IA está no arco e no alcance dela.")) };
@@ -669,7 +676,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
       </section>
     );
   } else if (g.phase === 'ativar' && awaiting) {
-    const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)) : [];
+    const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? [...awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)), ...(canChargeAction(g, awaiting) ? ['Charge'] : [])] : [];
     const alts = altitudeOptions(g, awaiting);
     const altNow = alts.some((o) => o.id === alt) ? alt : 'stay';
     const act = (a: PlayerAction) => { setPend(null); setAlt('stay'); update((x) => playerAction(x, a, undefined, altNow)); };
@@ -700,7 +707,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             </div>
           ) :
           <div className="ai-tiles ai-tiles-sm">
-            {bar.map((a) => <Tile key={a} onClick={() => setPend({ a: { kind: 'bar', action: a }, title: ACTION_NAME[a], desc: ACT_DESC[a] ?? '', icon: a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate' })}><img src={`/icons/${a === 'Target' ? 'target' : a === 'Dodge' ? 'dodge' : 'concentrate'}.png`} alt="" width={26} height={26} /> {ACTION_NAME[a]}</Tile>)}
+            {bar.map((a) => <Tile key={a} onClick={() => setPend({ a: { kind: 'bar', action: a }, title: ACTION_NAME[a], desc: ACT_DESC[a] ?? '', icon: BAR_ICON(a) })}><img src={`/icons/${BAR_ICON(a)}.png`} alt="" width={26} height={26} /> {ACTION_NAME[a]}</Tile>)}
             {creatureActions(awaiting).map((c) => <Tile key={c.id} onClick={() => setPend({ a: { kind: 'creature', id: c.id }, title: c.label, desc: tt("Ação especial da criatura. Usando ela, a criatura não ataca nesta rodada.") })} sub={tt("ela não ataca nesta rodada")}>{c.label}</Tile>)}
             {scActions(g, awaiting).map((c) => <Tile key={c.id} sub={tt("regra da aventura")} onClick={() => setPend({ a: { kind: 'sc', id: c.id }, title: c.label, desc: c.desc })}>{c.label}</Tile>)}
             {cardActions(awaiting).map((c) => <Tile key={c.key} onClick={() => setPend({ a: { kind: 'card', key: c.key }, title: c.label, desc: c.roll ? tt("Usa a ação para tentar se livrar da carta de dano: rola um dado e, se der certo, a carta vira para baixo.") : tt("Usa a ação para virar esta carta de dano para baixo. O efeito dela acaba, mas o dano continua contando.") })}>{c.label}</Tile>)}
@@ -722,17 +729,33 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
     );
   } else if (g.phase === 'combate' && cur) {
     const opts = cur.side === 'me' && !g.report ? attackOptions(g, cur) : [];
+    const chs = cur.side === 'me' && !g.report ? chargeSpeeds(g, cur) : [];
     panel = (
       <section className="ai-card ai-ask">
         <p className="ai-kicker">{tt("Combate ·")} {g.step + 1}  {tt("de")} {order.length}  {tt("· nível")} {cur.level}</p>
         {g.step === 0 && !g.report && <Feed lines={g.feed} />}
-        {g.report ? <p className="muted">{tt("Resultado no centro da tela.")}</p> : opts.length ? (
+        {g.report ? <p className="muted">{tt("Resultado no centro da tela.")}</p> : opts.length || chs.length ? (
           <>
             <h2>{tt("Ataque de")} <span className="ai-name is-me">{cur.name}</span></h2>
             {chainStep(g, cur) ? (
               <p className="ai-callout">{chainStep(g, cur)!.kind === 'claw' ? tt("Close Quarters: depois da Mordida a Alcance 1, ela ataca o mesmo alvo com as Garras. Restam {0} ataque(s) na sequência.", g.chain!.queue.length) : chainStep(g, cur)!.kind === 'haste' ? tt("Haste: escolha o 2º ataque com arma primária, com 1 dado a menos.") : tt("Wise Counselor: um ataque a mais nesta rodada. Se atacar, ela recebe Exaustão.")}</p>
             ) : <p className="muted">{tt("Só aparecem os ataques com alvo no arco e no alcance. O app rola os dados e gasta as suas fichas de Alvo e Concentração.")}</p>}
             {!chainStep(g, cur) && <WeaponList g={g} u={cur} />}
+            {chs.length > 0 && (
+              <div className="gm-charge">
+                <p className="ai-callout"><img src="/icons/charge.png" alt="" width={18} height={18} /> {tt("Ela tem a ficha de Investida. Antes de escolher o alvo, pode gastá-la para avançar em linha reta, mesmo passando por cima de outras bases. Depois só ataca corpo a corpo nesta rodada, com +1 dado contra quem estiver no arco frontal.")}{opts.length ? ` ${tt("Os ataques abaixo são sem a Investida.")}` : ''}</p>
+                {chs.map((sp) => {
+                  const after = optionsAfterCharge(g, cur, sp).filter((o) => o.charge);
+                  const names = [...new Set(after.map((o) => `${o.label} → ${o.targets[0]?.name} (${o.dice})`))];
+                  return (
+                    <button key={sp} type="button" className="ai-tile ai-weapon is-chain" onClick={() => update((x) => { doCharge(x, x.units.find((y) => y.id === cur.id)!, sp); })}>
+                      <span className="ai-tile-main">{tt("Gastar a Investida: avançar com a Reta {0}", sp)}{sp === 2 ? tt(" (Momentum)") : ''}</span>
+                      <span className="ai-tile-sub">{names.length ? tt("depois do avanço: {0}", names.join(', ')) : tt("depois do avanço, nenhum inimigo fica ao alcance do corpo a corpo")}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {saddleSlot(cur) && opts.some((o) => o.primary) && (
               <label className="gm-saddle"><input type="checkbox" checked={useSaddle} onChange={(e) => setUseSaddle(e.target.checked)} /> {tt("{0}: +1 dado no ataque com arma primária (põe 2 fichas de duração)", saddleSlot(cur)!.name)}</label>
             )}
