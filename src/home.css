@@ -795,3 +795,24 @@
 .h-tool, .h-tools a { background: var(--bg-200); color: var(--ink); }
 .sc-list, .sc-read { background: var(--bg-200); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .sc-points i { background: linear-gradient(90deg, var(--gold) 98%, rgba(255,255,255,.15) 98%); }
+
+/* topo fixo: faixa de aviso + menu (estrutura do D&D Beyond) */
+.h-top { position: fixed; z-index: 50; top: 0; left: 0; right: 0; }
+.h-top .h-nav { position: relative; }
+.h-top.is-solid .aw-promo { display: none; }
+.h-tagline { display: flex; align-items: center; gap: 10px; margin-top: -8px !important; }
+.h-tagline em { font-style: italic; font-weight: 700; font-size: 17px; color: var(--ink-body); }
+
+/* Explore mais: cabeçalho centralizado e painel rebaixado */
+.h-explore { padding: clamp(72px, 10vw, 140px) var(--h-pad); display: flex; flex-direction: column; gap: 40px; background: var(--bg-000); }
+.h-explore .aw-panel { width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
+
+/* aventuras da home em moldura dourada chanfrada */
+.h-adv-tile { border-radius: 0; clip-path: var(--clip-chamfer); background: var(--gold-line); padding: 2px; }
+.h-adv-tile img { clip-path: var(--clip-chamfer); }
+.h-adv-tile::after { inset: 2px; clip-path: var(--clip-chamfer); }
+.h-adv-tile:hover, .h-adv-tile:focus-visible { background: var(--gold); box-shadow: none; }
+.h-adv-title { font-family: var(--display); font-weight: 800; font-size: 19px; }
+/* menu sempre sólido, como o cabeçalho do D&D Beyond */
+.h-top .h-nav { background: var(--bg-100); border-bottom: 1px solid var(--line-strong); padding-top: 12px; padding-bottom: 12px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.h-top.is-solid .h-nav { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }

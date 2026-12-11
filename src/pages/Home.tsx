@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { TwoTone } from '../ui/PageHead';
+import { NewsPanel, PromoBar, SectionHeader, Tag } from '../ui/ds';
 import { Link } from '../ui/router';
 import { Mark } from '../ui/Mark';
 import { BackToTop } from '../ui/BackToTop';
@@ -97,6 +98,11 @@ export function Home() {
   return (
     <div className="home" ref={root}>
       <BackToTop />
+      <div className={`h-top${navSolid ? ' is-solid' : ''}`}>
+      <PromoBar id="op-2026-12">
+        {tt("Os cenários do Organized Play voltaram, com mapa desenhado e o PDF original.")}{' '}
+        <Link to="/aventuras">{tt("Ver os cenários")}</Link>
+      </PromoBar>
       <header className={`h-nav${navSolid ? ' is-solid' : ''}`}>
         <Link to="/" className="h-brand"><Mark size={30} light /> <span><span className="gold">Attack</span> Wing</span></Link>
         <nav aria-label={tt("Seções")} ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
@@ -111,6 +117,7 @@ export function Home() {
         <Link className="h-btn h-btn-sm" to="/arena">{tt("Jogar agora")}</Link>
         <LangSwitch className="h-lang" />
       </header>
+      </div>
 
       <section className="h-hero" aria-labelledby="h-title">
         <img className="h-hero-art" src="/home/keyart.webp" alt={tt("Dragão de escamas prateadas solta um sopro de gelo contra uma criatura de cristal")} />
@@ -118,6 +125,7 @@ export function Home() {
         <div className="h-hero-copy">
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
           <h1 id="h-title"><span className="h-title-line"><span><TwoTone>{tt("Jogue D&D Attack Wing no navegador")}</TwoTone></span></span></h1>
+          <p className="h-tagline"><Tag>{tt("Grátis")}</Tag> <em>{tt("Sem cadastro, direto no navegador")}</em></p>
           <p className="h-lead">
             {tt("Uma mesa virtual em escala para jogar contra a IA, de graça e sem cadastro. Escolha uma partida livre ou uma das {0} aventuras das campanhas, gire os discos das suas criaturas e enfrente a legião adversária.", PLAYABLE_ADVENTURES.length)}
           </p>
@@ -344,20 +352,35 @@ export function Home() {
         </div>
       </section>
 
+      <section className="h-explore" aria-labelledby="explore-title">
+        <SectionHeader id="explore-title" title={tt("Explore mais")}>
+          {tt("Capítulos das campanhas, aventuras criadas no portal e os cenários do Organized Play.")}
+        </SectionHeader>
+        <NewsPanel
+          all={tt("Tipo de aventura")}
+          more={{ href: '/aventuras', label: tt("Ver todas as aventuras") }}
+          tabs={[
+            { key: 'portal', label: tt("Portal"), items: stats.explore.portal.map(trItem) },
+            { key: 'campanhas', label: tt("Campanhas"), items: stats.explore.campanhas.map(trItem) },
+            { key: 'op', label: tt("Organized Play"), items: stats.explore.op.map(trItem) },
+          ]}
+        />
+      </section>
+
       <section className="h-invite" aria-labelledby="invite-title">
         <img className="h-invite-mark" src="/brand-dragon-light.png" width={329} height={362} alt="" aria-hidden />
         <div className="h-invite-copy h-reveal">
           <h2 id="invite-title"><TwoTone>{tt("A mesa está pronta")}</TwoTone></h2>
           <p>{tt("Abra a Arena, escolha a aventura e o lado, e a IA joga o outro. A partida fica salva no navegador e continua de onde parou.")}</p>
           <div className="h-cta">
-            <Link className="h-btn h-btn-light" to="/arena">{tt("Jogar agora")}</Link>
+            <Link className="h-btn" to="/arena">{tt("Jogar agora")}</Link>
             <Link className="h-link h-link-light" to="/construtor">{tt("Montar uma legião")}</Link>
           </div>
         </div>
       </section>
 
       <footer className="h-footer">
-        <p className="h-footer-name"><Mark size={26} light /> Attack Wing</p>
+        <p className="h-footer-name"><Mark size={26} light /> <span><span className="gold">Attack</span> Wing</span></p>
         <p>
           
           {tt("Ferramenta de fã, gratuita e sem fins comerciais. D&D Attack Wing, nomes, textos, ilustrações e ícones das cartas são da WizKids e da Wizards of the Coast. Dados reconstruídos a partir do antigo construtor do dndaw.com.")}
@@ -366,5 +389,10 @@ export function Home() {
     </div>
   );
 }
+
+/* Itens do painel Explore mais, com o texto no idioma do site. */
+const trItem = (x: (typeof stats.explore.portal)[number]) => ({
+  ...x, title: tt(x.title), kicker: tt(x.kicker), meta: x.meta.replace(' por lado', tt(" por lado")),
+});
 
 /* Uma carta sai do monte e vira. */

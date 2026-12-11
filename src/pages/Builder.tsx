@@ -101,7 +101,7 @@ export function Builder() {
         <PageHead group="Montar" title={<span className="legion-title"><input aria-label={tt("Nome da legião")} value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} /></span>} actions={<>
             <button className="btn btn-secondary only-wide" onClick={() => (legion.creatures.length ? setPrinting(true) : notify('info', tt("Não há o que imprimir ainda.")))}>{tt("Imprimir")}</button>
             <button className="btn btn-secondary" onClick={() => setAnalyzing(true)}>{tt("Analisar")}</button>
-            <button className="btn btn-primary" onClick={() => (legion.creatures.length ? navigate(`/arena?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || tt("Legião do construtor"))}`) : notify('info', tt("Monte a legião antes de jogar.")))}>{tt("Jogar contra a IA")}</button>
+            <button className="btn btn-secondary" onClick={() => (legion.creatures.length ? navigate(`/arena?legiao=${encodeLegion(legion)}&nome=${encodeURIComponent(name || tt("Legião do construtor"))}`) : notify('info', tt("Monte a legião antes de jogar.")))}>{tt("Jogar contra a IA")}</button>
             <details className="file-menu">
               <summary className="btn btn-secondary" aria-label={tt("Mais ações")}>{tt("Mais")}</summary>
               <div className="file-menu-pop">

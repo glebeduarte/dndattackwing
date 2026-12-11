@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '../ui/router';
 import { ADVENTURES, CAMPAIGNS, CHAPTER_HOOKS, STAGES, coverFor, type Adventure } from '../data/adventures';
 import { tt } from '../i18n/t';
+import { TwoTone } from '../ui/PageHead';
 import { OpSection } from './OrganizedPlay';
 
 const art = (a: Adventure) => a.hero ?? a.cover ?? coverFor(a.chapter);
@@ -25,7 +26,7 @@ export function AdvFeature({ onOpen }: { onOpen(a: Adventure): void }) {
       {feats.map((f, j) => <img key={f.slug} src={f.hero} alt="" aria-hidden className={j === i ? 'is-on' : ''} style={f.heroPosition ? { objectPosition: f.heroPosition } : undefined} />)}
       <div className="mv-feat-copy">
         <p className="mv-k">{a.campaign ? tt("Capítulo de campanha") : tt("Aventura do portal")} · {pts(a)}  {tt("pontos")}</p>
-        <h1>{a.title}</h1>
+        <h1><TwoTone>{a.title}</TwoTone></h1>
         <p className="mv-t">{a.theme ?? a.synopsis[0]}</p>
         <button className="btn btn-primary" onClick={() => onOpen(a)}>{tt("Ver a aventura")}</button>
       </div>
@@ -48,7 +49,7 @@ function Poster({ a, code, onOpen }: { a: Adventure; code?: string; onOpen(a: Ad
     <button className={`mv-poster${im ? '' : ' no-img'}`} onClick={() => onOpen(a)}>
       {im && <img src={im} alt="" loading="lazy" />}
       {code && <span className="mv-n">{code}</span>}
-      <span className="mv-pts">{pts(a)}</span>
+      <span className="mv-pts aw-tag aw-tag-quiet">{pts(a)} pts</span>
       <span className="mv-c">
         <b>{a.title}</b>
         {a.original !== a.title && <small>{a.original}</small>}
@@ -81,7 +82,7 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
       {camps.map(({ c, total, stages }) => (
         <section key={c.slug} className="mv-camp" aria-labelledby={`c-${c.slug}`}>
           <div className="mv-camp-head">
-            <div><h2 id={`c-${c.slug}`}>{c.title}</h2><p>{c.summary}</p></div>
+            <div><h2 id={`c-${c.slug}`}><TwoTone>{c.title}</TwoTone></h2><p>{c.summary}</p></div>
             <span className="mv-prog">{total}  {tt("capítulos com guia")}</span>
           </div>
           {stages.map((s) => (
@@ -98,7 +99,7 @@ export function AdvMural({ onOpen }: { onOpen(a: Adventure): void }) {
       {(tab === 'todas' || tab === 'portal') && portal.length > 0 && (
         <section className="mv-camp" aria-labelledby="c-portal">
           <div className="mv-camp-head">
-            <div><h2 id="c-portal">{tt("Aventuras do portal")}</h2><p>{tt("Cenários criados aqui, com mapa, terrenos para imprimir e legião sugerida para cada lado. Jogam sozinhos ou entre os capítulos de uma campanha.")}</p></div>
+            <div><h2 id="c-portal"><TwoTone>{tt("Aventuras do portal")}</TwoTone></h2><p>{tt("Cenários criados aqui, com mapa, terrenos para imprimir e legião sugerida para cada lado. Jogam sozinhos ou entre os capítulos de uma campanha.")}</p></div>
             <span className="mv-prog">{portal.length}  {tt("aventuras")}</span>
           </div>
           <div className="mv-stage"><div className={`mv-wall${portal.length >= 4 ? ' is-first' : ''}`}>{portal.map((a) => <Poster key={a.slug} a={a} onOpen={onOpen} />)}</div></div>

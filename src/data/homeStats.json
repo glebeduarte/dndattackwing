@@ -380,5 +380,118 @@
    "more": true
   }
  ],
- "op": 14
+ "op": 14,
+ "explore": {
+  "campanhas": [
+   {
+    "href": "/aventuras/roubo-no-covil",
+    "title": "Roubo no covil",
+    "kicker": "O Cemitério Primordial",
+    "meta": "50 x 50 pts",
+    "img": "/aventuras/galadaeros.svg"
+   },
+   {
+    "href": "/aventuras/emboscada-no-vale",
+    "title": "Emboscada no vale",
+    "kicker": "O Cemitério Primordial",
+    "meta": "55 x 55 x 55 pts",
+    "img": "/aventuras/balagos.svg"
+   },
+   {
+    "href": "/aventuras/dominio-da-rainha-verde",
+    "title": "O domínio da Rainha Verde",
+    "kicker": "O Cemitério Primordial",
+    "meta": "45 x 60 pts",
+    "img": "/aventuras/claugiyliamatar.svg"
+   },
+   {
+    "href": "/aventuras/fortaleza-rivergard",
+    "title": "A fortaleza Rivergard",
+    "kicker": "O Mal Elemental",
+    "meta": "120 x 150 pts",
+    "img": "/aventuras/rivergard.svg"
+   },
+   {
+    "href": "/aventuras/mosteiro-da-pedra-sagrada",
+    "title": "O mosteiro da Pedra Sagrada",
+    "kicker": "O Mal Elemental",
+    "meta": "100 x 120 pts",
+    "img": "/aventuras/pedra-sagrada.svg"
+   }
+  ],
+  "portal": [
+   {
+    "href": "/aventuras/altares-do-vale-das-cinzas",
+    "title": "Os altares do Vale das Cinzas",
+    "kicker": "Aventura do portal",
+    "meta": "120 x 120 pts",
+    "img": "/aventuras/altares-do-vale-das-cinzas.webp"
+   },
+   {
+    "href": "/aventuras/emboscada-na-ponte-de-boareskyr",
+    "title": "Emboscada na Ponte de Boareskyr",
+    "kicker": "Aventura do portal",
+    "meta": "120 x 120 pts",
+    "img": "/aventuras/hero-ponte-de-boareskyr-tile.webp"
+   },
+   {
+    "href": "/aventuras/o-poco-dos-dragoes",
+    "title": "O Poço dos Dragões",
+    "kicker": "Aventura do portal",
+    "meta": "160 x 160 pts",
+    "img": "/aventuras/hero-poco-dos-dragoes-tile.webp"
+   },
+   {
+    "href": "/aventuras/ninho-na-tempestade",
+    "title": "O ninho na tempestade",
+    "kicker": "Aventura do portal",
+    "meta": "60 x 55 pts",
+    "img": "/aventuras/hero-ninho-na-tempestade-tile.webp"
+   },
+   {
+    "href": "/aventuras/cerco-a-forja",
+    "title": "O cerco à forja de Ulfgar",
+    "kicker": "Aventura do portal",
+    "meta": "160 x 160 pts",
+    "img": "/aventuras/hero-cerco-a-forja-tile.webp"
+   }
+  ],
+  "op": [
+   {
+    "href": "/aventuras/op/o-preco-do-conhecimento",
+    "title": "O Preço do Conhecimento",
+    "kicker": "OP1 · Tirania dos Dragões",
+    "meta": "120 por lado",
+    "img": "/aventuras/op/tirania-dos-dragoes.webp"
+   },
+   {
+    "href": "/aventuras/op/o-orbe-de-devastacao",
+    "title": "O Orbe de Devastação",
+    "kicker": "OP7 · Mal Elemental",
+    "meta": "120 por lado",
+    "img": "/aventuras/op/mal-elemental.webp"
+   },
+   {
+    "href": "/aventuras/op/a-sela-do-cavaleiro",
+    "title": "A Sela do Cavaleiro",
+    "kicker": "OP9 · A Sela do Cavaleiro",
+    "meta": "120 por lado",
+    "img": "/aventuras/op/sela-do-cavaleiro.webp"
+   },
+   {
+    "href": "/aventuras/op/a-furia-de-yeenoghu",
+    "title": "A Fúria de Yeenoghu",
+    "kicker": "OP10 · Fúria dos Demônios",
+    "meta": "150 por lado",
+    "img": "/aventuras/op/furia-dos-demonios.webp"
+   },
+   {
+    "href": "/aventuras/op/invasao-a-masmorra",
+    "title": "Invasão à Masmorra",
+    "kicker": "OP13 · Eventos avulsos",
+    "meta": "150 por lado",
+    "img": "/aventuras/op/invasao-a-masmorra.webp"
+   }
+  ]
+ }
 }

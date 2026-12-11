@@ -4,7 +4,8 @@ import creaturesJson from './creatures.json';
 import upgradesJson from './upgrades.json';
 import { buildCatalog } from '../engine/engine';
 import type { CreatureData, UpgradeData } from '../engine/types';
-import { ADVENTURES, CAMPAIGNS } from './adventures';
+import { ADVENTURES, CAMPAIGNS, coverFor } from './adventures';
+import { OP_ADVENTURES, OP_SERIES } from './organizedPlay';
 
 export interface WaveSummary {
   wave: string;
@@ -57,5 +58,28 @@ export function computeHomeStats() {
     })),
     waves,
     op,
+    explore: exploreFeed(),
   };
+}
+
+/* Itens do painel "Explore mais" da home: três listas curtas, uma por aba. */
+export interface ExploreItem { href: string; title: string; kicker: string; meta: string; img: string | null }
+
+function exploreFeed(): Record<'campanhas' | 'portal' | 'op', ExploreItem[]> {
+  const pts = (a: (typeof ADVENTURES)[number]) => a.sides.map((s) => s.points).join(' x ');
+  const tile = (h?: string) => (h ? h.replace('.webp', '-tile.webp') : null);
+  const campanhas = CAMPAIGNS.flatMap((c) => ADVENTURES.filter((a) => a.campaign === c.slug).slice(0, 3).map((a) => ({
+    href: `/aventuras/${a.slug}`, title: a.title, kicker: c.title,
+    meta: `${pts(a)} pts`, img: tile(a.hero) ?? a.cover ?? coverFor(a.chapter) ?? null,
+  })));
+  const portal = ADVENTURES.filter((a) => a.origin === 'portal').slice(0, 5).map((a) => ({
+    href: `/aventuras/${a.slug}`, title: a.title, kicker: 'Aventura do portal',
+    meta: `${pts(a)} pts`, img: tile(a.hero) ?? a.cover ?? null,
+  }));
+  const seen = new Set<string>();
+  const op = OP_ADVENTURES.filter((a) => a.available && a.cover && !seen.has(a.cover) && seen.add(a.cover)).slice(0, 5).map((a) => ({
+    href: `/aventuras/op/${a.slug}`, title: a.title, kicker: `${a.code} · ${OP_SERIES.find((s) => s.slug === a.series)?.title ?? 'Organized Play'}`,
+    meta: (a.points ?? '').split(',')[0], img: a.cover ?? null,
+  }));
+  return { campanhas: campanhas.slice(0, 5), portal, op };
 }
