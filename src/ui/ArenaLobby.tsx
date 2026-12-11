@@ -6,7 +6,7 @@ import { tt } from '../i18n/t';
 
 const LIMITS: [string, string][] = [
   [tt("Medidas"), tt("Mesa, bases e gabaritos podem diferir alguns milímetros das peças oficiais.")],
-  [tt("Cartas"), tt("Algumas ações de melhoria (como Dimension Door, Fly e Time Stop) e a Investida (Charge) ainda não funcionam. Essas ações aparecem desativadas na partida.")],
+  [tt("Cartas"), tt("Algumas ações de melhoria (como Dimension Door, Fly e Time Stop) ainda não funcionam. Essas ações aparecem desativadas na partida.")],
   [tt("Charm e Suggestion"), tt("A criatura afetada fica sem ação e sem ataque, em vez de obedecer a quem lançou a magia.")],
   [tt("Aventuras"), tt("O app monta as legiões, sem artefatos, e decide o que o livreto deixa aos jogadores (pulsos, basiliscos, armadilhas). A IA ainda mira pouco os objetivos.")],
   [tt("Salvamento"), tt("A partida fica guardada só neste navegador.")],
