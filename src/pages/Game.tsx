@@ -10,6 +10,7 @@ import { CardText } from '../ui/bits';
 import { TableBoard, moveDuration } from '../ui/TableBoard';
 import { CombatScene, CreatureArt } from '../ui/CombatScene';
 import { setSfxOn, sfxMove, sfxTurn } from '../ui/sfx';
+import { MUSIC_VOL, musicPlay, musicStop, musicVolume, type MusicTrack } from '../ui/music';
 import { ArenaBar, ArenaEnd, useFullscreen } from '../ui/Arena';
 import { ArenaIntro } from '../ui/ArenaLobby';
 import { catalog, useStore } from '../store';
@@ -495,6 +496,16 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
   useEffect(() => save(g), [g]);
   useEffect(() => setSfxOn(settings.sound !== false), [settings.sound]);
 
+  // Música da Arena: uma faixa na abertura (escolha do modo e das legiões), outra da primeira fase da partida até o fim.
+  const track: MusicTrack | null = !arena ? null : !g || incoming ? 'lobby' : g.phase !== 'acabou' ? 'battle' : null;
+  const musicOn = settings.music !== false;
+  useEffect(() => musicVolume(settings.musicVol ?? MUSIC_VOL), [settings.musicVol]);
+  useEffect(() => {
+    if (track && musicOn) musicPlay(track);
+    else musicStop({ reset: !track });
+  }, [track, musicOn]);
+  useEffect(() => () => musicStop({ reset: true, now: true }), []);
+
   // Durante o movimento a tela fica presa na mesa; o cartão do movimento só aparece quando a base para.
   const boardRef = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState<{ seq: number; name: string; side: 'me' | 'ai' } | null>(null);
@@ -601,6 +612,8 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
       g={g} fs={fs} canUndo={history.length > 0} onUndo={undo} onNew={newMatch} onLog={() => setShowLog((v) => !v)}
       sound={settings.sound !== false} onSound={() => setSettings({ sound: settings.sound === false })}
       dice={settings.diceAnim !== false} onDice={() => setSettings({ diceAnim: settings.diceAnim === false })}
+      music={musicOn} onMusic={() => setSettings({ music: !musicOn })}
+      musicVol={settings.musicVol ?? MUSIC_VOL} onMusicVol={(v) => setSettings({ musicVol: v, music: v > 0 ? true : musicOn })}
     />
   );
 

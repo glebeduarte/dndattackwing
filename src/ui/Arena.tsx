@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from './router';
 import { DIFFICULTY, left, winner, type Game } from '../engine/match';
 import { CreatureArt } from './CombatScene';
@@ -39,6 +39,8 @@ const I = {
   full: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   exitFull: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  music: <><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></>,
+  musicOff: <><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /><path d="M3 3l18 18" /></>,
 };
 const Icon = ({ d }: { d: keyof typeof I }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{I[d]}</svg>
@@ -49,11 +51,12 @@ const PHASES: [Game['phase'], string][] = [['posicionar', tt("Posicionar")], ['p
 export function ArenaBar(p: {
   g: Game | null; fs: ReturnType<typeof useFullscreen>; canUndo: boolean; onUndo(): void; onNew(): void; onLog(): void;
   sound: boolean; onSound(): void; dice: boolean; onDice(): void;
+  music: boolean; onMusic(): void; musicVol: number; onMusicVol(v: number): void;
 }) {
   const { g } = p;
   return (
     <header className="arena-bar">
-      <Link className="arena-exit" to="/"><Icon d="back" />{tt("Portal")}</Link>
+      <Link className="arena-exit" to="/" aria-label={tt("Portal")}><Icon d="back" /><span className="arena-exit-t">{tt("Portal")}</span></Link>
       <span className="arena-logo">{tt("ARENA")}</span>
       {g && <span className="arena-round">{tt("Rodada")} {g.round}  {tt("· iniciativa")} {g.initiative === 'me' ? tt('sua') : tt("da IA")}{g.diff && g.diff !== 'normal' ? tt(" · IA {0}", DIFFICULTY[g.diff].label) : ''}</span>}
       {g && (
@@ -63,6 +66,7 @@ export function ArenaBar(p: {
       )}
       <div className="arena-tools">
         {g && <button type="button" className="arena-ic" onClick={p.onUndo} disabled={!p.canUndo} aria-label={tt("Desfazer")} title={tt("Desfazer")}><Icon d="undo" /></button>}
+        <MusicControl on={p.music} onToggle={p.onMusic} vol={p.musicVol} onVol={p.onMusicVol} />
         <button type="button" className="arena-ic" onClick={p.onSound} aria-pressed={p.sound} aria-label={p.sound ? tt("Desligar o som") : tt("Ligar o som")} title={p.sound ? tt("Som ligado") : tt("Som desligado")}><Icon d={p.sound ? 'sound' : 'mute'} /></button>
         <button type="button" className="arena-ic" onClick={p.onDice} aria-pressed={p.dice} aria-label={tt("Animação dos dados")} title={p.dice ? tt("Dados animados") : tt("Dados sem animação")}><Icon d="dice" /></button>
         {g && <button type="button" className="arena-ic" onClick={p.onLog} aria-label={tt("Histórico da partida")} title={tt("Histórico")}><Icon d="log" /></button>}
@@ -70,6 +74,42 @@ export function ArenaBar(p: {
         {g && <button type="button" className="arena-ic" onClick={p.onNew} aria-label={tt("Nova partida")} title={tt("Nova partida")}><Icon d="plus" /></button>}
       </div>
     </header>
+  );
+}
+
+/** Botão das músicas da Arena (abertura e partida): abre um painel com liga/desliga e volume. */
+function MusicControl({ on, onToggle, vol, onVol }: { on: boolean; onToggle(): void; vol: number; onVol(v: number): void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', out);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div className="arena-music" ref={box}>
+      <button type="button" className="arena-ic" aria-pressed={on} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((v) => !v)}
+        aria-label={tt("Música")} title={on ? tt("Música ligada") : tt("Música desligada")}><Icon d={on ? 'music' : 'musicOff'} /></button>
+      {open && (
+        <div className="arena-music-pop" role="dialog" aria-label={tt("Música")}>
+          <div className="arena-music-row">
+            <span className="arena-music-t">{tt("Música")}</span>
+            <button type="button" className={`arena-switch${on ? ' is-on' : ''}`} role="switch" aria-checked={on} onClick={onToggle}>
+              <span className="arena-switch-k" aria-hidden="true" />{on ? tt("Ligada") : tt("Desligada")}
+            </button>
+          </div>
+          <label className="arena-music-vol">
+            <span>{tt("Volume")}</span>
+            <input type="range" min={0} max={100} step={5} value={vol} disabled={!on} onChange={(e) => onVol(Number(e.target.value))} aria-valuetext={`${vol}%`} />
+            <output>{vol}%</output>
+          </label>
+          <p className="arena-music-note">{tt("Uma música na escolha da partida e outra durante a batalha. Os efeitos sonoros têm um botão próprio.")}</p>
+        </div>
+      )}
+    </div>
   );
 }
 

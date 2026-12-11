@@ -46,6 +46,10 @@ export interface Settings {
   diceAnim?: boolean;
   /** Efeitos sonoros no jogo contra a IA (padrão: ligado). */
   sound?: boolean;
+  /** Músicas da Arena, na abertura e na partida (padrão: ligadas). */
+  music?: boolean;
+  /** Volume das músicas da Arena, de 0 a 100 (padrão: 30). */
+  musicVol?: number;
 }
 
 const defaultSettings: Settings = {

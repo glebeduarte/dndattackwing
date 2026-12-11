@@ -4255,5 +4255,12 @@
   "Como foi uma Volta, ela também escolhe se gira 180°.": "Since it was a U-turn, she also chooses whether to turn 180°.",
   "linha": "line",
   "cone": "cone",
-  "estouro": "burst"
+  "estouro": "burst",
+  "Música": "Music",
+  "Música ligada": "Music on",
+  "Música desligada": "Music off",
+  "Ligada": "On",
+  "Desligada": "Off",
+  "Volume": "Volume",
+  "Uma música na escolha da partida e outra durante a batalha. Os efeitos sonoros têm um botão próprio.": "One track while you set up the match and another during the battle. Sound effects have their own button."
 }
