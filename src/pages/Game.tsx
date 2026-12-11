@@ -354,18 +354,23 @@ function Stage({ ev, report, onNext, nextLabel, anim, uidOf }: { ev?: GameEvent 
     const data = uid != null ? catalog.creatureByUid.get(uid) : undefined;
     body = (
       <div className="st-move">
-        <div className="st-move-head">
-          {(src || data) && (
-            <button type="button" className="st-unit st-unit-art" onClick={() => setZoom(true)} aria-label={tt("Ver a carta de {0}", ev.name)}>
-              <CreatureArt uid={uid} name={ev.name} side={ev.side} />
-              <small>{tt("Ver carta")}</small>
-            </button>
-          )}
-          <div>
-            <p className="st-kicker">{ev.side === 'ai' ? tt("A IA revela o disco") : tt("Você revela o disco")}</p>
-            <h2>{ev.name}</h2>
+        {(src || data) ? (
+          <button type="button" className={`st-hero side-${ev.side}`} onClick={() => setZoom(true)} aria-label={tt("Ver a carta de {0}", ev.name)}>
+            <CreatureArt uid={uid} name={ev.name} side={ev.side} className="st-hero-art" />
+            <span className="st-hero-cap">
+              <span className="st-kicker">{ev.side === 'ai' ? tt("A IA revela o disco") : tt("Você revela o disco")}</span>
+              <span className="st-hero-name">{ev.name}</span>
+            </span>
+            <span className="st-hero-zoom">{tt("Ver carta")}</span>
+          </button>
+        ) : (
+          <div className="st-move-head">
+            <div>
+              <p className="st-kicker">{ev.side === 'ai' ? tt("A IA revela o disco") : tt("Você revela o disco")}</p>
+              <h2>{ev.name}</h2>
+            </div>
           </div>
-        </div>
+        )}
         {zoom && (src || data) && createPortal(
           <div className="st-zoom" role="dialog" aria-label={tt("Carta de {0}", ev.name)} onClick={() => setZoom(false)}>
             {src ? <img src={src} alt={tt("Carta de {0}", ev.name)} width={375} height={525} /> : <div className="st-zoom-card" onClick={(e) => e.stopPropagation()}><CreatureCard data={data!} /></div>}
@@ -395,7 +400,7 @@ function Stage({ ev, report, onNext, nextLabel, anim, uidOf }: { ev?: GameEvent 
   if (!body) return null;
   return (
     <div className={`st-veil${report ? ' is-combat' : ''}`} role="dialog" aria-modal="false" aria-live="polite">
-      <div className={`st-card tone-${tone}${report ? tt(" is-wide is-combat") : ''}`} key={report ? `r${report.attacker}${report.weapon}` : ev?.seq}>
+      <div className={`st-card tone-${tone}${report ? ' is-wide is-combat' : ev?.kind === 'move' ? ' is-reveal' : ''}`} key={report ? `r${report.attacker}${report.weapon}` : ev?.seq}>
         {body}
         {ready && <div className="st-foot"><button className="btn btn-primary" autoFocus onClick={onNext}>{nextLabel}</button><span className="muted">{tt("ou Enter")}</span></div>}
       </div>
