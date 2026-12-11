@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '../ui/router';
-import { ADVENTURES, CAMPAIGNS, CHAPTER_HOOKS, STAGES, coverFor, type Adventure } from '../data/adventures';
+import { ADVENTURES, CAMPAIGNS, CHAPTER_HOOKS, STAGES, coverFor, coverStyle, type Adventure } from '../data/adventures';
 import { tt } from '../i18n/t';
 import { TwoTone } from '../ui/PageHead';
 import { OpSection } from './OrganizedPlay';
@@ -47,7 +47,7 @@ function Poster({ a, code, onOpen }: { a: Adventure; code?: string; onOpen(a: Ad
   const im = art(a);
   return (
     <button className={`mv-poster${im ? '' : ' no-img'}`} onClick={() => onOpen(a)}>
-      {im && <img src={im} alt="" loading="lazy" />}
+      {im && <img src={im} alt="" loading="lazy" style={!a.hero && !a.cover ? coverStyle(a.chapter) : undefined} />}
       {code && <span className="mv-n">{code}</span>}
       <span className="mv-pts aw-tag aw-tag-quiet">{pts(a)} pts</span>
       <span className="mv-c">

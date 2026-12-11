@@ -2130,6 +2130,27 @@ export const CHAPTER_COVER: Record<string, string> = {
   '10': 'janic',
   '11': 'borion',
 };
+/* Enquadramento da capa no pôster do mural (3:4): a arte é 16:9 e só cerca de 42% da largura aparece.
+   pos é o object-position horizontal que põe a criatura no centro do pôster; zoom aumenta a arte e
+   lift sobe a imagem (fração da altura do pôster) para a criatura sair de baixo do título. */
+export const COVER_FRAME: Record<string, { pos: string; zoom?: number; lift?: number }> = {
+  '2': { pos: '6% 50%', zoom: 1.2, lift: 0.2 },
+  '3.1': { pos: '95% 50%' },
+  '5.3': { pos: '0% 50%' },
+  '7.2': { pos: '14% 50%' },
+  '7.3': { pos: '6% 50%' },
+  '9': { pos: '80% 50%' },
+  '10': { pos: '82% 50%', zoom: 1.5, lift: 0.22 },
+  '11': { pos: '12% 50%' },
+};
+/** Estilo da imagem da capa no pôster, ou nada quando a capa não precisa de ajuste. */
+export const coverStyle = (chapter?: number | string) => {
+  const f = chapter !== undefined ? COVER_FRAME[String(chapter)] : undefined;
+  if (!f) return undefined;
+  const z = f.zoom ?? 1;
+  return { objectPosition: f.pos, ...(z !== 1 || f.lift ? { height: `calc(${z * 100}% - 4px)`, top: `${-(f.lift ?? 0) * 100}%` } : {}) };
+};
+
 export const coverFor = (chapter?: number | string) => {
   const name = chapter !== undefined ? CHAPTER_COVER[String(chapter)] : undefined;
   return name ? `/aventuras/${name}.svg` : undefined;
