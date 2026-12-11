@@ -78,6 +78,8 @@ export interface Unit {
   /** Rodada em que gastou a ficha de Investida e avançou; chargeAir: estava no ar ao gastar (Soaring Assault). */
   chargeRound?: number;
   chargeAir?: boolean;
+  /** Melhorias de Equipamento equipadas (Aggressive Surge desativa uma). */
+  gear?: number[];
   usedOnce?: boolean;
   /** Habilidades impressas: Finta feita na rodada (Grixom), uso único por combate (Bastian, Barsh), bloqueio do Zeno. */
   feinted?: boolean;

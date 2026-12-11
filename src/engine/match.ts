@@ -5,10 +5,10 @@ import type { Legion } from './engine';
 import { aiCreatureAction, afterManeuver, applyCritToHit, attackMods, doCreatureAction, modifyAttack, modifyDefense, staticBonus, type AttackCtx, type Mods } from './abilities';
 import { aiCardAction, applyCrit, canAct, canAttack, deepWoundCheck, doCardAction, effAgility, effArmor, effAttack, endPhaseCards, type DrawLog } from './damage';
 import {
-  ACTION_NAME, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, warCasterSlot, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
+  ACTION_NAME, rollAttack, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, warCasterSlot, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
-import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, overlaps, planOnTable, sizeOf, type Pose, type Pt } from './table';
+import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, inArc, moveOnTable, offBoard, overlaps, planOnTable, sizeOf, templateHit, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
 import {
   afterSpellHit, commandedBy, directSpell, directTargetOk, isZoneSpell, maxSpeedFor, onDamaged, placeZone, spellCombat, spellEndPhase, spellFrozen,
@@ -106,13 +106,24 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
         ...c.equipped.filter((x) => x && DT_SLOTS.includes(x.uid)).map((x) => dtSlot(x!.uid, x!.name, x!.data as { upgrade?: string; text?: string })),
       ],
       riders: c.equipped.filter(Boolean).map((x) => (x!.data as { classtype?: string }).classtype ?? '').filter((t) => /rider|mount/i.test(t)),
+      gear: c.equipped.filter((x) => x && (x.data as { upgrade?: string }).upgrade === 'Equipment').map((x) => x!.uid),
     };
-  });
+  }).map((u) => { buletteAir(u); return u; });
 }
 
 // melhorias sem "Ação:" e sem "Ataque:" cujo estado (desativada, descartada, fichas) o simulador acompanha:
 // Saddle of the Cavalier, Evil Sorcerer, Counterspell, Hellish Rebuke, War Caster e Spell Sniper
-const DT_SLOTS = [4708, 4709, 4710, 3306, 2307, 1308, 5108, 5109, 5110, 5111];
+// e as que reagem a sobrepor bases: Bulette, Aggressive Surge, Focused; e Slammed (2 fichas de duração)
+const DT_SLOTS = [4708, 4709, 4710, 3306, 2307, 1308, 5108, 5109, 5110, 5111, 3604, 3005, 3105, 2503];
+/** Carta passiva ainda em jogo (não descartada nem desativada). */
+const liveSlot = (u: Unit, uid: number) => (u.specials ?? []).find((x) => x.uid === uid && !x.spent && !x.disabled && !(u.disabledUids ?? []).includes(uid)) ?? null;
+/** Bulette: se ela estiver no ar, a carta é descartada (mesmo desativada). */
+function buletteAir(u: Unit): string {
+  const s = (u.specials ?? []).find((x) => x.uid === 3604 && !x.spent);
+  if (!s || !(u.flyer && u.air)) return '';
+  s.spent = true;
+  return tt("{0} ficou no ar e descartou a Bulette", u.name);
+}
 /** Spell Sniper pronto: +1 de alcance numa magia. */
 export const sniperSlot = (u: Unit) => (u.specials ?? []).find((x) => (x.uid === 5110 || x.uid === 5111) && !x.spent && !x.disabled && !(u.disabledUids ?? []).includes(x.uid)) ?? null;
 export const dtSlot = (uid: number, name: string, d: { upgrade?: string; text?: string }): Special => ({
@@ -254,7 +265,8 @@ export function changeAltitude(g: Game, u: Unit, c: AltChoice): string {
   if (c === 'takeoff') { u.air = true; if (hooksFor(g)?.swoopOnTakeoff) u.swoop = true; }
   onAltitude(g, u);
   const txt = { swoop: tt("deu um rasante"), unswoop: tt("saiu do rasante e voltou a voar alto"), land: tt("pousou"), takeoff: hooksFor(g)?.swoopOnTakeoff ? tt("decolou em rasante") : tt("decolou") }[c];
-  return [txt, ...(hooksFor(g)?.afterAltitude?.(g, u, c) ?? [])].join('; ');
+  const bu = c === 'takeoff' ? buletteAir(u) : '';
+  return [txt, ...(bu ? [bu] : []), ...(hooksFor(g)?.afterAltitude?.(g, u, c) ?? [])].join('; ');
 }
 
 /** Quantos inimigos a criatura conseguiria atacar daqui, numa altitude. */
@@ -322,8 +334,15 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
     const r = moveOnTable(u, plan, g.poses, g.units, h?.solids?.(g, u));
     path = r.path;
     bumped = r.bumped; over = r.over;
-    g.poses[u.id] = r.pose;
-    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? tt('verde') : plan.color === 'r' ? tt('vermelha') : tt('branca')})${r.over ? tt(", voou por cima de uma criatura no solo") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
+    // Atropelo: no solo, passar por um inimigo no solo pede o teste
+    const ideal = applyManeuver(from, plan, sizeOf(u)).pose;
+    const ov = overrun(g, u, from, ideal, r.pose, r.path, rng);
+    if (ov.stopped) { bumped = true; over = false; }
+    g.poses[u.id] = ov.pose;
+    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? tt('verde') : plan.color === 'r' ? tt('vermelha') : tt('branca')})${ov.stopped ? '' : r.over ? tt(", voou por cima de uma criatura no solo") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
+    for (const n of ov.notes) line += `; ${n}`;
+    const flown = r.over ? g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id] && onGround(x) && overlaps(ideal, sizeOf(u), [{ p: g.poses[x.id], s: sizeOf(x) }])) : [];
+    for (const n of afterOverlap(g, u, ov.through, [], flown, false)) line += `; ${n}`;
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
     if (offBoard(r.pose, sizeOf(u))) {
@@ -598,13 +617,20 @@ function chargePose(g: Game, u: Unit, speed: number): Pose {
 export function doCharge(g: Game, u: Unit, speed: number, rng: Rng = Math.random): string {
   if (!chargeSpeeds(g, u).includes(speed)) return '';
   const s = sizeOf(u);
-  const to = chargePose(g, u, speed);
-  const path = [g.poses[u.id], to];
+  const from = g.poses[u.id];
+  const ideal = chargePose(g, u, speed);
+  const f = { x: Math.sin((from.a * Math.PI) / 180), y: -Math.cos((from.a * Math.PI) / 180) };
+  const path = [{ x: from.x + f.x * s / 2, y: from.y + f.y * s / 2 }, { x: ideal.x + f.x * s / 2, y: ideal.y + f.y * s / 2 }];
+  // Atropelo: inimigos no solo que ela atravessa (quem fica sob a base no fim não pede teste)
+  const ov = overrun(g, u, from, ideal, ideal, path, rng);
+  const to = ov.pose;
   g.poses[u.id] = to;
   u.tokens.charge = false; u.chargeRound = g.round; u.chargeAir = !!(u.flyer && u.air);
   let line = tt("{0} gastou a ficha de Investida e avançou com a Reta {1}", u.name, speed) + ((u.upgradeUids ?? []).includes(2406) && speed === 2 ? tt(" (Momentum)") : '');
+  for (const n of ov.notes) line += `; ${n}`;
   const over = g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id] && overlaps(to, s, [{ p: g.poses[x.id], s: sizeOf(x) }]));
   if (over.length) line += tt(", parando sobre a base de {0}", over.map((x) => x.name).join(', '));
+  for (const n of afterOverlap(g, u, ov.through, over, [], true)) line += `; ${n}`;
   const h = hooksFor(g);
   if (offBoard(to, s)) {
     const how = h?.offBoard?.(g, u, to) ?? 'defeat';
@@ -617,6 +643,93 @@ export function doCharge(g: Game, u: Unit, speed: number, rng: Rng = Math.random
   g.log.push(line); g.feed.push(line);
   scCheck(g);
   return line;
+}
+
+/* ---------- Atropelo (Overrun, p. 26) e cartas que reagem a sobrepor bases ---------- */
+
+const onGround = (x: Unit) => !(x.flyer && x.air);
+/** Dados do Teste de Atropelo: 1 na base pequena, 2 na grande (3 na enorme, por extensão). */
+const overrunDice = (u: Unit) => { const s = sizeOf(u); return s >= 100 ? 3 : s >= 60 ? 2 : 1; };
+/** Acertos do teste: crítico vale 2. */
+const overrunScore = (n: number, rng: Rng) => rollAttack(n, rng).reduce((t, f) => t + (f === 'hit' ? 1 : f === 'crit' ? 2 : 0), 0);
+const lerpPose = (p: Pose, q: Pose, t: number): Pose => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, a: p.a + (((q.a - p.a + 540) % 360) - 180) * t });
+
+/** Criatura no solo cujo gabarito passa por um inimigo no solo: Teste de Atropelo contra cada um, na ordem do caminho.
+    Quem tira acertos iguais ou mais passa; quem tira menos para encostada na base. Quem fica sob a posição final
+    (batida, ou fim da Investida) não pede teste. ideal = fim da manobra sem batida; end = posição se passar por todos. */
+export function overrun(g: Game, u: Unit, from: Pose, ideal: Pose, end: Pose, path: Pt[], rng: Rng): { pose: Pose; through: Unit[]; notes: string[]; stopped: boolean } {
+  const out = { pose: end, through: [] as Unit[], notes: [] as string[], stopped: false };
+  if (!onGround(u) || path.length < 2) return out;
+  const s = sizeOf(u);
+  const cands = g.units
+    .filter((x) => x.alive && x.id !== u.id && x.side !== u.side && !x.obj && g.poses[x.id] && onGround(x))
+    .map((x) => ({ x, d: templateHit(path, g.poses[x.id], sizeOf(x)) }))
+    .filter((c) => c.d >= 0 && !overlaps(from, s, [{ p: g.poses[c.x.id], s: sizeOf(c.x) }]))
+    .sort((a, b) => a.d - b.d);
+  for (const { x } of cands) {
+    const other = [{ p: g.poses[x.id], s: sizeOf(x) }];
+    if (overlaps(ideal, s, other)) continue;
+    const a = overrunScore(overrunDice(u), rng), b = overrunScore(overrunDice(x), rng);
+    if (a >= b) { out.through.push(x); out.notes.push(tt("Atropelo: passou por {0} ({1} contra {2})", x.name, a, b)); continue; }
+    let k = 0;
+    for (let t = 0; t <= 1.0001; t += 0.02) { if (overlaps(lerpPose(from, ideal, t), s, other)) break; k = t; }
+    out.pose = lerpPose(from, ideal, k); out.stopped = true;
+    out.notes.push(tt("Atropelo: não passou por {0} ({1} contra {2}) e parou encostada nela (a ação continua valendo)", x.name, a, b));
+    break;
+  }
+  return out;
+}
+
+/** Depois de mover: Bulette (de quem move e de quem é sobreposto), Focused (de quem foi atravessado) e Aggressive Surge (Investida).
+    through = inimigos atravessados no solo; endOn = criaturas sob a base no fim; flown = criaturas no solo que uma voadora passou por cima. */
+function afterOverlap(g: Game, u: Unit, through: Unit[], endOn: Unit[], flown: Unit[], charging: boolean): string[] {
+  const out: string[] = [];
+  const touched = onGround(u) ? [...through, ...endOn].filter(onGround) : [];
+  // Bulette de quem move: quem ela sobrepõe no solo perde Investida, Alvo e Concentração
+  if (liveSlot(u, 3604) || (u.specials ?? []).some((x) => x.uid === 3604 && !x.spent)) {
+    for (const x of touched) {
+      if (!x.tokens.charge && !x.tokens.target && !x.tokens.concentrate) continue;
+      x.tokens.charge = false; x.tokens.target = false; x.tokens.concentrate = false;
+      out.push(tt("Bulette: {0} perdeu as fichas de Investida, Alvo e Concentração", x.name));
+    }
+  }
+  // Bulette de quem é sobreposto: desativa para tirar as ações de quem passou (só vale antes da ação, na Ativação)
+  if (g.phase === 'ativar' && !u.noActionRound) {
+    for (const x of touched) {
+      const s = x.side !== u.side ? liveSlot(x, 3604) : null;
+      if (!s) continue;
+      s.disabled = true; u.noActionRound = true;
+      out.push(tt("{0} desativou a Bulette: {1} não faz ações nesta rodada", x.name, u.name));
+      break;
+    }
+  }
+  // Focused: quem foi atravessado (no solo) gira 90° ou 180° para ficar de frente para quem passou
+  for (const x of [...through, ...flown]) {
+    if (x.side === u.side || !onGround(x) || !x.alive) continue;
+    const s = liveSlot(x, 3105);
+    const p = g.poses[x.id], q = g.poses[u.id];
+    if (!s || !p || !q || inArc(p, q, sizeOf(u), 'F')) continue;
+    const turn = [90, -90, 180].find((d) => inArc({ ...p, a: p.a + d }, q, sizeOf(u), 'F'));
+    if (turn === undefined) continue;
+    g.poses[x.id] = { ...p, a: ((p.a + turn + 540) % 360) - 180 };
+    s.spent = true;
+    out.push(tt("{0} descartou Focused e girou {1}° para ficar de frente para {2}", x.name, Math.abs(turn), u.name));
+  }
+  // Aggressive Surge: depois da Investida, sobre um inimigo, desativa 1 Equipamento dele
+  const sg = charging ? liveSlot(u, 3005) : null;
+  if (sg) {
+    for (const x of endOn) {
+      if (x.side === u.side) continue;
+      const gear = (x.gear ?? []).find((id) => !(x.disabledUids ?? []).includes(id));
+      if (gear === undefined) continue;
+      x.disabledUids = [...(x.disabledUids ?? []), gear];
+      const sp = x.specials?.find((q) => q.uid === gear); if (sp) sp.disabled = true;
+      sg.disabled = true;
+      out.push(tt("Aggressive Surge: {0} desativou {1} de {2}", u.name, x.upgrades?.[(x.upgradeUids ?? []).indexOf(gear)] ?? gear, x.name));
+      break;
+    }
+  }
+  return out;
 }
 
 /** Simula a Investida e devolve os ataques que ela teria depois, sem mudar o jogo. */
@@ -928,6 +1041,14 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     // Hellish Rebuke: quem sofreu o dano revida na hora
     const hr = hellishRebuke(g, att, t, res.normal + res.crit, rng);
     if (hr) { applyDamage(g, att, hr.normal, hr.crit, report.drawn, rng); notes.push(hr.note); }
+    // Slammed: o alvo da Pedra fica sem fichas e sem ações enquanto durarem as 2 fichas de duração
+    const sl = o.primary && /Rock/i.test(o.label) && res.normal + res.crit > 0 && t.alive && t.side !== att.side ? liveSlot(att, 2503) : null;
+    if (sl && sl.ready <= 0 && !t.effects?.some((e) => e.uid === 2503 || e.uid === 3207)) {
+      sl.ready = 2;
+      t.tokens.charge = false; t.tokens.target = false; t.tokens.concentrate = false;
+      t.effects = [...(t.effects ?? []), { uid: 2503, name: 'Slammed', src: att.id, left: 2, bad: true, data: { noAction: true } }];
+      notes.push(tt("Slammed: {0} perdeu as fichas de Investida, Alvo e Concentração e fica sem ações por 2 rodadas.", t.name));
+    }
     dealtTo.push({ def: t, dealt: res.normal + res.crit });
     if (att.uid === 4101 && o.primary && res.normal + res.crit > 0) { t.zenoBlock = g.round; notes.push(tt("{0} levou dano dos Tentáculos e não pode atacar Zeno nesta rodada.", t.name)); }
     // Ancient White Dracolich (criatura custom): Mordida de Kaelvyrax e Sopro de Gelo Necrótico dão Exaustão

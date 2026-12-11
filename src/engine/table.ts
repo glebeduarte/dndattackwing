@@ -81,6 +81,24 @@ function inside(p: Pt, poly: Pt[]) {
   return true;
 }
 
+/** O gabarito (caminho com a largura do gabarito) passa sobre a base q? Devolve a distância ao longo do caminho
+    até o primeiro ponto em que toca a base, ou -1 se não toca. */
+export function templateHit(path: Pt[], q: Pose, qs: number): number {
+  const B = corners(q, qs);
+  let along = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i], b = path[i + 1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+    for (let k = 0; k <= steps; k++) {
+      const p = { x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps };
+      const d = inside(p, B) ? 0 : Math.min(...B.map((c, j) => segDist(p, p, c, B[(j + 1) % 4])));
+      if (d <= TEMPLATE_W / 2) return along + Math.hypot(p.x - a.x, p.y - a.y);
+    }
+    along += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  return -1;
+}
+
 /** Menor distância entre as bordas das duas bases, como a régua mede. */
 export function baseDistance(p: Pose, ps: number, q: Pose, qs: number) {
   const A = corners(p, ps), B = corners(q, qs);

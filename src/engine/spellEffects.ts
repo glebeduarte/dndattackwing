@@ -43,7 +43,7 @@ const DIRECT = new Set([125, 309, 1808, 2907, 707]);
 /** Magias que deixam a ficha de estouro na mesa: alcance a partir da ficha. */
 export const ZONES: Record<number, number> = { 2708: 1, 407: 1, 2208: 1, 5605: 1, 1707: 2, 5507: 2, 1706: 3, 5308: 2, 4608: 1 };
 /** Ao acabar, a carta é descartada. */
-export const SPELL_END_DISCARD = new Set([125, 908, 1808, 1607, 3957, 2603, 5007, 1804, 3954, 5304, 1706, 5308]);
+export const SPELL_END_DISCARD = new Set([2503, 125, 908, 1808, 1607, 3957, 2603, 5007, 1804, 3954, 5304, 1706, 5308]);
 
 const SLEEP = [5007, 1804, 3954, 5304];
 const CHARM = [3957, 2603];

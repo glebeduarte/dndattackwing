@@ -4202,5 +4202,13 @@
   "Por 2 rodadas: +2 dados e +1 de alcance no corpo a corpo com a arma primária, e a ação de Investida. Magias e equipamentos ficam desativados enquanto durar.": "For 2 rounds: +2 dice and +1 range on primary weapon melee attacks, and the Charge action. Spells and equipment are disabled while it lasts.",
   "Ela tem a ficha de Investida. Antes de escolher o alvo, pode gastá-la para avançar em linha reta, mesmo passando por cima de outras bases. Depois só ataca corpo a corpo nesta rodada, com +1 dado contra quem estiver no arco frontal.": "She has a Charge token. Before declaring a target, she may spend it to move straight forward, even over other bases. After that she can only make melee attacks this round, with +1 die against creatures in her forward arc.",
   "Os ataques abaixo são sem a Investida.": "The attacks below are without the Charge.",
-  "Algumas ações de melhoria (como Dimension Door, Fly e Time Stop) ainda não funcionam. Essas ações aparecem desativadas na partida.": "Some upgrade actions (such as Dimension Door, Fly and Time Stop) do not work yet. These actions show as disabled during the game."
+  "Algumas ações de melhoria (como Dimension Door, Fly e Time Stop) ainda não funcionam. Essas ações aparecem desativadas na partida.": "Some upgrade actions (such as Dimension Door, Fly and Time Stop) do not work yet. These actions show as disabled during the game.",
+  "{0} ficou no ar e descartou a Bulette": "{0} is in the air and discarded the Bulette",
+  "Atropelo: passou por {0} ({1} contra {2})": "Overrun: moved through {0} ({1} vs {2})",
+  "Atropelo: não passou por {0} ({1} contra {2}) e parou encostada nela (a ação continua valendo)": "Overrun: failed against {0} ({1} vs {2}) and stopped touching her (the action still counts)",
+  "Bulette: {0} perdeu as fichas de Investida, Alvo e Concentração": "Bulette: {0} lost her Charge, Target and Concentrate tokens",
+  "{0} desativou a Bulette: {1} não faz ações nesta rodada": "{0} disabled the Bulette: {1} cannot perform actions this round",
+  "{0} descartou Focused e girou {1}° para ficar de frente para {2}": "{0} discarded Focused and pivoted {1}° to face {2}",
+  "Aggressive Surge: {0} desativou {1} de {2}": "Aggressive Surge: {0} disabled {2}'s {1}",
+  "Slammed: {0} perdeu as fichas de Investida, Alvo e Concentração e fica sem ações por 2 rodadas.": "Slammed: {0} lost her Charge, Target and Concentrate tokens and cannot perform actions for 2 rounds."
 }
