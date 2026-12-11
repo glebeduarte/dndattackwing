@@ -148,7 +148,7 @@ export function moveDuration(path: Pt[], to: Pose): number {
   return 900 + Math.min(1300, total * 3);
 }
 
-export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, hideSide, highlight, anim, scene, arcsFor, zones }: {
+export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', movable, selected, onSelect, ghosts, ghostPoses, hideSide, highlight, anim, scene, arcsFor, zones }: {
   units: Unit[];
   poses: Record<string, Pose>;
   setPoses?(next: Record<string, Pose>): void;
@@ -160,6 +160,8 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
   onSelect?(id: string | null): void;
   /** Manobras já escolhidas, desenhadas como gabarito e base fantasma. */
   ghosts?: { id: string; m: Maneuver }[];
+  /** Posições alternativas de uma criatura (tracejadas), como parar na frente ou passar por cima. */
+  ghostPoses?: { id: string; p: Pose; label?: string }[];
   hideSide?: boolean;
   highlight?: string[];
   /** Movimento a animar ao longo do gabarito (muda o seq para tocar de novo). */
@@ -287,6 +289,16 @@ export function TableBoard({ units, poses, setPoses, onAltitude, mode = 'free', 
           {animPose && animPose.trail.length > 1 && (
             <polyline points={ptsAttr(animPose.trail)} fill="none" stroke="#e0a400" strokeOpacity={0.45} strokeWidth={TEMPLATE_W} strokeLinejoin="round" pointerEvents="none" />
           )}
+          {(ghostPoses ?? []).map((g, i) => {
+            const gu = units.find((u) => u.id === g.id);
+            if (!gu) return null;
+            return (
+              <g key={`gp${g.id}-${i}`} pointerEvents="none">
+                <Base u={gu} p={g.p} ghost />
+                {g.label && <text x={g.p.x} y={g.p.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#5d554c">{g.label}</text>}
+              </g>
+            );
+          })}
           {(ghosts ?? []).map((g) => {
             const gu = units.find((u) => u.id === g.id);
             const gp = gu && view[g.id];

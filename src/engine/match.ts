@@ -8,7 +8,7 @@ import {
   ACTION_NAME, rollAttack, aiAttackRoll, aiDefenseRoll, applyAction, availableManeuvers, chooseAction, isSpell, warCasterSlot, maneuverLabel, meleeLevelOk, parseSpecial, paySpecial, planAttack,
   resolveDamage, specialReady, swooping, tickSpecials, turnOrder, type AtkFace, type DefFace, type Dist, type Maneuver, type Rng, type Special, type Unit,
 } from './opponent';
-import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, fwd, inArc, moveOnTable, offBoard, overlaps, planOnTable, right, sizeOf, SPEED_LEN, TEMPLATE_W, templateHit, type Pose, type Pt } from './table';
+import { applyManeuver, arcsFromTable, band, baseDistance, BOARD, deploy, fwd, inArc, moveOnTable, offBoard, overlaps, planOnTable, right, sizeOf, SPEED_LEN, TEMPLATE_W, templateHit, type BumpChoice, type Pose, type Pt } from './table';
 import { hooksFor, type ScState } from './scenarioHooks';
 import {
   afterSpellHit, commandedBy, directSpell, directTargetOk, isZoneSpell, maxSpeedFor, onDamaged, placeZone, spellCombat, spellEndPhase, spellFrozen,
@@ -38,7 +38,13 @@ export type GameEvent =
   | { kind: 'phase'; seq: number; title: string; sub: string }
   | { kind: 'move'; seq: number; unitId: string; side: 'me' | 'ai'; name: string; plan?: Maneuver; from?: Pose; path: Pt[]; to?: Pose; bumped: boolean; over?: boolean; off: boolean; action?: string; actionKey?: string };
 
+/** Escolha pendente do jogador: a voadora dele terminou sobre criatura no solo (p. 27). */
+export interface BumpPick { unitId: string; names: string; opts: { id: BumpId; pose: Pose }[]; picked: BumpId; flown: string[] }
+export type BumpId = 'past' | 'front' | 'past180' | 'front180';
+
 export interface Game {
+  /** Voadora do jogador que terminou sobre criatura no solo: ele escolhe parar na frente ou passar. */
+  bump?: BumpPick | null;
   round: number;
   phase: Phase;
   step: number;
@@ -333,6 +339,26 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
   if (plan && from) {
     const h = hooksFor(g);
     const r = moveOnTable(u, plan, g.poses, g.units, h?.solids?.(g, u));
+    // voadora sobre criatura no solo: parar na frente ou passar (e, na Volta, girar ou não)
+    let bumpTxt = '';
+    let flownLater = false;
+    if (r.choice) {
+      const opts = bumpOptions(r.choice);
+      const under = g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id] && onGround(x) && overlaps(applyManeuver(from, r.choice!.kturn ? { speed: plan.speed, col: 2 } : plan, sizeOf(u)).pose, sizeOf(u), [{ p: g.poses[x.id], s: sizeOf(x) }]));
+      const names = under.map((x) => x.name).join(', ') || tt("uma peça no solo");
+      if (u.side === 'me' && !controlledByAi(g, u) && opts.length > 1) {
+        const def = opts[0];
+        g.bump = { unitId: u.id, names, opts, picked: def.id, flown: under.map((x) => x.id) };
+        flownLater = true;
+      } else {
+        const pick = aiBumpPick(g, u, opts);
+        const wasOver = r.over;
+        r.pose = pick.pose; r.over = pick.id.startsWith('past');
+        if (wasOver && !r.over) r.path = r.path.slice(0, -1);
+        bumpTxt = r.over ? tt(", voou por cima de {0}", names) : tt(", parou na frente de {0}", names);
+        if (pick.id.endsWith('180')) bumpTxt += tt(" e girou 180°");
+      }
+    }
     path = r.path;
     bumped = r.bumped; over = r.over;
     // Atropelo: no solo, passar por um inimigo no solo pede o teste
@@ -340,9 +366,9 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
     const ov = overrun(g, u, from, ideal, r.pose, r.path, rng);
     if (ov.stopped) { bumped = true; over = false; }
     g.poses[u.id] = ov.pose;
-    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? tt('verde') : plan.color === 'r' ? tt('vermelha') : tt('branca')})${ov.stopped ? '' : r.over ? tt(", voou por cima de uma criatura no solo") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
+    line += `${maneuverLabel(plan)} (${plan.color === 'g' ? tt('verde') : plan.color === 'r' ? tt('vermelha') : tt('branca')})${ov.stopped ? '' : bumpTxt ? bumpTxt : flownLater ? tt(", terminou sobre uma criatura no solo (você escolhe onde ela fica)") : r.bumped ? tt(", bateu em outra base e parou antes (a ação continua valendo)") : ''}`;
     for (const n of ov.notes) line += `; ${n}`;
-    const flown = r.over ? g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id] && onGround(x) && overlaps(ideal, sizeOf(u), [{ p: g.poses[x.id], s: sizeOf(x) }])) : [];
+    const flown = r.over && !flownLater ? g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id] && onGround(x) && overlaps(ideal, sizeOf(u), [{ p: g.poses[x.id], s: sizeOf(x) }])) : [];
     for (const n of afterOverlap(g, u, ov.through, [], flown, false)) line += `; ${n}`;
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
@@ -438,7 +464,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   const noAct = u.alive ? spellNoAction(g, u) : null;
   if (noAct && !u.noActionRound) { u.noActionRound = true; mv.line += ` (${noAct})`; }
   let action: string | undefined, actionKey: string | undefined;
-  if (u.side === 'me' && u.alive && !isFrozen(g, u) && (!u.noActionRound || altitudeOptions(g, u).length > 1) && !scCheck(g)) {
+  if (u.side === 'me' && u.alive && !isFrozen(g, u) && (!u.noActionRound || altitudeOptions(g, u).length > 1 || g.bump?.unitId === u.id) && !scCheck(g)) {
     g.awaitingAction = u.id;
     g.feed.push(mv.line + '.'); g.log.push(mv.line + '.');
   } else {
@@ -475,7 +501,8 @@ export function playerFreeAction(g: Game, key: string, rng: Rng = Math.random) {
 export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, alt: AltChoice = 'stay') {
   const u = g.units.find((x) => x.id === g.awaitingAction);
   if (!u) return;
-  const altTxt = changeAltitude(g, u, alt);
+  const bumpTxt = g.bump?.unitId === u.id ? finishBump(g, u) : '';
+  const altTxt = [bumpTxt, changeAltitude(g, u, alt)].filter(Boolean).join('; ');
   let txt = tt("sem ação");
   if (u.noActionRound) { a = { kind: 'none' }; txt = tt("sem ação nesta rodada"); }
   if (a.kind === 'upgrade') txt = tt("ação: {0}", doUpgradeAction(g, u, a.key, rng));
@@ -500,7 +527,7 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
 /* ---------- combate ---------- */
 
 export function startCombat(g: Game, rng: Rng = Math.random) {
-  g.phase = 'combate'; g.step = 0; g.report = null;
+  g.phase = 'combate'; g.step = 0; g.report = null; g.bump = null;
   for (const l of hooksFor(g)?.beforeCombat?.(g, rng) ?? []) { g.log.push(l); g.feed.push(l); }
   if (scCheck(g)) return;
   announce(g, { kind: 'phase', title: tt("Rodada {0} · Combate", g.round), sub: tt("Do nível mais alto para o mais baixo, cada criatura ataca uma vez.") });
@@ -660,6 +687,64 @@ export function doCharge(g: Game, u: Unit, speed: number, rng: Rng = Math.random
   g.log.push(line); g.feed.push(line);
   scCheck(g);
   return line;
+}
+
+/* ---------- Voadora sobre criatura no solo (p. 27) ---------- */
+
+/** As posições possíveis: passar (se der) ou parar na frente; na Volta, cada uma também girada 180°. A primeira é a padrão. */
+function bumpOptions(c: BumpChoice): { id: BumpId; pose: Pose }[] {
+  const turn = (p: Pose): Pose => ({ ...p, a: ((p.a + 180 + 540) % 360) - 180 });
+  const out: { id: BumpId; pose: Pose }[] = [];
+  if (c.past) out.push({ id: 'past', pose: c.past });
+  out.push({ id: 'front', pose: c.front });
+  if (c.kturn) { if (c.past) out.push({ id: 'past180', pose: turn(c.past) }); out.push({ id: 'front180', pose: turn(c.front) }); }
+  return out;
+}
+
+/** Valor de uma posição para a IA: inimigos no próprio arco e ao alcance contam a favor; estar no arco de um inimigo próximo conta contra. */
+function posScore(g: Game, u: Unit, p: Pose): number {
+  const foes = enemiesOf(g, u);
+  const reach = u.attacks.length ? Math.max(...u.attacks.map((a) => a.range)) : 0;
+  const poses = { ...g.poses, [u.id]: p };
+  const mine = arcsFromTable(u, foes, poses);
+  let v = 0;
+  for (const e of foes) {
+    const r = mine[e.id];
+    if (r?.arc === 'F' && r.range && r.range <= reach) v += 2;
+    const back = arcsFromTable(e, [u], poses)[u.id];
+    if (back?.arc === 'F' && back.range && back.range <= 3) v -= 3;
+  }
+  return v;
+}
+
+function aiBumpPick(g: Game, u: Unit, opts: { id: BumpId; pose: Pose }[]) {
+  let best = opts[0], bv = posScore(g, u, best.pose);
+  for (const o of opts.slice(1)) { const v = posScore(g, u, o.pose); if (v > bv) { best = o; bv = v; } }
+  return best;
+}
+
+/** O jogador troca a posição escolhida (a base muda na mesa na hora). */
+export function pickBump(g: Game, id: BumpId) {
+  const b = g.bump;
+  const o = b?.opts.find((x) => x.id === id);
+  if (!b || !o) return;
+  b.picked = id;
+  g.poses[b.unitId] = o.pose;
+}
+
+/** Fecha a escolha antes da ação: texto para o registro e Focused de quem ficou para trás. */
+function finishBump(g: Game, u: Unit): string {
+  const b = g.bump!;
+  g.bump = null;
+  const past = b.picked.startsWith('past');
+  let txt = past ? tt("voou por cima de {0}", b.names) : tt("parou na frente de {0}", b.names);
+  if (b.picked.endsWith('180')) txt += tt(" e girou 180°");
+  if (past) {
+    const flown = g.units.filter((x) => b.flown.includes(x.id));
+    const n = afterOverlap(g, u, [], [], flown, false);
+    if (n.length) txt += `; ${n.join('; ')}`;
+  }
+  return txt;
 }
 
 /* ---------- Finta (Feint, p. 13 e 14) ---------- */

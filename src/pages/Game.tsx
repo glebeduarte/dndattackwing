@@ -21,7 +21,7 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  activateNext, activationOrder, pickBump, type BumpId, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
   controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
@@ -431,6 +431,14 @@ function Reveal({ g, onDone, onBack }: { g: Game; onDone(): void; onBack(): void
   );
 }
 
+const BUMP_LABEL: Record<BumpId, string> = {
+  past: tt("Passar e ficar do outro lado"),
+  front: tt("Parar na frente"),
+  past180: tt("Passar e girar 180°"),
+  front180: tt("Parar na frente e girar 180°"),
+};
+const BUMP_SHORT: Record<BumpId, string> = { past: tt("passar"), front: tt("parar"), past180: tt("passar e girar"), front180: tt("parar e girar") };
+
 const ACT_DESC: Record<string, string> = {
   Target: tt("Recebe uma ficha de Alvo. No ataque desta rodada, você rola de novo os brancos e os olhos."),
   Concentrate: tt("Recebe uma ficha de Concentração. Transforma os olhos em acertos no ataque ou em esquivas na defesa."),
@@ -618,6 +626,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
   const selU = g.units.find((u) => u.id === sel);
   const awaiting = g.units.find((u) => u.id === g.awaitingAction);
   const ghosts = g.phase === 'planejar' ? Object.entries(g.myPlans).filter(([, m]) => m).map(([id, m]) => ({ id, m: m! })) : [];
+  const bumpGhosts = g.bump ? g.bump.opts.filter((o) => o.id !== g.bump!.picked).map((o) => ({ id: g.bump!.unitId, p: o.pose, label: BUMP_SHORT[o.id] })) : [];
   const phases: [Game['phase'], string][] = [['posicionar', tt("Posicionar")], ['planejar', tt("Planejamento")], ['ativar', tt("Ativação")], ['combate', tt("Combate")]];
 
   let panel: ReactNode = null;
@@ -699,6 +708,15 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <p className="ai-kicker">{tt("Ativação · rodada")} {g.round}</p>
         <Feed lines={g.feed} />
         <h2>{tt("Ação de")} <span className="ai-name is-me">{awaiting.name}</span></h2>
+        {g.bump?.unitId === awaiting.id && (
+          <div className="act-alt gm-bump">
+            <p className="st-kicker">{tt("Onde ela termina")}</p>
+            <p className="muted act-alt-sub">{tt("Ela voou e terminaria sobre {0}, que está no solo. Pela regra, quem voa escolhe ficar na frente ou passar e ficar encostada do outro lado.", g.bump.names)}{g.bump.opts.some((o) => o.id.endsWith('180')) ? ` ${tt("Como foi uma Volta, ela também escolhe se gira 180°.")}` : ''}</p>
+            <div className="pl-alt act-alt-row" role="radiogroup" aria-label={tt("Onde ela termina")}>
+              {g.bump.opts.map((o) => <button key={o.id} type="button" role="radio" aria-checked={g.bump!.picked === o.id} className={g.bump!.picked === o.id ? 'is-on' : ''} onClick={() => update((x) => pickBump(x, o.id))}>{BUMP_LABEL[o.id]}</button>)}
+            </div>
+          </div>
+        )}
         {restrictions(awaiting).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(awaiting).join(' · ')}.</p>}
         {altBox}
         {awaiting.noActionRound ? <p className="ai-callout">{tt("Sem ação nesta rodada (regra da aventura ou efeito de magia).")}</p> : !canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
@@ -844,6 +862,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         selected={sel}
         onSelect={setSel}
         ghosts={ghosts}
+        ghostPoses={bumpGhosts}
         hideSide
         highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
         anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}
@@ -917,6 +936,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
               selected={sel}
               onSelect={setSel}
               ghosts={ghosts}
+              ghostPoses={bumpGhosts}
               hideSide
               highlight={[awaiting?.id, cur?.id, g.event?.kind === 'move' ? g.event.unitId : undefined, g.phase === 'planejar' ? sel ?? undefined : undefined].filter(Boolean) as string[]}
               anim={g.event?.kind === 'move' && g.event.from && g.event.to ? { id: g.event.unitId, from: g.event.from, path: g.event.path, to: g.event.to, seq: g.event.seq } : null}

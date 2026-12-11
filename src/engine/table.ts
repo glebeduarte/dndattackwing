@@ -213,28 +213,42 @@ const flying = (u: UnitWithBase) => !!(u.flyer && u.air);
     até passar da base. Se não der para passar (sairia da mesa ou cairia sobre uma voadora), para na frente.
     A batida não tira a ação da criatura. */
 export interface Solid { p: Pose; s: number; air: boolean }
-export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, Pose>, units: UnitWithBase[], solids: Solid[] = []) {
+/** Escolha de quem voa e termina sobre criatura no solo (p. 27): parar na frente ou passar e ficar do outro lado.
+    Na Volta (K-turn), ela escolhe também se gira 180°. past = null quando não dá para passar. */
+export interface BumpChoice { front: Pose; past: Pose | null; pastPath: Pt[] | null; kturn: boolean }
+export interface MoveResult { pose: Pose; bumped: boolean; over: boolean; path: Pt[]; choice?: BumpChoice }
+
+export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, Pose>, units: UnitWithBase[], solids: Solid[] = []): MoveResult {
   const p = poses[u.id];
   const s = sizeOf(u);
-  const res = applyManeuver(p, m, s);
+  const res0 = applyManeuver(p, m, s);
   const list = [...units.filter((x) => x.alive && x.id !== u.id && poses[x.id] && !(x.obj === 'tent' && x.side === u.side)).map((x) => ({ p: poses[x.id], s: sizeOf(x), air: flying(x) })), ...solids];
-  if (!overlaps(res.pose, s, list)) return { pose: res.pose, bumped: false, over: false, path: res.path };
+  if (!overlaps(res0.pose, s, list)) return { pose: res0.pose, bumped: false, over: false, path: res0.path };
+  // Volta que bate: vale como Reta de mesma velocidade (p. 27)
+  const kturn = m.col === 5;
+  const res = kturn ? applyManeuver(p, { speed: m.speed, col: 2 }, s) : res0;
   const air = list.filter((o) => o.air);
+  // recua pelo gabarito, em passos de 10% do caminho, até não sobrepor nenhuma base
+  let front: Pose = { ...p };
+  for (let k = 0.9; k > 0; k -= 0.1) {
+    const q: Pose = { x: p.x + (res.pose.x - p.x) * k, y: p.y + (res.pose.y - p.y) * k, a: p.a + (((res.pose.a - p.a + 540) % 360) - 180) * k };
+    if (!overlaps(q, s, list)) { front = q; break; }
+  }
   if (flying(u) && !overlaps(res.pose, s, air)) {
-    // passou por cima de criatura no solo: avança em linha reta na direção em que terminou
+    // voadora sobre criatura no solo: pode passar, seguindo em linha reta até ficar encostada do outro lado
+    let past: Pose | null = null, pastPath: Pt[] | null = null;
     const f = fwd(res.pose.a);
     for (let d = 5; d <= 3 * SPEED_LEN + 115; d += 5) {
       const q: Pose = { x: res.pose.x + f.x * d, y: res.pose.y + f.y * d, a: res.pose.a };
       if (offBoard(q, s) || overlaps(q, s, air)) break;
-      if (!overlaps(q, s, list)) return { pose: q, bumped: true, over: true, path: [...res.path, { x: q.x - f.x * s / 2, y: q.y - f.y * s / 2 }] };
+      if (!overlaps(q, s, list)) { past = q; pastPath = [...res.path, { x: q.x - f.x * s / 2, y: q.y - f.y * s / 2 }]; break; }
     }
+    const choice: BumpChoice = { front, past, pastPath, kturn };
+    // padrão: passa quando dá (como antes); quem decide de verdade é o jogador ou a IA, depois
+    if (past) return { pose: past, bumped: true, over: true, path: pastPath!, choice };
+    return { pose: front, bumped: true, over: false, path: res.path, choice };
   }
-  // recua em passos de 10% do caminho até não sobrepor nenhuma base
-  for (let k = 0.9; k > 0; k -= 0.1) {
-    const q: Pose = { x: p.x + (res.pose.x - p.x) * k, y: p.y + (res.pose.y - p.y) * k, a: p.a + (((res.pose.a - p.a + 540) % 360) - 180) * k };
-    if (!overlaps(q, s, list)) return { pose: q, bumped: true, over: false, path: res.path };
-  }
-  return { pose: { ...p }, bumped: true, over: false, path: res.path };
+  return { pose: front, bumped: true, over: false, path: res.path };
 }
 
 export interface PlanHints {
