@@ -368,7 +368,7 @@ export function Home() {
       </section>
 
       <section className="h-invite" aria-labelledby="invite-title">
-        <img className="h-invite-mark" src="/brand-dragon-light.png" width={329} height={362} alt="" aria-hidden />
+        <img className="h-invite-mock" src="/home/mockup-mesa.webp" width={800} height={994} loading="lazy" decoding="async" alt={tt("A Arena aberta no celular, com a mesa e as ações da criatura, entre as cartas de Janic e de outros dragões")} />
         <div className="h-invite-copy h-reveal">
           <h2 id="invite-title"><TwoTone>{tt("A mesa está pronta")}</TwoTone></h2>
           <p>{tt("Abra a Arena, escolha a aventura e o lado, e a IA joga o outro. A partida fica salva no navegador e continua de onde parou.")}</p>

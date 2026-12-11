@@ -816,3 +816,11 @@
 /* menu sempre sólido, como o cabeçalho do D&D Beyond */
 .h-top .h-nav { background: var(--bg-100); border-bottom: 1px solid var(--line-strong); padding-top: 12px; padding-bottom: 12px; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .h-top.is-solid .h-nav { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+
+/* convite final: mockup do celular com as cartas na área à direita */
+.h-invite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: clamp(32px, 5vw, 72px); align-items: center; padding-top: clamp(48px, 6vw, 80px); padding-bottom: clamp(48px, 6vw, 80px); }
+.h-invite-mock { order: 2; justify-self: center; width: min(420px, 100%); height: auto; filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .55)); }
+@media (max-width: 860px) {
+  .h-invite { grid-template-columns: 1fr; }
+  .h-invite-mock { order: 0; width: min(320px, 80%); }
+}
