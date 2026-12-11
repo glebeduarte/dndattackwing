@@ -29,7 +29,7 @@ export function OpSection({ term = '' }: { term?: string }) {
           <div className="mv-wall">
             {list.map((a) => (
               <button key={a.slug} className={`mv-poster${a.cover ? '' : ' no-img'}`} style={a.available ? undefined : { opacity: 0.55 }} onClick={() => navigate(`/aventuras/op/${a.slug}`)}>
-                {a.cover && <img src={a.cover} alt="" loading="lazy" />}
+                {a.cover && <img src={a.cover} alt="" loading="lazy" style={a.coverPos ? { objectPosition: a.coverPos } : undefined} />}
                 <span className="mv-n">{a.code}</span>
                 {a.available && a.points && <span className="mv-pts">{a.points.split(',')[0]}</span>}
                 <span className="mv-c">

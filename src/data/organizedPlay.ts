@@ -40,6 +40,7 @@ export interface OpAdventure {
   pdf?: string; // PDF original, hospedado no portal
   source?: string; // endereço original no site da WizKids
   map?: MapSpec; // mapa desenhado a partir do diagrama do PDF
+  coverPos?: string; // object-position da capa no pôster do mural (3:4)
   cover?: string; // arte de capa (pôster no mural e topo da página) // o que se sabe de um cenário que ainda falta
 }
 
@@ -956,6 +957,10 @@ for (const a of OP_ADVENTURES) {
   if (a.code === 'OP14') a.cover = '/aventuras/op/jornada-astral.webp';
   if (a.code === 'OP9') a.cover = '/aventuras/op/sela-do-cavaleiro.webp';
   if (['OP1', 'OP2', 'OP3', 'OP4', 'OP5', 'OP6'].includes(a.code)) a.cover = '/aventuras/op/tirania-dos-dragoes.webp';
+  // enquadramento no pôster: a criatura no centro da parte visível da arte
+  if (a.code === 'OP9') a.coverPos = '93% 50%';
+  if (['OP10', 'OP11', 'OP12'].includes(a.code)) a.coverPos = '70% 50%';
+  if (a.code === 'OP14') a.coverPos = '81% 50%';
 }
 
 export const opBySlug = (s: string) => OP_ADVENTURES.find((a) => a.slug === s);
