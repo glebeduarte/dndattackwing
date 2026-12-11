@@ -69,7 +69,7 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
       <Link to="/" className="brand" aria-label={tt("Início")}>
         <Mark light />
         <div>
-          <span className="brand-name">Attack Wing</span>
+          <span className="brand-name"><span className="gold">Attack</span> Wing</span>
           <span className="brand-sub">{tt("Portal de D&D Attack Wing")}</span>
         </div>
       </Link>

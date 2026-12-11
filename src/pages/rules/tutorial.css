@@ -423,3 +423,22 @@ button.tu-cell:hover { transform: scale(1.08); }
   .tu-die { width: 46px; height: 46px; }
   .tu-die img { width: 26px; height: 26px; }
 }
+
+/* Design system "Attack Wing", tema Noite: ajustes do tutorial */
+.tu-kicker { color: var(--gold); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 700; }
+.tu-chapter.is-on .tu-chapter-name { color: var(--gold); }
+.tu-dot { background: var(--bg-100); border-color: var(--line-strong); }
+.tu-dot.is-done { background: var(--bg-300); border-color: var(--bg-300); color: var(--ink); }
+.tu-dot.is-on { background: var(--dragon-deep); border-color: var(--gold-line); box-shadow: var(--glow-dragon); }
+.tu-bar { background: var(--bg-inset); }
+.tu-bar span { background: var(--gold); }
+.tu-stage { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line); }
+.tu-tip { background: var(--bg-200); }
+.tu-callout { background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line); }
+.tu-nav-btn { background: var(--bg-100); border-color: var(--line-strong); }
+.tu-nav-btn:hover:not(:disabled) { border-color: var(--gold-line); background: var(--bg-200); }
+.tu-nav-btn.is-next { background: var(--dragon); border-color: var(--gold-line); }
+.tu-nav-btn.is-next small { color: #ffd9db; }
+.tu-nav-btn.is-next:hover { background: var(--dragon-hover); border-color: var(--gold); }
+.tu-seg button.is-on, .tu-ctl.is-on, .tu-ctl-num.is-on { background: var(--ink); border-color: var(--ink); color: var(--bg-000); }
+.tu-win { background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--gold-line); }

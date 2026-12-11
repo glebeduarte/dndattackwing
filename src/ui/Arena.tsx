@@ -7,14 +7,6 @@ import { tt } from '../i18n/t';
 
 /* Peças da Arena: o jogo contra a IA em tela cheia, fora do layout do site. */
 
-// Fonte dos títulos da Arena, carregada só quando a Arena abre.
-if (typeof document !== 'undefined' && !document.getElementById('arena-font')) {
-  const l = document.createElement('link');
-  l.id = 'arena-font'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap';
-  document.head.appendChild(l);
-}
-
 export function useFullscreen() {
   const [on, setOn] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { TwoTone } from '../ui/PageHead';
 import { Link } from '../ui/router';
 import { Mark } from '../ui/Mark';
 import { BackToTop } from '../ui/BackToTop';
@@ -97,7 +98,7 @@ export function Home() {
     <div className="home" ref={root}>
       <BackToTop />
       <header className={`h-nav${navSolid ? ' is-solid' : ''}`}>
-        <Link to="/" className="h-brand"><Mark size={30} light /> Attack Wing</Link>
+        <Link to="/" className="h-brand"><Mark size={30} light /> <span><span className="gold">Attack</span> Wing</span></Link>
         <nav aria-label={tt("Seções")} ref={navRef} onPointerOver={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onPointerLeave={() => moveIndicator(null)} onFocus={(e) => moveIndicator((e.target as HTMLElement).closest('a'))} onBlur={() => moveIndicator(null)}>
           <span className="h-nav-ind" aria-hidden />
           <a href="#jogar">{tt("Jogar")}</a>
@@ -116,7 +117,7 @@ export function Home() {
         <div className="h-hero-mist" aria-hidden />
         <div className="h-hero-copy">
           <img className="h-logo" src="/home/logo.png" width={300} height={129} alt="D&D Attack Wing" />
-          <h1 id="h-title"><span className="h-title-line"><span>{tt("Jogue D&D Attack Wing no navegador")}</span></span></h1>
+          <h1 id="h-title"><span className="h-title-line"><span><TwoTone>{tt("Jogue D&D Attack Wing no navegador")}</TwoTone></span></span></h1>
           <p className="h-lead">
             {tt("Uma mesa virtual em escala para jogar contra a IA, de graça e sem cadastro. Escolha uma partida livre ou uma das {0} aventuras das campanhas, gire os discos das suas criaturas e enfrente a legião adversária.", PLAYABLE_ADVENTURES.length)}
           </p>
@@ -136,7 +137,7 @@ export function Home() {
       <section id="aprender" className="h-learn h-rise" aria-labelledby="learn-title">
         <div className="h-learn-copy h-reveal">
           <p className="h-kicker">{tt("Nunca jogou?")}</p>
-          <h2 id="learn-title">{tt("Aprenda a jogar em 18 passos")}</h2>
+          <h2 id="learn-title"><TwoTone>{tt("Aprenda a jogar em 18 passos")}</TwoTone></h2>
           <p>{tt("Um tutorial ilustrado mostra uma rodada inteira, uma etapa por vez: a carta da criatura, o disco secreto, o movimento no gabarito, os dados e o dano. Cada ilustração responde ao toque e pode ser repetida. Leva uns 15 minutos.")}</p>
           <ol className="h-learn-chapters">
             {LEARN_CHAPTERS.map(([n, t, d]) => (
@@ -158,7 +159,7 @@ export function Home() {
 
       <section id="jogar" className="h-play h-rise" aria-labelledby="play-title">
         <div className="h-play-copy h-reveal">
-          <h2 id="play-title">{tt("Uma partida inteira, sem precisar de adversário")}</h2>
+          <h2 id="play-title"><TwoTone>{tt("Uma partida inteira, sem precisar de adversário")}</TwoTone></h2>
           <p>
             
             {tt("Jogue uma partida completa na mesa virtual, em escala, ou uma das")} {PLAYABLE_ADVENTURES.length}  {tt("aventuras das campanhas com as regras de cada uma. Você gira os discos das suas criaturas e escolhe as ações e os ataques. O app move as bases, rola os dados e aplica as cartas de dano. A IA decide as manobras dela antes de você, olhando só a mesa, sem ver os seus discos.")}
@@ -185,7 +186,7 @@ export function Home() {
 
       <section className="h-adv h-rise" aria-labelledby="adv-title">
         <div className="h-adv-head h-reveal">
-          <h2 id="adv-title">{tt("Campanhas para jogar em sequência")}</h2>
+          <h2 id="adv-title"><TwoTone>{tt("Campanhas para jogar em sequência")}</TwoTone></h2>
           <p>
             {stats.campaignTitles.map((x) => tt(x)).join(tt(' e '))}  {tt("estão transcritas em português, capítulo por capítulo, com preparação, regras especiais, objetivos de cada lado e o que acontece depois. As aventuras do portal trazem cenários novos, como a emboscada na Ponte de Boareskyr e o Poço dos Dragões com Tiamat, com terrenos para imprimir.")}
           </p>
@@ -209,7 +210,7 @@ export function Home() {
 
       <section id="jogo" className="h-game" aria-labelledby="jogo-title">
         <div className="h-game-copy h-reveal">
-          <h2 id="jogo-title">{tt("Dragões em miniatura, manobras às cegas")}</h2>
+          <h2 id="jogo-title"><TwoTone>{tt("Dragões em miniatura, manobras às cegas")}</TwoTone></h2>
           <p>
             
             {tt("D&D Attack Wing é o jogo de miniaturas da WizKids ambientado nos Reinos Esquecidos, lançado em 2014. Cada jogador comanda uma legião de dragões, gigantes, elfos e anjos pré-pintados e escolhe em segredo a manobra de cada criatura no seu disco. As manobras se revelam ao mesmo tempo, as criaturas se movem pela mesa e o combate se resolve nos dados.")}
@@ -247,7 +248,7 @@ export function Home() {
 
       <section id="memoria" className="h-memory" aria-labelledby="memoria-title">
         <div className="h-memory-head h-reveal">
-          <h2 id="memoria-title">{tt("Um jogo de 2014 que ainda tem mesa")}</h2>
+          <h2 id="memoria-title"><TwoTone>{tt("Um jogo de 2014 que ainda tem mesa")}</TwoTone></h2>
           <p>
             
             {tt("D&D Attack Wing chegou em 2014 e cresceu onda após onda: dragões cromáticos e metálicos, gigantes, anjos, elfos, cultistas e heróis como Drizzt. Depois o jogo foi descontinuado. As miniaturas deixaram as lojas, mas continuam nas prateleiras de quem joga, e as partidas seguem acontecendo.")}
@@ -307,7 +308,7 @@ export function Home() {
           <TiltCard label={tt("Carta de upgrade Witch Bolt, magia arcana, custo 3")}><img src="/home/witch-bolt.webp" width={240} height={336} alt="" loading="lazy" /></TiltCard>
         </div>
         <div className="h-up-copy h-reveal">
-          <h2 id="upgrades-title">{tt("Upgrades decidem a batalha")}</h2>
+          <h2 id="upgrades-title"><TwoTone>{tt("Upgrades decidem a batalha")}</TwoTone></h2>
           <p>
             
             {tt("Cada ícone na coluna da criatura é um slot, e cada slot aceita um tipo de upgrade. O construtor só oferece o que cabe: confere o tipo do slot, o nível, o alinhamento, o tamanho da base e as cartas que já estão equipadas, e calcula custos que mudam de criatura para criatura, como os sopros que custam o ataque do dragão.")}
@@ -328,7 +329,7 @@ export function Home() {
           <img src="/manual/capa-en.webp" width={579} height={868} alt={tt("Capa do livro de regras original de D&D Attack Wing, Rules of Play")} loading="lazy" />
         </a>
         <div className="h-manual-copy h-reveal">
-          <h2 id="manual-title">{tt("As regras, do jeito mais fácil")}</h2>
+          <h2 id="manual-title"><TwoTone>{tt("As regras, do jeito mais fácil")}</TwoTone></h2>
           <p>
             
             {tt("Um guia completo para ler na tela, com diagramas de manobras, alcance, arcos e ataques em área, um combate passo a passo e um resumo para a mesa. O livro de regras original, em inglês, tem 40 páginas em PDF e pode ser baixado. Também há uma versão em português.")}
@@ -346,7 +347,7 @@ export function Home() {
       <section className="h-invite" aria-labelledby="invite-title">
         <img className="h-invite-mark" src="/brand-dragon-light.png" width={329} height={362} alt="" aria-hidden />
         <div className="h-invite-copy h-reveal">
-          <h2 id="invite-title">{tt("A mesa está pronta")}</h2>
+          <h2 id="invite-title"><TwoTone>{tt("A mesa está pronta")}</TwoTone></h2>
           <p>{tt("Abra a Arena, escolha a aventura e o lado, e a IA joga o outro. A partida fica salva no navegador e continua de onde parou.")}</p>
           <div className="h-cta">
             <Link className="h-btn h-btn-light" to="/arena">{tt("Jogar agora")}</Link>
