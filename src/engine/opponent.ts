@@ -92,6 +92,10 @@ export interface Unit {
   effects?: Effect[];
   /** Melhorias passivas desativadas por um inimigo (Trickster, Telekinesis...). */
   disabledUids?: number[];
+  /** Voa só por causa da montaria Giant Vulture (criatura de solo com a carta). */
+  mountFlyer?: boolean;
+  /** Rodada em que Sivart usou a ação grátis da habilidade dele. */
+  freeActRound?: number;
   /** Tipos de montaria e cavaleiro equipados (Dragonrider, Rider, Mount), para a Saddle of the Cavalier. */
   riders?: string[];
   /** Velocidade máxima de manobra nesta rodada (Slow, Entangle, Web). */
@@ -139,6 +143,9 @@ export function gridFor(u: Pick<Unit, 'movement' | 'flyer' | 'air'>): { grid: Mo
   return { grid: m?.flight, kind: 'flight' };
 }
 
+/** Melhoria equipada e não desativada. */
+const hasLive = (u: Pick<Unit, 'upgradeUids' | 'disabledUids'>, uid: number) => (u.upgradeUids ?? []).includes(uid) && !(u.disabledUids ?? []).includes(uid);
+
 export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> & { cards?: Unit['cards']; sc?: Unit['sc']; effects?: Unit['effects']; maxSpeed?: number }): Maneuver[] {
   let list = baseManeuvers(u);
   // Slow, Entangle, Web: manobra com número até o limite
@@ -146,7 +153,9 @@ export function availableManeuvers(u: Pick<Unit, 'movement' | 'flyer' | 'air'> &
   // Monocle of the Twitching Tail: no ar, só retas e inclinações
   if (u.air && u.effects?.some((e) => e.uid === 2109)) list = list.filter((m) => m.speed > 0 && m.col >= 1 && m.col <= 3);
   // Aerobat Amulet pego no covil de Balagos: as manobras vermelhas de voo contam como brancas
-  if (u.sc?.amulet) list = list.map((m) => (m.grid === 'flight' && m.color === 'r' ? { ...m, color: 'w' as const } : m));
+  // Aerobat Amulet equipado (artefato de campanha, uid 126): o mesmo efeito
+  const amulet = u.sc?.amulet || hasLive(u as Unit, 126);
+  if (amulet) list = list.map((m) => (m.grid === 'flight' && m.color === 'r' ? { ...m, color: 'w' as const } : m));
   // Areia da praia (aventura 8): no solo, velocidade maior que 1 conta como vermelha
   if (u.sc?.sand) list = list.map((m) => (m.grid === 'ground' && m.speed > 1 ? { ...m, color: 'r' as const } : m));
   return adjustManeuvers(u as Unit, list);

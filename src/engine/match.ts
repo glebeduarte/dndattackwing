@@ -99,12 +99,15 @@ export function unitsFrom(legion: Legion, side: 'ai' | 'me'): Unit[] {
   return legion.creatures.map((c, i) => {
     const uids = c.equipped.filter(Boolean).map((u) => u!.uid);
     const bonus = staticBonus(uids);
+    // Giant Vulture: a criatura de solo passa a voar e, no ar, usa o disco do abutre
+    const vul = ((c.equipped.find((x) => x?.uid === 4003)?.data as { movement?: { flight?: unknown } } | undefined)?.movement?.flight ?? null) as NonNullable<Unit['movement']>['flight'] | null;
     return {
       id: `${side}${i}`, side, uid: c.uid, name: c.name, level: c.level, attack: c.attack,
       agility: c.agility + bonus.agility, health: c.health + bonus.health, armor: c.baseArmorWithUpgrades(),
-      flyer: c.flyer, movement: c.movement, attacks: c.data.primary_attacks, actions: c.actions,
+      flyer: c.flyer || vul !== null, movement: vul ? { ...c.movement, flight: vul } : c.movement, mountFlyer: !c.flyer && vul !== null,
+      attacks: c.data.primary_attacks, actions: c.actions,
       upgrades: c.equipped.filter(Boolean).map((u) => u!.name), upgradeUids: uids,
-      dmg: 0, crit: 0, alive: true, air: c.flyer, tokens: {}, element: c.element, base: c.base,
+      dmg: 0, crit: 0, alive: true, air: c.flyer || vul !== null, tokens: {}, element: c.element, base: c.base,
       alignment: c.alignment, identifiers: c.identifiers, unique: !!(c.data as { unique?: boolean }).unique,
       specials: [
         ...c.equipped.filter(Boolean).map((x) => parseSpecial(x!.data as never)).filter(Boolean) as Special[],
@@ -130,6 +133,22 @@ function buletteAir(u: Unit): string {
   if (!s || !(u.flyer && u.air)) return '';
   s.spent = true;
   return tt("{0} ficou no ar e descartou a Bulette", u.name);
+}
+/** Giant Vulture desativado: a criatura que só voava pela montaria pousa na hora, em segurança, e não decola mais. */
+export function vultureCheck(g: Game): string[] {
+  const out: string[] = [];
+  for (const u of g.units) {
+    if (!u.mountFlyer) continue;
+    const live = !(u.disabledUids ?? []).includes(4003);
+    if (u.flyer === live) continue;
+    u.flyer = live;
+    if (!live && u.air) {
+      u.air = false; u.swoop = false;
+      if (u.alive && g.poses[u.id]) out.push(tt("{0}: o Giant Vulture foi desativado e ela pousou em segurança", u.name));
+    }
+  }
+  for (const l of out) { g.log.push(`${l}.`); g.feed.push(`${l}.`); }
+  return out;
 }
 /** Spell Sniper pronto: +1 de alcance numa magia. */
 export const sniperSlot = (u: Unit) => (u.specials ?? []).find((x) => (x.uid === 5110 || x.uid === 5111) && !x.spent && !x.disabled && !(u.disabledUids ?? []).includes(x.uid)) ?? null;
@@ -186,6 +205,7 @@ export function scCheck(g: Game, final = false) {
 /** A IA gira os discos dela olhando só a mesa. Os discos do jogador ainda não existem nesse momento. */
 export function startPlanning(g: Game, rng: Rng = Math.random) {
   g.phase = 'planejar'; g.step = 0; g.myPlans = {}; g.feed = []; g.report = null;
+  vultureCheck(g);
   for (const u of g.units) u.maxSpeed = u.alive ? maxSpeedFor(g, u) : undefined;
   for (const u of alive(g, 'ai').filter(isActive)) u.plan = autoPlan(g, u, rng) ?? undefined;
   // Command e Charm: a IA escolhe a manobra da criatura do jogador que ela controla
@@ -442,6 +462,8 @@ function aiBarAction(g: Game, u: Unit, rng: Rng, ahead: boolean): string {
   const fsrc = act ? freeFeintSource(g, u, { kind: 'bar', action: act }) : null;
   const ff = fsrc ? aiFeint(g, u) : null;
   if (fsrc && ff) { if (fsrc.uid === 5504) fsrc.disabled = true; txt += `; ${tt("Finta grátis ({0})", fsrc.name)}: ${doFeint(g, u, ff, rng)}`; }
+  const sv = aiSivartFree(g, u, act, ahead);
+  if (sv) txt += `; ${sv}`;
   return txt;
 }
 let lastAiAction: string | null = null;
@@ -459,6 +481,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   const order = activationOrder(g);
   if (g.step >= order.length) { startCombat(g, rng); return; }
   const u = order[g.step];
+  vultureCheck(g);
   const mv = moveUnit(g, u, rng);
   // magias que tiram a ação: Shocking Grasp, Suggestion, Charm, Web
   const noAct = u.alive ? spellNoAction(g, u) : null;
@@ -484,9 +507,33 @@ export function runActivation(g: Game, rng: Rng = Math.random) {
   while (g.phase === 'ativar' && !g.awaitingAction) activateNext(g, rng);
 }
 
+/** Sivart (uid 1801): 1 das ações dele como ação grátis por rodada; depois recebe Exaustão.
+    Ela vem depois da ação comum, porque a Exaustão impede novas ações. Devolve as ações que ele ainda pode fazer. */
+export function sivartFreeOptions(g: Game, u: Unit, main?: string): string[] {
+  if (u.uid !== 1801 || u.freeActRound === g.round || u.noActionRound || isFrozen(g, u) || u.tokens.exhausted || !canAct(u) || !canBarAct(u)) return [];
+  return ['Dodge', 'Target', 'Concentrate', 'Charge'].filter((a) => a !== main && u.actions.includes(a) && (a !== 'Charge' || canChargeAction(g, u)));
+}
+/** Faz a ação grátis de Sivart e dá a Exaustão. */
+export function doSivartFree(g: Game, u: Unit, action: string): string {
+  if (!sivartFreeOptions(g, u).includes(action)) return '';
+  applyAction(u, action);
+  u.freeActRound = g.round;
+  u.tokens.exhausted = true;
+  return tt("ação grátis de Sivart: {0}, e recebeu Exaustão", ACTION_NAME[action] ?? action);
+}
+/** A IA usa a ação grátis de Sivart quando há inimigo à frente: prepara o ataque com o que ainda não tem. */
+function aiSivartFree(g: Game, u: Unit, main: string | null, ahead: boolean): string {
+  const opts = sivartFreeOptions(g, u, main ?? undefined);
+  if (!opts.length || !ahead) return '';
+  const pref = ['Target', 'Concentrate', 'Dodge'].find((a) => opts.includes(a) && !u.tokens[({ Target: 'target', Concentrate: 'concentrate', Dodge: 'dodge' } as const)[a as 'Target']]);
+  return pref ? doSivartFree(g, u, pref) : '';
+}
+
 export type PlayerAction = ({ kind: 'bar'; action: string } | { kind: 'card'; key: number } | { kind: 'creature'; id: string } | { kind: 'sc'; id: string } | { kind: 'upgrade'; key: string } | { kind: 'feint'; id: string } | { kind: 'none' }) & {
   /** Finta grátis depois da ação (Invisibility, Cloak of Invisibility ou Skulk): id da opção de Finta. */
   freeFeint?: string;
+  /** Ação grátis de Sivart depois da ação comum (ele recebe Exaustão). */
+  sivart?: string;
 };
 
 /** Ação grátis do jogador (Evil Sorcerer): resolve e continua esperando a ação comum. */
@@ -505,6 +552,8 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
   const altTxt = [bumpTxt, changeAltitude(g, u, alt)].filter(Boolean).join('; ');
   let txt = tt("sem ação");
   if (u.noActionRound) { a = { kind: 'none' }; txt = tt("sem ação nesta rodada"); }
+  const mainBar = a.kind === 'bar' ? a.action : undefined;
+  if (a.sivart && a.sivart === mainBar) a = { ...a, sivart: undefined };
   if (a.kind === 'upgrade') txt = tt("ação: {0}", doUpgradeAction(g, u, a.key, rng));
   if (a.kind === 'bar') { applyAction(u, a.action); txt = tt("ação {0}", ACTION_NAME[a.action] ?? a.action); }
   if (a.kind === 'card') txt = tt("ação da carta: {0}", doCardAction(u, a.key, rng));
@@ -515,6 +564,10 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
     const src = freeFeintSource(g, u, a);
     const o = feintOptions(g, u).find((x) => x.id === a.freeFeint);
     if (src && o) { if (src.uid === 5504) src.disabled = true; txt += `; ${tt("Finta grátis ({0})", src.name)}: ${doFeint(g, u, o, rng)}`; }
+  }
+  if (a.sivart && u.alive) {
+    const fr = doSivartFree(g, u, a.sivart);
+    if (fr) txt = a.kind === 'none' ? fr : `${txt}; ${fr}`;
   }
   const line = `${u.name}: ${altTxt ? `${altTxt}; ` : ''}${txt}.`;
   g.feed.push(line); g.log.push(line);
@@ -528,6 +581,7 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
 
 export function startCombat(g: Game, rng: Rng = Math.random) {
   g.phase = 'combate'; g.step = 0; g.report = null; g.bump = null;
+  vultureCheck(g);
   for (const l of hooksFor(g)?.beforeCombat?.(g, rng) ?? []) { g.log.push(l); g.feed.push(l); }
   if (scCheck(g)) return;
   announce(g, { kind: 'phase', title: tt("Rodada {0} · Combate", g.round), sub: tt("Do nível mais alto para o mais baixo, cada criatura ataca uma vez.") });
@@ -1141,7 +1195,21 @@ export function applyDamage(g: Game, x: Unit, normal: number, crit: number, draw
 }
 
 /** Resolve um ataque inteiro: rolagem, fichas, habilidades, defesa, Armadura e cartas de dano. */
-export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random, opt: { saddle?: boolean; warCaster?: boolean } = {}): AttackReport {
+/** Pausa do ataque de Ontharr Frume: a rolagem saiu e o jogador decide se rola tudo de novo. */
+export class OntharrAsk extends Error {
+  constructor(public faces: AtkFace[]) { super('ontharr'); }
+}
+/** Gerador que repete os números já sorteados (para refazer o ataque igual até a decisão de Ontharr) e depois sorteia. */
+export function replayRng(rec: number[], base: Rng = Math.random): Rng {
+  let i = 0;
+  return () => (i < rec.length ? rec[i++] : base());
+}
+/** Gerador que anota cada número sorteado. */
+export function recordRng(rec: number[], base: Rng = Math.random): Rng {
+  return () => { const v = base(); rec.push(v); return v; };
+}
+
+export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng = Math.random, opt: { saddle?: boolean; warCaster?: boolean; ontharr?: 'ask' | 'keep' | 'reroll' } = {}): AttackReport {
   const att = g.units.find((x) => x.id === attId)!;
   const h = hooksFor(g);
   if (o.sc && h?.resolveExtra) { const rep = h.resolveExtra(g, att, o, rng); scCheck(g); return rep; }
@@ -1220,8 +1288,11 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     // Invisibility: ninguém gasta a ficha de Alvo contra ela
     const tk = i === 0 ? (invisible(t) || sp.noTarget ? { ...tokens, target: false } : tokens) : {};
     let r = aiAttackRoll(nDice, tk, rng);
-    // Ontharr Frume: rolagem ruim, rola tudo de novo e recebe Exaustão
-    if (att.uid === 1401 && !att.tokens.exhausted && nDice >= 2 && r.final.filter((f) => f === 'hit' || f === 'crit').length * 3 < nDice) {
+    // Ontharr Frume: depois de rolar, pode rolar o ataque inteiro de novo e recebe Exaustão.
+    // O jogador decide vendo os dados (opt.ontharr); a IA rola de novo quando a rolagem saiu ruim.
+    const onth = att.uid === 1401 && !att.tokens.exhausted && i === 0 && nDice >= 1;
+    if (onth && opt.ontharr === 'ask') throw new OntharrAsk(r.first);
+    if (onth && (opt.ontharr === 'reroll' || (opt.ontharr === undefined && nDice >= 2 && r.final.filter((f) => f === 'hit' || f === 'crit').length * 3 < nDice))) {
       att.tokens.exhausted = true;
       r = aiAttackRoll(nDice, tk, rng);
       r.notes.unshift(tt("Ontharr Frume rolou todo o ataque de novo e recebeu Exaustão."));

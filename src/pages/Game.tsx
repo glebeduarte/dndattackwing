@@ -22,8 +22,8 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, pickBump, type BumpId, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction,
+  activateNext, activationOrder, pickBump, OntharrAsk, recordRng, replayRng, sivartFreeOptions, type BumpId, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction, type AttackOption,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
 import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
@@ -578,12 +578,36 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g?.phase, g?.step, g?.report, g?.event, cur?.id]);
+  }, [g?.phase, g?.step, g?.report, g?.event, cur?.id, cur?.chargeRound]);
 
   const [pend, setPend] = useState<{ a: PlayerAction; title: string; desc: string; icon?: string; uid?: number; free?: boolean } | null>(null);
   const [ff, setFf] = useState('');
   const [useSaddle, setUseSaddle] = useState(false);
   const [useWc, setUseWc] = useState(false);
+  const [sv, setSv] = useState('');
+  /** Ataque de Ontharr Frume parado depois da rolagem: os números sorteados até ali e os dados que saíram. */
+  const [onth, setOnth] = useState<{ o: AttackOption; saddle: boolean; wc: boolean; rec: number[]; faces: AtkFace[] } | null>(null);
+  /** Resolve o ataque do jogador. Com Ontharr Frume, para depois da rolagem para ele decidir se rola tudo de novo. */
+  const playerAttack = (u: Unit, o: AttackOption, saddle: boolean, wc: boolean) => {
+    if (g && u.uid === 1401 && !u.tokens.exhausted) {
+      const rec: number[] = [];
+      try {
+        resolveAttack(JSON.parse(JSON.stringify(g)), u.id, o, recordRng(rec), { saddle, warCaster: wc, ontharr: 'ask' });
+      } catch (e) {
+        if (e instanceof OntharrAsk) { setOnth({ o, saddle, wc, rec, faces: e.faces }); return; }
+        throw e;
+      }
+      update((x) => { x.report = resolveAttack(x, u.id, o, replayRng(rec), { saddle, warCaster: wc, ontharr: 'keep' }); });
+      return;
+    }
+    update((x) => { x.report = resolveAttack(x, u.id, o, undefined, { saddle, warCaster: wc }); });
+  };
+  useEffect(() => { setOnth(null); }, [g?.step, g?.phase, g?.round, g?.report]);
+  const ontharrDecide = (reroll: boolean) => {
+    if (!onth || !cur) return;
+    const p = onth; setOnth(null);
+    update((x) => { x.report = resolveAttack(x, cur.id, p.o, replayRng(p.rec), { saddle: p.saddle, warCaster: p.wc, ontharr: reroll ? 'reroll' : 'keep' }); });
+  };
   const [alt, setAlt] = useState<AltChoice>('stay');
   const [reveal, setReveal] = useState(false);
   const dismiss = () => setG((c) => (c ? { ...c, event: null } : c));
@@ -708,9 +732,10 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
     const bar = canBarAct(awaiting) && !awaiting.tokens.exhausted ? [...awaiting.actions.filter((a) => ['Dodge', 'Target', 'Concentrate'].includes(a)), ...(canChargeAction(g, awaiting) ? ['Charge'] : []), ...(canFeintAction(g, awaiting) ? ['Feint'] : [])] : [];
     const alts = altitudeOptions(g, awaiting);
     const altNow = alts.some((o) => o.id === alt) ? alt : 'stay';
-    const act = (a: PlayerAction) => { setPend(null); setAlt('stay'); setFf(''); update((x) => playerAction(x, a, undefined, altNow)); };
+    const act = (a: PlayerAction) => { setPend(null); setAlt('stay'); setFf(''); setSv(''); update((x) => playerAction(x, a, undefined, altNow)); };
     const isFeint = pend?.a.kind === 'bar' && pend.a.action === 'Feint';
     const ffSrc = pend && !isFeint && !pend.free ? freeFeintSource(g, awaiting, pend.a) : null;
+    const svOpts = pend && !isFeint && !pend.free ? sivartFreeOptions(g, awaiting, pend.a.kind === 'bar' ? pend.a.action : undefined) : [];
     const ups = !awaiting.tokens.exhausted && canAct(awaiting) && !awaiting.noActionRound ? upgradeOptions(g, awaiting) : [];
     const altBox = alts.length > 1 && (
       <div className="act-alt">
@@ -761,7 +786,15 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
                       </select>
                     </label>
                   )}
-                  <div className="ai-actions"><button className="btn btn-ghost" onClick={() => { setPend(null); setFf(''); }}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => { if (pend.free && pend.a.kind === 'upgrade') { const k = pend.a.key; setPend(null); update((x) => playerFreeAction(x, k)); } else act(ffSrc && ff ? { ...pend.a, freeFeint: ff } : pend.a); }}>{tt("Confirmar")}</button></div>
+                  {svOpts.length > 0 && (
+                    <label className="gm-saddle gm-ff">{tt("Ação grátis de Sivart depois desta (ele recebe Exaustão)")}
+                      <select value={sv} onChange={(e) => setSv(e.target.value)}>
+                        <option value="">{tt("não fazer")}</option>
+                        {svOpts.map((a) => <option key={a} value={a}>{ACTION_NAME[a]}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <div className="ai-actions"><button className="btn btn-ghost" onClick={() => { setPend(null); setFf(''); setSv(''); }}>{tt("Voltar")}</button><button className="btn btn-primary" autoFocus onClick={() => { if (pend.free && pend.a.kind === 'upgrade') { const k = pend.a.key; setPend(null); update((x) => playerFreeAction(x, k)); } else act({ ...pend.a, ...(ffSrc && ff ? { freeFeint: ff } : {}), ...(sv && svOpts.includes(sv) ? { sivart: sv } : {}) }); }}>{tt("Confirmar")}</button></div>
                 </>
               )}
             </div>
@@ -794,7 +827,22 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
       <section className="ai-card ai-ask">
         <p className="ai-kicker">{tt("Combate ·")} {g.step + 1}  {tt("de")} {order.length}  {tt("· nível")} {cur.level}</p>
         {g.step === 0 && !g.report && <Feed lines={g.feed} />}
-        {g.report ? <p className="muted">{tt("Resultado no centro da tela.")}</p> : opts.length || chs.length ? (
+        {onth && !g.report ? (
+          <div className="gm-onth">
+            <h2>{tt("Ataque de")} <span className="ai-name is-me">{cur.name}</span></h2>
+            <p className="st-kicker">{onth.o.label} → {onth.o.targets[0]?.name}</p>
+            <div className="cb-dice gm-onth-dice">
+              {onth.faces.map((f, i) => (
+                <span key={i} className={`cb-die cb-die-atk is-${f}`}>{f === 'blank' ? null : <img src={`/icons/${f === 'crit' ? 'critical' : f === 'eye' ? 'concentrate' : 'hit'}.png`} alt={f} width={34} height={34} />}</span>
+              ))}
+            </div>
+            <p className="ai-callout">{tt("Habilidade de Ontharr Frume: depois de rolar os dados de ataque, ele pode rolar o ataque inteiro de novo. Se fizer isso, recebe uma ficha de Exaustão. As fichas de Alvo e Concentração são usadas depois, na rolagem que valer.")}</p>
+            <div className="ai-actions">
+              <button className="btn btn-ghost" onClick={() => ontharrDecide(false)}>{tt("Manter esta rolagem")}</button>
+              <button className="btn btn-primary" autoFocus onClick={() => ontharrDecide(true)}>{tt("Rolar tudo de novo")}</button>
+            </div>
+          </div>
+        ) : g.report ? <p className="muted">{tt("Resultado no centro da tela.")}</p> : opts.length || chs.length ? (
           <>
             <h2>{tt("Ataque de")} <span className="ai-name is-me">{cur.name}</span></h2>
             {chainStep(g, cur) ? (
@@ -824,7 +872,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             )}
             <div className="ai-tiles ai-weapons">
               {opts.map((o) => (
-                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}${o.haste || o.chain ? ' is-chain' : ''}`} onClick={() => { const sd = useSaddle && o.primary; const wc = useWc && warCasterFor(cur, o); setUseSaddle(false); setUseWc(false); update((x) => { x.report = resolveAttack(x, cur.id, o, undefined, { saddle: sd, warCaster: wc }); }); }}>
+                <button key={o.key} type="button" className={`ai-tile ai-weapon${o.special ? ' is-special' : ''}${o.haste || o.chain ? ' is-chain' : ''}`} onClick={() => { const sd = useSaddle && o.primary; const wc = useWc && warCasterFor(cur, o); setUseSaddle(false); setUseWc(false); playerAttack(cur, o, !!sd, !!wc); }}>
                   <span className="ai-tile-main">{o.label}{(o.primary && useSaddle && saddleSlot(cur)) || (useWc && warCasterFor(cur, o)) ? tt(" (+1 dado)") : ''}</span><span className="ai-tile-sub">{o.sub}</span>
                 </button>
               ))}
