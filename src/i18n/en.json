@@ -4280,5 +4280,22 @@
   "{0}: o Giant Vulture foi desativado e ela pousou em segurança": "{0}: the Giant Vulture was disabled and it landed safely",
   "Ação grátis de Sivart depois desta (ele recebe Exaustão)": "Sivart's free action after this one (he receives Exhaustion)",
   "Habilidade de Ontharr Frume: depois de rolar os dados de ataque, ele pode rolar o ataque inteiro de novo. Se fizer isso, recebe uma ficha de Exaustão. As fichas de Alvo e Concentração são usadas depois, na rolagem que valer.": "Ontharr Frume's ability: after rolling the attack dice, he may re-roll the entire attack roll. If he does, he receives an Exhaustion Token. Target and Concentrate Tokens are spent afterwards, on the roll that stands.",
-  "Rolar tudo de novo": "Re-roll everything"
+  "Rolar tudo de novo": "Re-roll everything",
+  "; ficha de Pivô: sem ação e +1 dado de ataque contra ela nesta rodada": "; Pivot Token: no Action and +1 attack die against it this round",
+  "Ver o disco de solo (vale depois de pousar)": "See the ground dial (used after landing)",
+  "Ela fica no lugar e pode girar 90° para um lado, 180° ou manter a frente. Um giro que deixaria a base sobre outra criatura não aparece.": "It stays in place and may spin 90° to either side, 180°, or keep its facing. A spin that would leave the base over another creature is not offered.",
+  "girou 90° para a direita": "spun 90° to the right",
+  "Nova frente depois do Pivô": "New facing after the Pivot",
+  "Manter a frente": "Keep facing",
+  "Ver o disco de voo (vale depois de decolar)": "See the flight dial (used after taking off)",
+  "girou 180°": "spun 180°",
+  "Pivô: {0}": "Pivot: {0}",
+  "manteve a frente": "kept its facing",
+  "girou 90° para a esquerda": "spun 90° to the left",
+  "{0}: ficha de duração na carta, +1 dado de defesa até o fim da rodada.": "{0}: Duration Token on the card, +1 defense die until the end of the round.",
+  "Twinkle and Icingdeath: {0} rola +1 dado de defesa.": "Twinkle and Icingdeath: {0} rolls +1 defense die.",
+  "90° à direita": "90° right",
+  "{0} fez Pivô nesta rodada: +1 dado de ataque.": "{0} pivoted this round: +1 attack die.",
+  "90° à esquerda": "90° left",
+  "Ficha de Pivô: ela não faz ação nesta rodada, e quem a atacar rola +1 dado de ataque.": "Pivot Token: it performs no Action this round, and anyone attacking it rolls +1 attack die."
 }

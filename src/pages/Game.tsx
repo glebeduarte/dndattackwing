@@ -22,7 +22,7 @@ import { effectTags, upgradeOptions } from '../engine/upgradeActions';
 import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../engine/damage';
 import { creatureActions } from '../engine/abilities';
 import {
-  activateNext, activationOrder, pickBump, OntharrAsk, recordRng, replayRng, sivartFreeOptions, type BumpId, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
+  activateNext, activationOrder, pickBump, pickPivot, type PivotId, OntharrAsk, recordRng, replayRng, sivartFreeOptions, type BumpId, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
   controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction, type AttackOption,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
@@ -443,6 +443,7 @@ const BUMP_LABEL: Record<BumpId, string> = {
   past180: tt("Passar e girar 180°"),
   front180: tt("Parar na frente e girar 180°"),
 };
+const PIVOT_LABEL: Record<PivotId, string> = { stay: tt("Manter a frente"), left: tt("90° à esquerda"), right: tt("90° à direita"), back: tt("Girar 180°") };
 const BUMP_SHORT: Record<BumpId, string> = { past: tt("passar"), front: tt("parar"), past180: tt("passar e girar"), front180: tt("parar e girar") };
 
 const ACT_DESC: Record<string, string> = {
@@ -455,7 +456,7 @@ const ACT_DESC: Record<string, string> = {
 
 /* ---------- disco ---------- */
 
-function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void; allow?(m: Maneuver): boolean }) {
+function Dial({ u, value, onPick, allow, view }: { u: Unit; value: Maneuver | null | undefined; onPick(m: Maneuver | null): void; allow?(m: Maneuver): boolean; view?: boolean }) {
   const all = availableManeuvers(u);
   const speeds = [...new Set(all.map((m) => m.speed))].sort((a, b) => b - a);
   const blocked = (m: Maneuver) => (u.tokens.exhausted && m.color === 'r' && u.uid !== 5701) || (!!allow && !allow(m));
@@ -471,7 +472,7 @@ function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | u
                 const on = !!value && value.speed === mv?.speed && value.col === mv?.col;
                 return (
                   <td key={col}>
-                    {mv && <button type="button" disabled={blocked(mv)} className={`tb-mv mv-${mv.color}${on ? ' is-on' : ''}`} title={`${maneuverLabel(mv)}, ${COLOR_NAME[mv.color]}${blocked(mv) ? ' (exausta)' : ''}`} onClick={() => onPick(mv)}>{sp === 0 ? '●' : sp === -1 ? '↓' : GLYPH[col]}</button>}
+                    {mv && <button type="button" disabled={view || blocked(mv)} className={`tb-mv mv-${mv.color}${on ? ' is-on' : ''}`} title={`${maneuverLabel(mv)}, ${COLOR_NAME[mv.color]}${blocked(mv) ? ' (exausta)' : ''}`} onClick={() => onPick(mv)}>{sp === 0 ? '●' : sp === -1 ? '↓' : GLYPH[col]}</button>}
                   </td>
                 );
               })}
@@ -480,7 +481,7 @@ function Dial({ u, value, onPick, allow }: { u: Unit; value: Maneuver | null | u
         </tbody>
       </table>
       {value && <p className="gm-pick">{maneuverLabel(value)} · {COLOR_NAME[value.color]}</p>}
-      {u.tokens.exhausted && <p className="muted">{tt("Exausta: manobras vermelhas bloqueadas.")}</p>}
+      {u.tokens.exhausted && !view && <p className="muted">{tt("Exausta: manobras vermelhas bloqueadas.")}</p>}
       {!!allow && !u.tokens.exhausted && availableManeuvers(u).some((m) => !allow(m)) && <p className="muted">{tt("Regra da aventura: algumas manobras estão bloqueadas nesta posição.")}</p>}
     </div>
   );
@@ -717,6 +718,12 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             {restrictions(pick).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(pick).join(' · ')}.</p>}
             {pick.flyer && <p className="muted pl-alt-note">{pick.air ? tt("Está no ar, então usa o disco de voo. Para pousar ou dar rasante, escolha depois de mover, na ativação.") : tt("Está no solo, então usa o disco de solo. Para decolar, escolha depois de mover, na ativação.")}</p>}
             <Dial u={pick} value={g.myPlans[pick.id]} onPick={(m) => m && choose(m)} allow={g.sc ? (m) => scAllows(g, pick, m) : undefined} />
+            {pick.flyer && pick.movement?.ground && pick.movement?.flight && (
+              <details className="pl-other">
+                <summary>{pick.air ? tt("Ver o disco de solo (vale depois de pousar)") : tt("Ver o disco de voo (vale depois de decolar)")}</summary>
+                <Dial u={{ ...pick, air: !pick.air, swoop: false }} value={null} onPick={() => {}} view />
+              </details>
+            )}
             <p className="muted">{tt("O gabarito e a posição final aparecem na mesa. Toque em outra manobra para trocar.")}</p>
           </div>
         )}
@@ -760,9 +767,18 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
             </div>
           </div>
         )}
+        {g.pivot?.unitId === awaiting.id && (
+          <div className="act-alt gm-bump">
+            <p className="st-kicker">{tt("Nova frente depois do Pivô")}</p>
+            <p className="muted act-alt-sub">{tt("Ela fica no lugar e pode girar 90° para um lado, 180° ou manter a frente. Um giro que deixaria a base sobre outra criatura não aparece.")}</p>
+            <div className="pl-alt act-alt-row" role="radiogroup" aria-label={tt("Nova frente depois do Pivô")}>
+              {g.pivot.opts.map((o) => <button key={o.id} type="button" role="radio" aria-checked={g.pivot!.picked === o.id} className={g.pivot!.picked === o.id ? 'is-on' : ''} onClick={() => update((x) => pickPivot(x, o.id))}>{PIVOT_LABEL[o.id]}</button>)}
+            </div>
+          </div>
+        )}
         {restrictions(awaiting).length > 0 && <p className="ai-restrict"><strong>{tt("Cartas de dano:")}</strong> {restrictions(awaiting).join(' · ')}.</p>}
         {altBox}
-        {awaiting.noActionRound ? <p className="ai-callout">{tt("Sem ação nesta rodada (regra da aventura ou efeito de magia).")}</p> : !canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
+        {awaiting.pivotRound === g.round ? <p className="ai-callout">{tt("Ficha de Pivô: ela não faz ação nesta rodada, e quem a atacar rola +1 dado de ataque.")}</p> : awaiting.noActionRound ? <p className="ai-callout">{tt("Sem ação nesta rodada (regra da aventura ou efeito de magia).")}</p> : !canAct(awaiting) ? <p className="ai-callout">{tt("Atordoada: ela não faz ação.")}</p> : awaiting.tokens.exhausted ? <p className="ai-callout">{tt("Exausta: ela não faz ação nesta rodada.")}</p> : (
           pend ? (
             <div className="act-confirm">
               <div className="act-head">{pend.icon && <img src={`/icons/${pend.icon}.png`} alt="" width={44} height={44} />}<strong>{pend.title}</strong></div>

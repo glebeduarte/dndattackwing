@@ -2507,6 +2507,9 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; bord
 .gm-feint{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gm-feint .ai-tile{font-size:.85rem;line-height:1.25;padding:8px 6px;min-height:0}
 .gm-ff{flex-wrap:wrap}
+.pl-other{margin:8px 0 4px}
+.pl-other summary{cursor:pointer;color:var(--gold);font-size:.9rem}
+.pl-other .gm-dial{opacity:.75;margin-top:6px}
 .gm-onth{display:flex;flex-direction:column;gap:10px}
 .gm-onth h2{margin:0}
 .gm-onth-dice{margin:4px 0}

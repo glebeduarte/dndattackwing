@@ -41,10 +41,15 @@ export type GameEvent =
 /** Escolha pendente do jogador: a voadora dele terminou sobre criatura no solo (p. 27). */
 export interface BumpPick { unitId: string; names: string; opts: { id: BumpId; pose: Pose }[]; picked: BumpId; flown: string[] }
 export type BumpId = 'past' | 'front' | 'past180' | 'front180';
+/** Pivô: para onde a criatura gira, no lugar. */
+export type PivotId = 'stay' | 'left' | 'right' | 'back';
+export interface PivotPick { unitId: string; opts: { id: PivotId; pose: Pose }[]; picked: PivotId }
 
 export interface Game {
   /** Voadora do jogador que terminou sobre criatura no solo: ele escolhe parar na frente ou passar. */
   bump?: BumpPick | null;
+  /** Pivô do jogador esperando a escolha da nova frente. */
+  pivot?: PivotPick | null;
   round: number;
   phase: Phase;
   step: number;
@@ -392,6 +397,17 @@ function moveUnit(g: Game, u: Unit, rng: Rng): { line: string; plan?: Maneuver; 
     for (const n of afterOverlap(g, u, ov.through, [], flown, false)) line += `; ${n}`;
     afterManeuver(u, plan.color);
     u.lastSpeed = plan.speed;
+    // Pivô: fica no lugar e escolhe a nova frente; sem ação nesta rodada e quem a ataca rola +1 dado
+    if (plan.speed === 0 && u.alive) {
+      u.pivotRound = g.round; u.noActionRound = true;
+      const opts = pivotOptions(g, u);
+      if (u.side === 'me' && !controlledByAi(g, u) && opts.length > 1) g.pivot = { unitId: u.id, opts, picked: 'stay' };
+      else {
+        const pick = opts.reduce((a, b) => (posScore(g, u, b.pose) > posScore(g, u, a.pose) + 0.01 ? b : a), opts[0]);
+        if (pick) { g.poses[u.id] = pick.pose; line += `, ${pivotTxt(pick.id)}`; }
+      }
+      line += tt("; ficha de Pivô: sem ação e +1 dado de ataque contra ela nesta rodada");
+    }
     if (offBoard(r.pose, sizeOf(u))) {
       const how = h?.offBoard?.(g, u, r.pose) ?? 'defeat';
       if (how === 'defeat') { u.alive = false; line += tt(', saiu da mesa e foi derrotada'); }
@@ -487,7 +503,7 @@ export function activateNext(g: Game, rng: Rng = Math.random) {
   const noAct = u.alive ? spellNoAction(g, u) : null;
   if (noAct && !u.noActionRound) { u.noActionRound = true; mv.line += ` (${noAct})`; }
   let action: string | undefined, actionKey: string | undefined;
-  if (u.side === 'me' && u.alive && !isFrozen(g, u) && (!u.noActionRound || altitudeOptions(g, u).length > 1 || g.bump?.unitId === u.id) && !scCheck(g)) {
+  if (u.side === 'me' && u.alive && !isFrozen(g, u) && (!u.noActionRound || altitudeOptions(g, u).length > 1 || g.bump?.unitId === u.id || g.pivot?.unitId === u.id) && !scCheck(g)) {
     g.awaitingAction = u.id;
     g.feed.push(mv.line + '.'); g.log.push(mv.line + '.');
   } else {
@@ -549,7 +565,9 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
   const u = g.units.find((x) => x.id === g.awaitingAction);
   if (!u) return;
   const bumpTxt = g.bump?.unitId === u.id ? finishBump(g, u) : '';
-  const altTxt = [bumpTxt, changeAltitude(g, u, alt)].filter(Boolean).join('; ');
+  const pivTxt = g.pivot?.unitId === u.id ? tt("Pivô: {0}", pivotTxt(g.pivot.picked)) : '';
+  if (g.pivot?.unitId === u.id) g.pivot = null;
+  const altTxt = [bumpTxt, pivTxt, changeAltitude(g, u, alt)].filter(Boolean).join('; ');
   let txt = tt("sem ação");
   if (u.noActionRound) { a = { kind: 'none' }; txt = tt("sem ação nesta rodada"); }
   const mainBar = a.kind === 'bar' ? a.action : undefined;
@@ -580,7 +598,7 @@ export function playerAction(g: Game, a: PlayerAction, rng: Rng = Math.random, a
 /* ---------- combate ---------- */
 
 export function startCombat(g: Game, rng: Rng = Math.random) {
-  g.phase = 'combate'; g.step = 0; g.report = null; g.bump = null;
+  g.phase = 'combate'; g.step = 0; g.report = null; g.bump = null; g.pivot = null;
   vultureCheck(g);
   for (const l of hooksFor(g)?.beforeCombat?.(g, rng) ?? []) { g.log.push(l); g.feed.push(l); }
   if (scCheck(g)) return;
@@ -778,6 +796,26 @@ function aiBumpPick(g: Game, u: Unit, opts: { id: BumpId; pose: Pose }[]) {
 }
 
 /** O jogador troca a posição escolhida (a base muda na mesa na hora). */
+const PIVOT_TURN: Record<PivotId, number> = { stay: 0, left: -90, right: 90, back: 180 };
+/** Frentes possíveis no Pivô: girar 90° para um lado, 180° ou ficar. Não gira se a base terminaria sobre outra criatura. */
+export function pivotOptions(g: Game, u: Unit): { id: PivotId; pose: Pose }[] {
+  const p = g.poses[u.id];
+  if (!p) return [];
+  const others = g.units.filter((x) => x.alive && x.id !== u.id && g.poses[x.id]).map((x) => ({ p: g.poses[x.id], s: sizeOf(x) }));
+  return (Object.keys(PIVOT_TURN) as PivotId[])
+    .map((id) => ({ id, pose: { ...p, a: ((p.a + PIVOT_TURN[id] + 540) % 360) - 180 } }))
+    .filter((o) => o.id === 'stay' || !overlaps(o.pose, sizeOf(u), others));
+}
+export function pickPivot(g: Game, id: PivotId) {
+  const b = g.pivot;
+  const o = b?.opts.find((x) => x.id === id);
+  if (!b || !o) return;
+  b.picked = id;
+  g.poses[b.unitId] = o.pose;
+}
+const PIVOT_TXT: Record<PivotId, string> = { stay: '', left: 'girou 90° para a esquerda', right: 'girou 90° para a direita', back: 'girou 180°' };
+const pivotTxt = (id: PivotId) => (id === 'stay' ? tt("manteve a frente") : tt(PIVOT_TXT[id]));
+
 export function pickBump(g: Game, id: BumpId) {
   const b = g.bump;
   const o = b?.opts.find((x) => x.id === id);
@@ -1088,7 +1126,7 @@ function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
       .filter((e) => !immuneTo(u, e, { label: s.name, area: s.area, spell: isSpell(s) }));
     const far = (e: Unit) => (arcs[e.id]?.range ?? 0) > s.range;
     const snTag = (e: Unit) => (far(e) ? tt(" · Spell Sniper: +1 de alcance") : '');
-    const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates || s.uid === 5105, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: s.uid === 4207 };
+    const base = { special: s, dice, fixed: s.fixed, penetrates: s.penetrates || s.uid === 5105, element: s.element, effectOnly, kind: (/Melee/.test(s.text) ? 'Melee' : 'Ranged') as 'Melee' | 'Ranged', primary: s.uid === 4207 || s.uid === 2705 };
     if (s.uid === 5105) {
       // Whirlwind: 3 dados contra toda criatura a Alcance 1, em todas as direções, no solo e no ar, aliadas também
       const all = [...enemiesOf(g, u), ...alliesOnTable(g, u)];
@@ -1098,7 +1136,8 @@ function baseOptions(g: Game, u: Unit, again: boolean): AttackOption[] {
       continue;
     }
     const sub = (n: string) => `${n} · ${s.fixed ? tt("{0} de dano fixo", s.fixed) : effectOnly ? tt("efeito da carta") : tt('{0} dados', dice)}${s.penetrates ? tt(" · atravessa Armadura") : ''}`;
-    const inReach = inReachAll.filter((e) => foes.includes(e) && (!effectOnly || directTargetOk(s, e)));
+    // ataque corpo a corpo de carta (Twinkle and Icingdeath, Sun Blade...): só contra quem está no mesmo nível, como a arma primária
+    const inReach = inReachAll.filter((e) => foes.includes(e) && (!effectOnly || directTargetOk(s, e)) && (base.kind !== 'Melee' || s.area || meleeLevelOk(u, e)));
     if (isZoneSpell(s)) {
       // ficha de estouro: o jogador escolhe sobre qual inimigo ela cai
       for (const e of inReach) out.push({ ...base, effectOnly: true, sniper: far(e), key: `s${s.uid}-z-${e.id}`, label: s.name, sub: tt("ficha de estouro sobre {0} · {1}", e.name, zoneText(s.uid)) + snTag(e), area: s.area, targets: [e], ranges: { [e.id]: arcs[e.id].range as Dist } });
@@ -1230,6 +1269,8 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
   const wc = opt.warCaster && o.special && isSpell(o.special) && !o.effectOnly ? warCasterSlot(att) : null;
   if (wc) { wc.disabled = true; o = { ...o, dice: o.dice + 1 }; }
   const pre: string[] = [];
+  // Twinkle and Icingdeath: depois do ataque, a ficha de duração na carta dá +1 dado de defesa pelo resto da rodada
+  if (o.special?.uid === 2705) { att.twinkleRound = g.round; pre.push(tt("{0}: ficha de duração na carta, +1 dado de defesa até o fim da rodada.", o.special.name)); }
   if (saddleNote) pre.push(saddleNote);
   if (wc) pre.push(tt("{0}: +1 dado na magia.", wc.name));
   if (o.charge) pre.push(tt("Investida: +{0} dado(s) no corpo a corpo pelo arco frontal.", o.charge));
@@ -1279,7 +1320,8 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     // Blade Barrier e Fire Shield: quem declara corpo a corpo contra ela sofre dano antes de rolar
     const ret = onMeleeDeclared(att, t, o.kind, rng);
     if (ret.normal + ret.crit) applyDamage(g, att, ret.normal, ret.crit, report.drawn, rng);
-    let nDice = Math.max(sp.minAtk && o.dice > 0 ? sp.minAtk : 0, o.dice + mods.atkDice + (sm.atk ?? 0));
+    const pivotHit = t.pivotRound === g.round && o.dice > 0;
+    let nDice = Math.max(sp.minAtk && o.dice > 0 ? sp.minAtk : 0, o.dice + mods.atkDice + (sm.atk ?? 0) + (pivotHit ? 1 : 0));
     if (mods.maxAtkDice !== undefined) nDice = Math.min(nDice, mods.maxAtkDice);
     if (mods.onceCombat && !att.onceCombat) {
       att.onceCombat = true;
@@ -1299,7 +1341,8 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     }
     if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
     const atk = modifyAttack(r.final, mods, rng);
-    let nDef = Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) - (t.defMinus ?? 0));
+    const twinkleDef = t.twinkleRound === g.round ? 1 : 0;
+    let nDef = Math.max(0, effAgility(t) + mods.defDice + (sm.def ?? 0) + twinkleDef - (t.defMinus ?? 0));
     if (mods.maxDefDice !== undefined) nDef = Math.min(nDef + (range === 4 ? 1 : 0), mods.maxDefDice) - (range === 4 ? 1 : 0);
     const d0 = sp.noDef ? { roll: [] as DefFace[] } : aiDefenseRoll(Math.max(0, nDef), range, {}, rng);
     const md = modifyDefense(d0.roll, mods, rng);
@@ -1308,6 +1351,8 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
     const resist = !!element && t.element === element;
     const notes = [...(i === 0 ? pre : []), ...ret.notes, ...r.notes, ...mods.notes, ...sp.notes, ...(sm.notes ?? [])];
     if (t.defMinus) notes.push(tt("{0} rola {1} dado(s) de defesa a menos nesta rodada.", t.name, t.defMinus));
+    if (pivotHit) notes.push(tt("{0} fez Pivô nesta rodada: +1 dado de ataque.", t.name));
+    if (twinkleDef) notes.push(tt("Twinkle and Icingdeath: {0} rola +1 dado de defesa.", t.name));
     let dodges = md.faces.filter((f) => f === 'dodge').length + md.extra + (resist ? 1 : 0);
     let eyesLeft = eyes;
     if (sm.eyeToDodge && eyes) { const k = Math.min(sm.eyeToDodge, eyes); dodges += k; eyesLeft -= k; notes.push(tt("{0} é Sombra no escuro: {1} olho(s) viram esquiva.", t.name, k)); }

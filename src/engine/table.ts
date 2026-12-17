@@ -228,11 +228,16 @@ export function moveOnTable(u: UnitWithBase, m: Maneuver, poses: Record<string, 
   const kturn = m.col === 5;
   const res = kturn ? applyManeuver(p, { speed: m.speed, col: 2 }, s) : res0;
   const air = list.filter((o) => o.air);
-  // recua pelo gabarito, em passos de 10% do caminho, até não sobrepor nenhuma base
+  // recua pelo gabarito até não sobrepor nenhuma base e para encostada (passos de 2% e depois busca binária)
+  const at = (k: number): Pose => ({ x: p.x + (res.pose.x - p.x) * k, y: p.y + (res.pose.y - p.y) * k, a: p.a + (((res.pose.a - p.a + 540) % 360) - 180) * k });
   let front: Pose = { ...p };
-  for (let k = 0.9; k > 0; k -= 0.1) {
-    const q: Pose = { x: p.x + (res.pose.x - p.x) * k, y: p.y + (res.pose.y - p.y) * k, a: p.a + (((res.pose.a - p.a + 540) % 360) - 180) * k };
-    if (!overlaps(q, s, list)) { front = q; break; }
+  for (let i = 49; i > 0; i--) {
+    const k = i / 50;
+    if (overlaps(at(k), s, list)) continue;
+    let lo = k, hi = Math.min(1, k + 0.02);
+    for (let j = 0; j < 12; j++) { const mid = (lo + hi) / 2; if (overlaps(at(mid), s, list)) hi = mid; else lo = mid; }
+    front = at(lo);
+    break;
   }
   if (flying(u) && !overlaps(res.pose, s, air)) {
     // voadora sobre criatura no solo: pode passar, seguindo em linha reta até ficar encostada do outro lado

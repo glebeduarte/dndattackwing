@@ -96,6 +96,10 @@ export interface Unit {
   mountFlyer?: boolean;
   /** Rodada em que Sivart usou a ação grátis da habilidade dele. */
   freeActRound?: number;
+  /** Rodada em que fez o Pivô: sem ação, e quem a ataca rola +1 dado. */
+  pivotRound?: number;
+  /** Rodada em que pôs a ficha de duração em Twinkle and Icingdeath: +1 dado de defesa. */
+  twinkleRound?: number;
   /** Tipos de montaria e cavaleiro equipados (Dragonrider, Rider, Mount), para a Saddle of the Cavalier. */
   riders?: string[];
   /** Velocidade máxima de manobra nesta rodada (Slow, Entangle, Web). */
@@ -128,7 +132,7 @@ const COL_NAME = [tt("Curva à esquerda"), tt("Inclinação à esquerda"), tt("R
 export const COLOR_NAME: Record<MoveColor, string> = { g: tt("fácil (verde)"), w: tt("normal (branca)"), r: tt("difícil (vermelha)") };
 
 export function maneuverLabel(m: Maneuver) {
-  if (m.speed === 0) return tt("Parada no lugar");
+  if (m.speed === 0) return tt("Pivô");
   if (m.speed < 0) return tt("Ré {0}", -m.speed);
   return `${COL_NAME[m.col]} ${m.speed}`;
 }
@@ -393,6 +397,8 @@ export const specialReady = (u: Unit, s: Special) =>
 
 /** Paga o custo do ataque: fichas de duração, desativar ou descartar, e a ficha exigida. */
 export function paySpecial(u: Unit, s: Special) {
+  // Twinkle and Icingdeath: a ficha de duração é opcional e só liga o +1 dado de defesa; a carta não fica indisponível
+  if (s.uid === 2705) return;
   if (s.discards) s.spent = true;
   else {
     if (s.disables) s.disabled = true;
