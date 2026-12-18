@@ -1,16 +1,9 @@
 {
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/en",
-      "destination": "/en.html"
-    },
-    {
-      "source": "/en/(.*)",
-      "destination": "/en.html"
-    },
-    {
-      "source": "/((?!assets/|icons/|favicon).*)",
-      "destination": "/index.html"
+      "source": "/:path*",
+      "destination": "https://dndattackwingbr.com/:path*",
+      "permanent": true
     }
   ]
 }
