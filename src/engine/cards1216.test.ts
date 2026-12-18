@@ -102,3 +102,44 @@ describe('Parar antes da criatura no solo', () => {
     expect(baseDistance(r.choice!.front, 41, poses.b, 76)).toBeLessThan(1);
   });
 });
+
+describe('Dwarven Precision', () => {
+  function shot(ups: number[]) {
+    const { g, a, b } = duel(legion(3101, ups), legion(301), 150);
+    g.phase = 'combate'; a.air = false; b.air = false; a.tokens.concentrate = true;
+    const o = attackOptions(g, a).find((x) => x.label === 'Crossbow')!;
+    return { g, a, b, o };
+  }
+  it('com Concentração no ataque à distância, os olhos viram críticos e a carta é desativada', () => {
+    const { g, a, o } = shot([208]);
+    expect(o).toBeTruthy();
+    const rep = resolveAttack(g, a.id, o, () => 0.6); // 0.6 cai em olho no dado de ataque
+    const h = rep.hits[0];
+    expect(h.first.some((f) => f === 'eye')).toBe(true);
+    expect(h.atk.filter((f) => f === 'crit').length).toBeGreaterThanOrEqual(h.first.filter((f) => f === 'eye').length);
+    expect(h.notes.join(' ')).toMatch(/Dwarven Precision/);
+    expect(a.disabledUids).toContain(208);
+  });
+  it('sem a carta, os olhos viram acertos normais', () => {
+    const { g, a, o } = shot([]);
+    const rep = resolveAttack(g, a.id, o, () => 0.6);
+    expect(rep.hits[0].notes.join(' ')).not.toMatch(/Dwarven Precision/);
+  });
+});
+
+describe('Investida do Solar Angel (Auroniel)', () => {
+  it('no ar: faz a ação, avança na fase de combate e ataca corpo a corpo com +1 dado', () => {
+    const { g, a, b } = duel(legion(3401), legion(301), 50);
+    b.air = true;
+    expect(a.air).toBe(true);
+    g.phase = 'ativar'; g.awaitingAction = a.id;
+    playerAction(g, { kind: 'bar', action: 'Charge' });
+    expect(a.tokens.charge).toBe(true);
+    g.phase = 'combate';
+    expect(chargeSpeeds(g, a)).toEqual([1]);
+    const y0 = g.poses[a.id].y;
+    doCharge(g, a, 1);
+    expect(g.poses[a.id].y).toBeLessThan(y0);
+    expect(attackOptions(g, a).find((o) => o.label === 'Greatsword')?.charge).toBe(1);
+  });
+});

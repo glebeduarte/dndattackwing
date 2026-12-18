@@ -256,11 +256,13 @@ export function aiAttackRoll(dice: number, tokens: Tokens, rng: Rng) {
     final = final.map((f) => (f === 'blank' || (f === 'eye' && !tokens.concentrate) ? rollAttack(1, rng)[0] : f));
     notes.push(tt("Gastou Alvo para rolar de novo os brancos") + (tokens.concentrate ? '' : tt(" e os olhos")) + '.');
   }
+  // faces antes da Concentração: mostra quais acertos vieram de olhos (Dwarven Precision)
+  const preConc = [...final];
   if (tokens.concentrate && final.includes('eye')) {
     final = final.map((f) => (f === 'eye' ? 'hit' : f));
     notes.push(tt("Gastou Concentração para transformar os olhos em acertos."));
   }
-  return { first, final, notes, usedTarget: !!tokens.target, usedConcentrate: !!tokens.concentrate && first.concat(final).includes('eye') };
+  return { first, final, notes, preConc, usedTarget: !!tokens.target, usedConcentrate: !!tokens.concentrate && first.concat(preConc).includes('eye') };
 }
 
 /** Defesa da IA: rola Agilidade (+1 a Alcance 4), soma Esquiva e converte olhos com Concentração. */

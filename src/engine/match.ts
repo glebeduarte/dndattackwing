@@ -1339,6 +1339,15 @@ export function resolveAttack(g: Game, attId: string, o: AttackOption, rng: Rng 
       r = aiAttackRoll(nDice, tk, rng);
       r.notes.unshift(tt("Ontharr Frume rolou todo o ataque de novo e recebeu Exaustão."));
     }
+    // Dwarven Precision: no ataque à distância da arma primária, gastando Concentração, desativa a carta e os olhos viram críticos
+    if (i === 0 && o.primary && o.kind === 'Ranged' && tk.concentrate && (att.upgradeUids ?? []).includes(208) && !(att.disabledUids ?? []).includes(208)) {
+      const eyeIdx = r.final.map((f, k) => (f === 'hit' && (r.preConc?.[k] === 'eye') ? k : -1)).filter((k) => k >= 0);
+      if (eyeIdx.length) {
+        r = { ...r, final: r.final.map((f, k) => (eyeIdx.includes(k) ? 'crit' : f)) };
+        att.disabledUids = [...(att.disabledUids ?? []), 208];
+        r.notes.push(tt("Dwarven Precision: desativou a carta e {0} olho(s) viraram crítico em vez de acerto.", eyeIdx.length));
+      }
+    }
     if (i === 0) { usedT = r.usedTarget; usedC = r.usedConcentrate; }
     const atk = modifyAttack(r.final, mods, rng);
     const twinkleDef = t.twinkleRound === g.round ? 1 : 0;

@@ -4297,5 +4297,6 @@
   "90° à direita": "90° right",
   "{0} fez Pivô nesta rodada: +1 dado de ataque.": "{0} pivoted this round: +1 attack die.",
   "90° à esquerda": "90° left",
-  "Ficha de Pivô: ela não faz ação nesta rodada, e quem a atacar rola +1 dado de ataque.": "Pivot Token: it performs no Action this round, and anyone attacking it rolls +1 attack die."
+  "Ficha de Pivô: ela não faz ação nesta rodada, e quem a atacar rola +1 dado de ataque.": "Pivot Token: it performs no Action this round, and anyone attacking it rolls +1 attack die.",
+  "Dwarven Precision: desativou a carta e {0} olho(s) viraram crítico em vez de acerto.": "Dwarven Precision: disabled the card and {0} Concentrate result(s) became Critical instead of Hit."
 }
