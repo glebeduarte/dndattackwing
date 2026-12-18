@@ -14,7 +14,8 @@ import { MUSIC_VOL, musicPlay, musicStop, musicVolume, type MusicTrack } from '.
 import { ArenaBar, ArenaEnd, useFullscreen } from '../ui/Arena';
 import { ArenaIntro } from '../ui/ArenaLobby';
 import { catalog, useStore } from '../store';
-import { loadLegionFromCode, type Legion } from '../engine/engine';
+import { encodeLegion, loadLegionFromCode, type Legion } from '../engine/engine';
+import { buildMatchRecord } from '../cloud/matchRecord';
 import { generateLegions } from '../engine/generator';
 import { damageById } from '../data/damage';
 import { ACTION_NAME, COLOR_NAME, availableManeuvers, maneuverLabel, swooping, type AtkFace, type DefFace, type Maneuver, type Unit } from '../engine/opponent';
@@ -23,7 +24,7 @@ import { canAct, canBarAct, cardActions, restrictions, whyNoAttack } from '../en
 import { creatureActions } from '../engine/abilities';
 import {
   activateNext, activationOrder, pickBump, pickPivot, type PivotId, OntharrAsk, recordRng, replayRng, sivartFreeOptions, type BumpId, aiCharge, chargeSpeeds, doCharge, optionsAfterCharge, canChargeAction, canFeintAction, feintOptions, freeFeintSource, aiUsesSaddle, aiUsesWarCaster, warCasterFor, allPlanned, aiChooseAttack, altitudeOptions, attackOptions, chainStep, combatOrder, destroyedPoints, endRound, left, newGame, playerAction,
-  controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction, type AttackOption,
+  controlledByAi, plannable, playerFreeAction, resolveAttack, saddleSlot, scActions, scAllows, skipChainStep, startPlanning, weaponStatus, winner, DIFFICULTY, type AltChoice, type Difficulty, type AttackReport, type Game, type GameEvent, type PlayerAction, type AttackOption, type MatchMeta,
 } from '../engine/match';
 import { buildScenarioLegions, newScenarioGame, scenarioNotes, scenarioTeams, type ScenarioLegions } from '../engine/scenarios';
 import { ADVENTURES, adventureBySlug, coverFor } from '../data/adventures';
@@ -34,7 +35,20 @@ import { tt } from '../i18n/t';
    A IA gira os discos dela no começo de cada rodada, antes de você escolher os seus, e só olha a mesa. */
 
 const KEY = 'aw:game';
-const load = (): Game | null => { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
+const load = (): Game | null => {
+  try {
+    const r = localStorage.getItem(KEY);
+    const g: Game | null = r ? JSON.parse(r) : null;
+    // Partida começada antes do histórico existir: ganha um registro sem os códigos das legiões.
+    if (g && !g.meta) g.meta = { id: newMatchId(), mode: g.sc ? 'aventura' : 'livre', myName: g.sc?.names.me ?? '', myCode: '', aiCode: '', startedAt: '' };
+    return g;
+  } catch { return null; }
+};
+const newMatchId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+/** Dados da partida para o histórico: modo, nome e códigos das duas legiões. */
+function matchMeta(mode: MatchMeta['mode'], myName: string, me: Legion, ai: Legion): MatchMeta {
+  return { id: newMatchId(), mode, myName, myCode: encodeLegion(me), aiCode: encodeLegion(ai), startedAt: new Date().toISOString() };
+}
 const save = (g: Game | null) => { try { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch { /* sem armazenamento */ } };
 const COSTS_KEY = 'aw:game-costs';
 
@@ -149,6 +163,7 @@ function AdventureSetup({ initial, onStart }: { initial?: string | null; onStart
   const start = () => {
     if (!legions) return;
     const g = newScenarioGame(catalog, { slug, team }, legions);
+    g.meta = matchMeta('aventura', `${adv.title} · ${cur?.name ?? team}`, legions.me, legions.ai);
     const costs: Record<string, number> = {};
     legions.me.creatures.forEach((c, i) => { costs[`me${i}`] = c.totalCost(legions.me); });
     legions.ai.creatures.forEach((c, i) => { costs[`ai${i}`] = c.totalCost(legions.ai); });
@@ -231,7 +246,7 @@ function Setup({ onStart: done }: { onStart(g: Game, costs: Record<string, numbe
 }
 
 function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>): void }) {
-  const { legion, saved, code, replace, notify } = useStore();
+  const { legion, saved, code, replace, notify, name } = useStore();
   const [params] = useSearchParams();
   const incoming = params.get('legiao');
   const incomingName = params.get('nome') || tt("Legião recebida");
@@ -260,6 +275,8 @@ function FreeSetup({ onStart }: { onStart(g: Game, costs: Record<string, number>
       : oppLegion ?? undefined;
     if (!ai?.creatures.length) return notify('error', tt("Não foi possível montar a legião da IA."));
     const g = newGame(myLegion, ai);
+    const myName = mine === 'link' ? incomingName : mine === 'atual' ? name : saved.find((x) => x.id === mine)?.name ?? tt("Sua legião");
+    g.meta = matchMeta('livre', myName, myLegion, ai);
     const costs: Record<string, number> = {};
     myLegion.creatures.forEach((c, i) => { costs[`me${i}`] = c.totalCost(myLegion); });
     ai.creatures.forEach((c, i) => { costs[`ai${i}`] = c.totalCost(ai); });
@@ -492,7 +509,7 @@ function Dial({ u, value, onPick, allow, view }: { u: Unit; value: Maneuver | nu
 export function GamePage({ arena = false }: { arena?: boolean } = {}) {
   const fs = useFullscreen();
   const [showLog, setShowLog] = useState(false);
-  const { settings, setSettings } = useStore();
+  const { settings, setSettings, recordMatch } = useStore();
   const [qs, setQs] = useSearchParams();
   const incoming = qs.get('legiao');
   const [g, setG] = useState<Game | null>(load);
@@ -501,6 +518,23 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => save(g), [g]);
   useEffect(() => setSfxOn(settings.sound !== false), [settings.sound]);
+
+  // Histórico: a partida vai para a conta (ou para o navegador, sem login) quando termina.
+  useEffect(() => {
+    if (!g || g.phase !== 'acabou' || !g.meta || g.meta.saved) return;
+    void recordMatch(buildMatchRecord(g, costs));
+    setG((c) => (c?.meta ? { ...c, meta: { ...c.meta, saved: true } } : c));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.phase, g?.meta?.saved]);
+  /** Encerrar no meio conta como abandonada; antes de mover alguma criatura, não conta. */
+  const abandon = (cur: Game | null) => {
+    if (!cur?.meta || cur.meta.saved || cur.phase === 'acabou' || (cur.phase === 'posicionar' && cur.round === 1)) return;
+    void recordMatch(buildMatchRecord(cur, costs, true));
+  };
+  const begin = (ng: Game, c: Record<string, number>) => {
+    if (incoming) { abandon(g); setQs({}, { replace: true }); }
+    setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]);
+  };
 
   // Música da Arena: uma faixa na abertura (escolha do modo e das legiões), outra da primeira fase da partida até o fim.
   const track: MusicTrack | null = !arena ? null : !g || incoming ? 'lobby' : g.phase !== 'acabou' ? 'battle' : null;
@@ -628,7 +662,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <button className="btn btn-ghost" aria-pressed={settings.sound !== false} onClick={() => setSettings({ sound: settings.sound === false })} title={tt("Liga ou desliga os efeitos sonoros")}>{settings.sound === false ? tt("Som: desligado") : tt("Som: ligado")}</button>
         <button className="btn btn-ghost" aria-pressed={settings.diceAnim !== false} onClick={() => setSettings({ diceAnim: settings.diceAnim === false })} title={tt("Liga ou desliga a animação dos dados")}>{settings.diceAnim === false ? tt("Dados: sem animação") : tt("Dados: animados")}</button>
         <button className="btn btn-ghost" disabled={!history.length} onClick={undo}>{tt("Desfazer")}</button>
-        <button className="btn btn-ghost" onClick={() => { if (confirm(tt("Encerrar esta partida?"))) { setG(null); setHistory([]); } }}>{tt("Nova partida")}</button>
+        <button className="btn btn-ghost" onClick={() => { if (confirm(tt("Encerrar esta partida?"))) { abandon(g); setG(null); setHistory([]); } }}>{tt("Nova partida")}</button>
       </>
     ) : <Link className="btn btn-primary" to="/arena">{tt("Abrir na arena (tela cheia)")}</Link>}>
       
@@ -636,7 +670,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
     </PageHead>
   );
 
-  const newMatch = () => { if (confirm(tt("Encerrar esta partida?"))) { setG(null); setHistory([]); } };
+  const newMatch = () => { if (confirm(tt("Encerrar esta partida?"))) { abandon(g); setG(null); setHistory([]); } };
   const bar = (
     <ArenaBar
       g={g} fs={fs} canUndo={history.length > 0} onUndo={undo} onNew={newMatch} onLog={() => setShowLog((v) => !v)}
@@ -654,14 +688,14 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <div className="arena-lobby-in">
           <ArenaIntro />
           {g && incoming && <p className="ai-warn">{tt("Há uma partida em andamento. Começar esta encerra a outra.")} <button type="button" className="text-link" onClick={() => setQs({})}>{tt("Voltar para a partida")}</button></p>}
-          <Setup onStart={(ng, c) => { if (incoming) setQs({}, { replace: true }); setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} />
+          <Setup onStart={begin} />
         </div>
       </div>
     );
   }
 
   if (!g || incoming) {
-    return <Shell><div className="ai-page">{head}{g && incoming && <p className="ai-warn">{tt("Há uma partida em andamento. Começar esta encerra a outra.")} <button type="button" className="text-link" onClick={() => setQs({})}>{tt("Voltar para a partida")}</button></p>}<Setup onStart={(ng, c) => { if (incoming) setQs({}, { replace: true }); setG(ng); setCosts(c); try { localStorage.setItem(COSTS_KEY, JSON.stringify(c)); } catch { /* */ } setHistory([]); }} /></div></Shell>;
+    return <Shell><div className="ai-page">{head}{g && incoming && <p className="ai-warn">{tt("Há uma partida em andamento. Começar esta encerra a outra.")} <button type="button" className="text-link" onClick={() => setQs({})}>{tt("Voltar para a partida")}</button></p>}<Setup onStart={begin} /></div></Shell>;
   }
 
   const mine = g.units.filter((u) => u.side === 'me');
@@ -925,6 +959,7 @@ export function GamePage({ arena = false }: { arena?: boolean } = {}) {
         <div className="ai-actions">
           <button className="btn btn-primary" onClick={() => { setG(null); setHistory([]); }}>{tt("Nova partida")}</button>
           {adv && <Link className="btn btn-ghost" to={`/aventuras/${adv.slug}`}>{tt("Ler a aventura")}</Link>}
+          <Link className="btn btn-ghost" to="/historico">{tt("Meu histórico")}</Link>
         </div>
       </section>
     );

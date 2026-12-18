@@ -15,6 +15,9 @@ const LinkRoute = lazy(() => import('./pages/Other').then((m) => ({ default: m.L
 const SavedPage = lazy(() => import('./pages/Other').then((m) => ({ default: m.SavedPage })));
 const ArenaPage = lazy(() => import('./pages/Game').then((m) => ({ default: () => <m.GamePage arena /> })));
 const CollectionsPage = lazy(() => import('./pages/Collections').then((m) => ({ default: m.CollectionsPage })));
+const AccountPage = lazy(() => import('./pages/Account').then((m) => ({ default: m.AccountPage })));
+const ResetPasswordPage = lazy(() => import('./pages/Account').then((m) => ({ default: m.ResetPasswordPage })));
+const HistoryPage = lazy(() => import('./pages/Account').then((m) => ({ default: m.HistoryPage })));
 const DamagePage = lazy(() => import('./pages/Damage').then((m) => ({ default: m.DamagePage })));
 
 /** O jogo contra a IA mora na Arena; /jogar segue funcionando para links antigos. */
@@ -52,6 +55,9 @@ export default function AppRoutes() {
           <Route path={P("/aventuras/op/:slug")} element={<OpPage />} />
           <Route path={P("/aventuras/:slug")} element={<AdventurePage />} />
           <Route path={P("/legioes")} element={<SavedPage />} />
+          <Route path={P("/conta")} element={<AccountPage />} />
+          <Route path={P("/redefinir-senha")} element={<ResetPasswordPage />} />
+          <Route path={P("/historico")} element={<HistoryPage />} />
           <Route path={P("/link/:code")} element={<LinkRoute />} />
           <Route path={P("/card/creature/:id")} element={<CardPage kind="creature" />} />
           <Route path={P("/card/upgrade/:id")} element={<CardPage kind="upgrade" />} />

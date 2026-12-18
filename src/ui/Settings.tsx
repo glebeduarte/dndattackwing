@@ -9,7 +9,7 @@ const SORTS: [SortKey, string][] = [
 ];
 
 export function SettingsDialog({ onClose }: { onClose(): void }) {
-  const { settings, setSettings } = useStore();
+  const { settings, setSettings, resetSettings, setCollection, user } = useStore();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -96,12 +96,12 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
           </ul>
         </section>
         <section className="settings-data">
-          <h3 className="settings-h">{tt("Dados guardados neste navegador")}</h3>
-          <p className="muted">{tt("Legiões salvas, partidas, fotos de cartas e marcações ficam só neste navegador. Apagar não tem volta.")}</p>
+          <h3 className="settings-h">{user ? tt("Dados da sua conta") : tt("Dados guardados neste navegador")}</h3>
+          <p className="muted">{user ? tt("Legiões salvas, coleção, configurações e histórico ficam na conta {0}. A partida em andamento fica neste navegador. Apagar não tem volta.", user.email) : tt("Legiões salvas, partidas, fotos de cartas e marcações ficam só neste navegador. Apagar não tem volta.")}</p>
           <div className="settings-data-btns">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => { if (confirm(tt("Encerrar a partida contra a IA em andamento?"))) { try { localStorage.removeItem('aw:match'); localStorage.removeItem('aw:table'); } catch { /* */ } } }}>{tt("Encerrar a partida em andamento")}</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { if (confirm(tt("Desmarcar todas as cartas separadas na página Coleções?"))) { try { localStorage.removeItem('aw:sorted'); } catch { /* */ } } }}>{tt("Limpar as cartas separadas")}</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { if (confirm(tt("Voltar todas as configurações ao padrão?"))) { try { localStorage.removeItem('aw:settings'); } catch { /* */ } location.reload(); } }}>{tt("Voltar as configurações ao padrão")}</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { if (confirm(tt("Desmarcar todas as cartas separadas na página Coleções?"))) setCollection(() => ({})); }}>{tt("Limpar as cartas separadas")}</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { if (confirm(tt("Voltar todas as configurações ao padrão?"))) { await resetSettings(); location.reload(); } }}>{tt("Voltar as configurações ao padrão")}</button>
           </div>
         </section>
         <footer className="dialog-foot">

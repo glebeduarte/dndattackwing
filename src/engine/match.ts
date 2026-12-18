@@ -78,6 +78,20 @@ export interface Game {
   diff?: Difficulty;
   /** Números da partida, para a tela final. */
   stats?: GameStats;
+  /** Dados para o histórico: modo, legiões e se a partida já foi gravada. */
+  meta?: MatchMeta;
+}
+
+export interface MatchMeta {
+  /** Identificador da partida, para não gravar a mesma duas vezes. */
+  id: string;
+  mode: 'livre' | 'aventura';
+  myName: string;
+  myCode: string;
+  aiCode: string;
+  startedAt: string;
+  /** Já foi para o histórico (terminada ou abandonada). */
+  saved?: boolean;
 }
 
 export type Difficulty = 'facil' | 'normal' | 'dificil';

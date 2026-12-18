@@ -24,6 +24,16 @@ npm run build    # build de produção em dist/
 
 Na Vercel, o `vercel.json` manda todas as rotas para o `index.html`.
 
+## Conta (Supabase, opcional)
+
+Com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` definidas (veja `.env.example`), o portal ganha conta com e-mail e senha em `/conta`, nova senha em `/redefinir-senha` e o histórico de partidas em `/historico`. Sem elas, tudo fica no localStorage como antes e as telas de conta não aparecem no menu.
+
+- Sem login: legiões, coleção (`aw:sorted`), configurações e partidas (`aw:matches`) ficam no navegador.
+- Com login: legiões, coleção e configurações vão para as tabelas `legions`, `collections` e `user_settings`; cada partida do simulador vai para `matches` quando termina (ou como `abandonada` ao encerrar no meio).
+- No primeiro login em cada navegador, o que está no localStorage sobe para a conta sem apagar nada daqui e sem duplicar (legião com o mesmo `local_id` ou o mesmo código não sobe). A chave `aw:cloud:<user_id>` guarda o que já foi enviado, para não trazer de volta o que foi apagado em outro aparelho.
+- Código em `src/cloud/` (`client.ts`, `api.ts`, `sync.ts` com as regras de mesclagem e testes, `matchRecord.ts`).
+- No Supabase Auth, a lista de Redirect URLs precisa ter `/conta` e `/redefinir-senha` (e `/en/account`, `/en/reset-password`) do domínio do site.
+
 ## Estrutura
 
 - `src/data/` dados das cartas extraídos do site original.

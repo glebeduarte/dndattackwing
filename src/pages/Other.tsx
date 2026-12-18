@@ -29,7 +29,7 @@ export function LinkRoute() {
 }
 
 export function SavedPage() {
-  const { saved, loadSaved, deleteSaved, notify, savedId, importSaved } = useStore();
+  const { saved, loadSaved, deleteSaved, notify, savedId, importSaved, user, cloud } = useStore();
   const doImport = async () => {
     const t = await pickFile();
     if (t == null) return;
@@ -50,7 +50,9 @@ export function SavedPage() {
           <Link className="btn btn-primary" to="/construtor">{tt("Abrir o construtor")}</Link>
         </>}>
           
-          {tt("Ficam neste navegador. Exporte um arquivo de texto para guardar uma cópia ou abrir em outro aparelho.")}
+          {user ? tt("Ficam na sua conta e abrem em qualquer aparelho em que você entrar. Exporte um arquivo de texto para guardar uma cópia.")
+            : cloud ? <>{tt("Ficam neste navegador.")} <Link className="text-link" to="/conta">{tt("Entre na conta")}</Link> {tt("para guardar e abrir em outro aparelho, ou exporte um arquivo de texto.")}</>
+            : tt("Ficam neste navegador. Exporte um arquivo de texto para guardar uma cópia ou abrir em outro aparelho.")}
         </PageHead>
 
         {saved.length === 0 ? (

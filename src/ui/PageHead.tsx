@@ -13,7 +13,7 @@ export function TwoTone({ children }: { children: ReactNode }) {
 /* Cabeçalho comum das páginas internas: grupo do menu, título, uma linha de descrição,
    números de resumo e ações à direita. */
 export function PageHead({ group, title, children, stats, actions }: {
-  group: 'Montar' | 'Jogar' | 'Consultar';
+  group: 'Montar' | 'Jogar' | 'Consultar' | 'Conta';
   title: ReactNode;
   children?: ReactNode;
   stats?: [ReactNode, string][];

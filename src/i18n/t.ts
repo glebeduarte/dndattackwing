@@ -32,6 +32,9 @@ const PT_TO_EN: [string, string][] = [
   ['aprender', 'learn'],
   ['leitor', 'reader'],
   ['colecoes', 'collections'],
+  ['conta', 'account'],
+  ['redefinir-senha', 'reset-password'],
+  ['historico', 'history'],
 ];
 
 function mapFirst(path: string, from: 0 | 1) {

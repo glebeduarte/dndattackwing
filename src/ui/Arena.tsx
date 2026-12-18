@@ -139,6 +139,7 @@ export function ArenaEnd({ g, pts, onAgain }: { g: Game; pts: { byMe: number; by
         </dl>
         <div className="arena-end-go">
           <button type="button" className="arena-cta" onClick={onAgain} autoFocus>{tt("JOGAR DE NOVO")}</button>
+          <Link className="btn btn-ghost" to="/historico">{tt("Meu histórico")}</Link>
           <Link className="btn btn-ghost" to="/">{tt("Voltar ao portal")}</Link>
         </div>
       </div>

@@ -21,6 +21,7 @@ const NAV_GROUPS: { title: string; items: { to: string; label: string; icon: str
       { to: '/aprender', label: tt("Aprender a jogar"), icon: 'M2 9.5 12 4l10 5.5-10 5.5Zm4.5 2.5v4.5c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3V12M22 9.5V15' },
       { to: '/aventuras', label: tt("Aventuras"), icon: 'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2Zm5-2v16m6-14v16' },
       { to: '/dano', label: tt("Cartas de dano"), icon: 'M7 3h10v18H7Zm5 4.5 1.2 3.3h3.3l-2.7 2 1 3.2-2.8-2-2.8 2 1-3.2-2.7-2h3.3Z' },
+      { to: '/historico', label: tt("Meu histórico"), icon: 'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4' },
     ],
   },
   {
@@ -48,7 +49,7 @@ const TABS = [
 ];
 
 export function Shell({ children, topbar }: { children: ReactNode; topbar?: ReactNode }) {
-  const { saved, flash, legion, name, settings, version } = useStore();
+  const { saved, flash, legion, name, settings, version, cloud, user, authReady } = useStore();
   void version;
   const total = legion.totalCost();
   const n = legion.creatures.length;
@@ -102,6 +103,12 @@ export function Shell({ children, topbar }: { children: ReactNode; topbar?: Reac
         {tt("Ferramenta de fã sem fins comerciais. D&D Attack Wing é da WizKids e da Wizards of the Coast. Textos e ícones das cartas pertencem aos seus donos.")}
       </p>
       <div className="nav-foot">
+        {cloud && (
+          <NavLink to="/conta" className={navClass}>
+            <span className="nav-ic" title={user ? user.displayName : tt("Entrar")}><NavIcon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5" /></span>
+            <span className="nav-label">{!authReady ? tt("Conta") : user ? user.displayName : tt("Entrar ou criar conta")}</span>
+          </NavLink>
+        )}
         <button className="nav-item" onClick={() => setSettingsOpen(true)}>
           <span className="nav-ic" title={tt("Configurações")}><NavIcon d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" /></span> <span className="nav-label">{tt("Configurações")}</span>
         </button>

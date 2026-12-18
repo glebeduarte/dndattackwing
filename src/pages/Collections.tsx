@@ -37,9 +37,6 @@ interface Box {
   upgrades: UpgradeData[];
 }
 
-const KEY = 'aw:sorted';
-const loadSorted = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { return {}; } };
-
 function buildBoxes(): Box[] {
   const map = new Map<string, Box>();
   const waveCount = new Map<string, Map<string, number>>();
@@ -83,14 +80,12 @@ const COVER: Record<string, string> = {
 };
 
 export function CollectionsPage() {
-  const { settings, setSettings } = useStore();
+  const { settings, setSettings, collection: sorted, setCollection } = useStore();
   const boxes = useMemo(buildBoxes, []);
   const [q, setQ] = useState('');
   const [only, setOnly] = useState<'todas' | 'minhas'>('todas');
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [sorted, setSorted] = useState<Record<string, boolean>>(loadSorted);
   useEffect(() => { document.title = tt("Coleções · Attack Wing"); }, []);
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(sorted)); } catch { /* */ } }, [sorted]);
 
   const groups = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -112,7 +107,7 @@ export function CollectionsPage() {
 
   const totalCards = boxes.reduce((t, b) => t + b.creatures.length + b.upgrades.length, 0);
   const sortedCount = Object.values(sorted).filter(Boolean).length;
-  const toggle = (id: string) => setSorted((s) => ({ ...s, [id]: !s[id] }));
+  const toggle = (id: string) => setCollection((s) => ({ ...s, [id]: !s[id] }));
   const boxKey = (b: Box) => b.set;
 
   // A onda que está no topo da tela fica marcada no índice.
@@ -195,8 +190,8 @@ export function CollectionsPage() {
                       <div className={`col-box-body${isOpen ? '' : ' is-collapsed'}`}>
                         <div className="col-row-tools no-print">
                           <label className="check"><input type="checkbox" checked={owned} onChange={(e) => setSettings({ sets: { ...settings.sets, [baseSet]: e.target.checked } })} /> <span>{tt("Tenho esta coleção")}</span></label>
-                          <button className="text-btn" onClick={() => setSorted((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, true])) }))}>{tt("Marcar todas como separadas")}</button>
-                          <button className="text-btn" onClick={() => setSorted((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, false])) }))}>{tt("Desmarcar")}</button>
+                          <button className="text-btn" onClick={() => setCollection((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, true])) }))}>{tt("Marcar todas como separadas")}</button>
+                          <button className="text-btn" onClick={() => setCollection((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, false])) }))}>{tt("Desmarcar")}</button>
                         </div>
                         {b.creatures.length > 0 && (
                           <>
