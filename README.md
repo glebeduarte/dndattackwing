@@ -22,7 +22,13 @@ npm test         # testes do motor de regras
 npm run build    # build de produção em dist/
 ```
 
-Na Vercel, o `vercel.json` manda todas as rotas para o `index.html`.
+## Publicação
+
+O site oficial é https://dndattackwingbr.com, numa VPS própria. A branch `conta-supabase` é publicada sozinha lá em até 2 minutos (vite build com Node 22, servido pelo nginx: `/en` sai do `en.html`; as outras rotas tentam o arquivo e caem no `index.html`). Se a montagem falhar ou o site não abrir, a VPS volta para a versão anterior. A main não chega ao site.
+
+A Vercel (dndattackwing.vercel.app) só redireciona tudo para dndattackwingbr.com (`vercel.json`). Não remova esse redirecionamento.
+
+Antes de enviar: `npx tsc --noEmit -p .` e `npx vitest run`.
 
 ## Conta (Supabase, opcional)
 
@@ -32,7 +38,8 @@ Com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` definidas (veja `.env.example
 - Com login: legiões, coleção e configurações vão para as tabelas `legions`, `collections` e `user_settings`; cada partida do simulador vai para `matches` quando termina (ou como `abandonada` ao encerrar no meio).
 - No primeiro login em cada navegador, o que está no localStorage sobe para a conta sem apagar nada daqui e sem duplicar (legião com o mesmo `local_id` ou o mesmo código não sobe). A chave `aw:cloud:<user_id>` guarda o que já foi enviado, para não trazer de volta o que foi apagado em outro aparelho.
 - Código em `src/cloud/` (`client.ts`, `api.ts`, `sync.ts` com as regras de mesclagem e testes, `matchRecord.ts`).
-- No Supabase Auth, a lista de Redirect URLs precisa ter `/conta` e `/redefinir-senha` (e `/en/account`, `/en/reset-password`) do domínio do site.
+- Supabase próprio na VPS (https://api.dndattackwingbr.com). A chave anon entra na hora da montagem; nunca vai para o código nem para um .env versionado. O banco não é alterado daqui: tabela ou coluna nova vai como SQL em `supabase/migrations/` e é aplicada na VPS.
+- Os links dos e-mails (remetente nao-responda@dndattackwingbr.com) voltam para https://dndattackwingbr.com/conta e /redefinir-senha (/en/account e /en/reset-password em inglês). Login com Google ainda não está configurado.
 
 ## Estrutura
 

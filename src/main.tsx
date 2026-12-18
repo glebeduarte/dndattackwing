@@ -4,7 +4,6 @@ import { isEn } from './i18n/t';
 
 if (isEn) document.documentElement.lang = 'en';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Analytics } from '@vercel/analytics/react';
 import { Home } from './pages/Home';
 import './styles.css';
 import './arena-mobile.css';
@@ -18,7 +17,6 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/" element={<Home />} />
         <Route path="*" element={<Suspense fallback={<div className="route-loading" aria-busy="true" />}><AppRoutes /></Suspense>} />
       </Routes>
-      <Analytics />
     </BrowserRouter>
   </StrictMode>,
 );

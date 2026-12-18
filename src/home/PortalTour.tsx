@@ -188,7 +188,7 @@ function SceneSaved() {
         <span>{tt("Total 120")}</span>
       </div>
       <div className="sc-file">legiao.txt</div>
-      <div className="sc-link">dndattackwing.vercel.app/link/…</div>
+      <div className="sc-link">dndattackwingbr.com/link/…</div>
     </div>
   );
 }
